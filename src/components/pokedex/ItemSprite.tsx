@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
-import { itemSpriteUrl } from "@/lib/pokedex/evolution";
+import { itemSpriteFallbackUrl, itemSpriteUrl } from "@/lib/pokedex/evolution";
 
 /** Decorative: the item's name is always given in text next to it. */
 export function ItemSprite({
@@ -14,18 +14,19 @@ export function ItemSprite({
   size?: number;
   className?: string;
 }) {
-  const [missing, setMissing] = useState(false);
-  if (missing) return null;
+  const [stage, setStage] = useState<0 | 1 | 2>(0);
+  if (stage === 2) return null;
   return (
     <Image
-      src={itemSpriteUrl(item)}
+      key={stage}
+      src={stage === 0 ? itemSpriteUrl(item) : itemSpriteFallbackUrl(item)}
       alt=""
       width={size}
       height={size}
       unoptimized
-      className={`shrink-0 object-contain [image-rendering:pixelated] ${className}`}
+      className={`shrink-0 object-contain ${className}`}
       style={{ width: size, height: size }}
-      onError={() => setMissing(true)}
+      onError={() => setStage((s) => (s === 0 ? 1 : 2))}
     />
   );
 }

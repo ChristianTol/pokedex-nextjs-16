@@ -236,9 +236,14 @@ export function evolutionSteps(
   return [...steps.values()];
 }
 
-/** The small PokéAPI picture of an item, e.g. "moon-stone". */
-export function itemSpriteUrl(item: string): string {
+/** The default small PokéAPI picture of an item, e.g. "moon-stone". */
+export function itemSpriteFallbackUrl(item: string): string {
   return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/${item}.png`;
+}
+
+/** The Dream World picture of an item; falls back to the default via ItemSprite. */
+export function itemSpriteUrl(item: string): string {
+  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/dream-world/${item}.png`;
 }
 
 const REGION = /-(alola|galar|hisui|paldea)(?:-|$)/;

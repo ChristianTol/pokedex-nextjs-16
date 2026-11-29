@@ -317,8 +317,10 @@ describe("evolutionSteps", () => {
 });
 
 describe("itemSpriteUrl", () => {
-  it("points at the PokéAPI item sprite", () => {
-    expect(itemSpriteUrl("moon-stone")).toMatch(/\/sprites\/items\/moon-stone\.png$/);
+  it("points at the PokéAPI Dream World item sprite", () => {
+    expect(itemSpriteUrl("moon-stone")).toMatch(
+      /\/sprites\/items\/dream-world\/moon-stone\.png$/,
+    );
   });
 });
 
