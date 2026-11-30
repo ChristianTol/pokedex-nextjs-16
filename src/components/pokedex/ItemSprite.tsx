@@ -16,16 +16,18 @@ export function ItemSprite({
 }) {
   const [stage, setStage] = useState<0 | 1 | 2>(0);
   if (stage === 2) return null;
+  // Dream World art fills more of its canvas than the default sprites, so render it smaller.
+  const rendered = stage === 0 ? Math.round(size * 0.8) : size;
   return (
     <Image
       key={stage}
       src={stage === 0 ? itemSpriteUrl(item) : itemSpriteFallbackUrl(item)}
       alt=""
-      width={size}
-      height={size}
+      width={rendered}
+      height={rendered}
       unoptimized
       className={`shrink-0 object-contain ${className}`}
-      style={{ width: size, height: size }}
+      style={{ width: rendered, height: rendered }}
       onError={() => setStage((s) => (s === 0 ? 1 : 2))}
     />
   );
