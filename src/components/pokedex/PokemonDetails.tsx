@@ -14,6 +14,7 @@ import {
 } from "@/lib/pokedex/format";
 import { EvolutionChain, FamilyShinyButton } from "./EvolutionChain";
 import { PokemonMoves } from "./PokemonMoves";
+import { SegmentedToggle } from "./SegmentedToggle";
 import { MAX_BASE_STAT, STAT_COLORS, STAT_LABELS } from "./stat-style";
 import { TrainingGuide } from "./TrainingGuide";
 import { TypeMatchups } from "./TypeMatchups";
@@ -89,38 +90,6 @@ function Section({
       )}
       {children}
     </section>
-  );
-}
-
-/** A two-way switch that shows both options, so it is clear what it toggles. */
-function SegmentedToggle({
-  options,
-  active,
-  onChange,
-}: {
-  options: [string, string];
-  /** Index of the option that is on. */
-  active: 0 | 1;
-  onChange: (index: 0 | 1) => void;
-}) {
-  return (
-    <div className="inline-flex rounded-full border border-border/50 p-0.5 text-xs">
-      {options.map((label, index) => (
-        <button
-          key={label}
-          type="button"
-          aria-pressed={active === index}
-          onClick={() => onChange(index as 0 | 1)}
-          className={`rounded-full px-3 py-1 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-            active === index
-              ? "bg-selected font-medium text-selected-text"
-              : "text-muted hover:text-foreground"
-          }`}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
   );
 }
 

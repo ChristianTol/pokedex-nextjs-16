@@ -33,6 +33,7 @@ import { typeBackground } from "@/lib/pokedex/type-colors";
 import { BattleItemChip } from "./BattleItem";
 import { EvRadarChart } from "./EvRadarChart";
 import { MoveChip } from "./MoveChip";
+import { SegmentedToggle } from "./SegmentedToggle";
 import { STAT_COLORS, STAT_LABELS } from "./stat-style";
 import {
   toggleTrainingValueMode,
@@ -219,40 +220,17 @@ export function SavedBuildCard({
             )}
           </div>
           <div className="shrink-0 self-start">
-            <ul className="relative z-20 flex items-center gap-1.5">
-              {savedKinds.map((savedKind) => {
-                const label = t(
-                  `build.${savedKind === "offensive" ? "offense" : "defense"}`,
-                );
-                const active = savedKind === kind;
-                const shape =
-                  "rounded-full border px-2 py-0.5 text-[11px] font-medium";
-                return (
-                  <li key={savedKind}>
-                    {savedKinds.length > 1 ? (
-                      <button
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => setChosen(savedKind)}
-                        className={`${shape} transition-colors focus-visible:outline-2 focus-visible:outline-selected ${
-                          active
-                            ? "border-selected bg-selected text-selected-text"
-                            : "border-border bg-surface-muted hover:bg-surface"
-                        }`}
-                      >
-                        {label}
-                      </button>
-                    ) : (
-                      <span
-                        className={`block ${shape} border-selected bg-selected text-selected-text`}
-                      >
-                        {label}
-                      </span>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+            {/* Above the stretched card button, so it can be clicked. */}
+            <div className="relative z-20">
+              <SegmentedToggle
+                compact
+                options={savedKinds.map((savedKind) =>
+                  t(`build.${savedKind === "offensive" ? "offense" : "defense"}`),
+                )}
+                active={savedKinds.indexOf(kind)}
+                onChange={(index) => setChosen(savedKinds[index])}
+              />
+            </div>
           </div>
         </div>
         {detail && (
