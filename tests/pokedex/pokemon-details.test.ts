@@ -641,8 +641,10 @@ describe("PokemonDetails", () => {
     const markup = render(detail, null);
 
     expect(markup).toMatch(
-      /<button[^>]*aria-pressed="false"[^>]*>Eigen types<\/button>/,
+      /<button[^>]*aria-pressed="true"[^>]*>Eigen types<\/button>/,
     );
-    expect(markup).not.toContain("Aan te leren moves");
+    expect(markup).toMatch(
+      /<button[^>]*aria-pressed="false"[^>]*>Aan te leren moves<\/button>/,
+    );
   });
 });

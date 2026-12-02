@@ -32,34 +32,64 @@ function multiplierTextClass(multiplier: number, tone: Tone): string {
 function Group({
   title,
   description,
+  showDescription = false,
   children,
 }: {
   title: string;
   description: string;
+  /** The explanation is a tooltip (and screen reader text) unless it says something new. */
+  showDescription?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-4">
-      <h4 className="text-base font-semibold">{title}</h4>
-      <p className="-mt-3 text-sm text-muted">{description}</p>
+      <h4 className="text-base font-semibold" title={description}>
+        {title}
+      </h4>
+      <p
+        className={
+          showDescription ? "-mt-3 text-sm text-muted" : "sr-only"
+        }
+      >
+        {description}
+      </p>
       {children}
     </div>
   );
 }
 
+const TONE_DOT: Record<Tone, string> = {
+  good: "bg-emerald-500",
+  bad: "bg-red-500",
+  neutral: "bg-zinc-400",
+};
+
 function Category({
   title,
   items,
   side,
+  multiplier,
+  hideWhenEmpty = false,
 }: {
   title: string;
   items: TypeMultiplier[];
   side: "offense" | "defense";
+  /** The multiplier of this category; its tone marks the heading. */
+  multiplier: number;
+  /** Leaves out a category that has nothing to show, such as immunities. */
+  hideWhenEmpty?: boolean;
 }) {
   const { t, tOptional } = useLanguage();
+  if (hideWhenEmpty && items.length === 0) return null;
   return (
     <div className="flex flex-col gap-2">
-      <h5 className="text-sm font-medium">{title}</h5>
+      <h5 className="flex items-center gap-2 text-sm font-medium">
+        <span
+          aria-hidden="true"
+          className={`size-2 shrink-0 rounded-full ${TONE_DOT[multiplierTone(multiplier, side)]}`}
+        />
+        {title}
+      </h5>
       {items.length === 0 ? (
         <p className="text-sm text-muted">{t("matchup.none")}</p>
       ) : (
@@ -111,9 +141,13 @@ export function TypeMatchups({
     <div
       className={`grid gap-6 ${stacked ? "" : "lg:grid-cols-2 lg:gap-8"}`}
     >
+      <p className="col-span-full text-xs text-muted">
+        {t("matchup.multiplierLegend")}
+      </p>
       <Group
         title={t("matchup.attacks")}
         description={offenseDescription ?? t("matchup.offenseDescription")}
+        showDescription={offenseDescription !== undefined}
       >
         {offenseNotice ? (
           <p className="text-sm text-muted">{offenseNotice}</p>
@@ -123,16 +157,20 @@ export function TypeMatchups({
               title={t("matchup.attackStrong")}
               items={withMultiplier(offense.superEffective, 2)}
               side="offense"
+              multiplier={2}
             />
             <Category
               title={t("matchup.attackWeak")}
               items={withMultiplier(offense.notVeryEffective, 0.5)}
               side="offense"
+              multiplier={0.5}
             />
             <Category
               title={t("matchup.attackNone")}
               items={withMultiplier(offense.noEffect, 0)}
               side="offense"
+              multiplier={0}
+              hideWhenEmpty
             />
           </>
         )}
@@ -146,22 +184,23 @@ export function TypeMatchups({
           title={t("matchup.defenseWeak")}
           items={vulnerableTo(matchups.defense)}
           side="defense"
+          multiplier={2}
         />
         <Category
           title={t("matchup.defenseResistant")}
           items={resistantTo(matchups.defense)}
           side="defense"
+          multiplier={0.5}
         />
         <Category
           title={t("matchup.defenseImmune")}
           items={immuneTo(matchups.defense)}
           side="defense"
+          multiplier={0}
+          hideWhenEmpty
         />
       </Group>
 
-      <p className="col-span-full border-t border-border/40 pt-3 text-xs text-muted">
-        {t("matchup.multiplierLegend")}
-      </p>
     </div>
   );
 }

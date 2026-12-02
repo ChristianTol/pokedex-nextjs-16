@@ -92,6 +92,38 @@ function Section({
   );
 }
 
+/** A two-way switch that shows both options, so it is clear what it toggles. */
+function SegmentedToggle({
+  options,
+  active,
+  onChange,
+}: {
+  options: [string, string];
+  /** Index of the option that is on. */
+  active: 0 | 1;
+  onChange: (index: 0 | 1) => void;
+}) {
+  return (
+    <div className="inline-flex rounded-full border border-border/50 p-0.5 text-xs">
+      {options.map((label, index) => (
+        <button
+          key={label}
+          type="button"
+          aria-pressed={active === index}
+          onClick={() => onChange(index as 0 | 1)}
+          className={`rounded-full px-3 py-1 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+            active === index
+              ? "bg-selected font-medium text-selected-text"
+              : "text-muted hover:text-foreground"
+          }`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function GenderBar({ gender }: { gender: PokemonDetail["gender"] }) {
   const { language, t } = useLanguage();
   if (!gender) {
@@ -270,27 +302,22 @@ export function PokemonDetails({
           detail.abilities.some((ability) =>
             pickText(ability.effectDescriptions, language),
           ) ? (
-            <button
-              type="button"
-              aria-pressed={showGeneralEffect}
-              onClick={() =>
-                dispatchAbilityDescriptionMode({ type: "toggle", game })
-              }
-              className="rounded-full border border-border/50 px-3 py-1 text-xs text-muted transition hover:border-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              {t(
-                showGeneralEffect
-                  ? "detail.abilityEffect"
-                  : "detail.gameDescription",
-              )}
-            </button>
+            <SegmentedToggle
+              options={[t("detail.gameDescription"), t("detail.abilityEffect")]}
+              active={showGeneralEffect ? 1 : 0}
+              onChange={(index) => {
+                if ((index === 1) !== showGeneralEffect) {
+                  dispatchAbilityDescriptionMode({ type: "toggle", game });
+                }
+              }}
+            />
           ) : undefined
         }
       >
         {detail.abilities.length === 0 ? (
           <p className="text-sm text-muted">{t("detail.noAbilities")}</p>
         ) : (
-          <ul className="grid gap-3 lg:grid-cols-3">
+          <ul className="grid grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] gap-3">
             {detail.abilities.map((ability) => {
               const description = abilityDescriptionForMode(
                 ability,
@@ -302,18 +329,28 @@ export function PokemonDetails({
               return (
                 <li
                   key={ability.name}
-                  className="rounded-xl bg-surface-muted/60 px-3 py-2"
+                  className={`rounded-xl bg-surface-muted/60 px-3 py-2 ${
+                    ability.hidden ? "border-l-2 border-foreground/60" : ""
+                  }`}
                 >
-                  <p className="flex items-center gap-2 font-medium">
+                  <p className="flex items-center justify-between gap-2 font-medium">
                     {pickText(ability.names, language) ??
                       formatName(ability.name)}
-                    {ability.hidden && (
-                      <span className="rounded-full bg-surface-muted px-2 py-0.5 text-xs font-normal text-muted">
-                        {t("detail.hidden")}
-                      </span>
-                    )}
+                    <span
+                      className={`shrink-0 rounded-full border px-2 py-0.5 text-xs ${
+                        ability.hidden
+                          ? "border-foreground/40 font-medium text-foreground"
+                          : "border-border/50 font-normal text-muted"
+                      }`}
+                    >
+                      {t(
+                        ability.hidden
+                          ? "detail.hidden"
+                          : "detail.abilityStandard",
+                      )}
+                    </span>
                   </p>
-                  <p className="whitespace-pre-line text-sm text-muted">
+                  <p className="whitespace-pre-line text-sm text-foreground/80">
                     {description ?? t("detail.noDescription")}
                   </p>
                 </li>
@@ -326,14 +363,11 @@ export function PokemonDetails({
       <Section
         title={t("detail.matchups")}
         action={
-          <button
-            type="button"
-            aria-pressed={matchupsByMoves}
-            onClick={() => setMatchupsByMoves((byMoves) => !byMoves)}
-            className="rounded-full border border-border/50 px-3 py-1 text-xs text-muted transition hover:border-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            {t(matchupsByMoves ? "matchup.modeMoves" : "matchup.modeTypes")}
-          </button>
+          <SegmentedToggle
+            options={[t("matchup.modeTypes"), t("matchup.modeMoves")]}
+            active={matchupsByMoves ? 1 : 0}
+            onChange={(index) => setMatchupsByMoves(index === 1)}
+          />
         }
       >
         <TypeMatchups
