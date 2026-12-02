@@ -7,6 +7,7 @@ import { usePokemonDetail } from "@/hooks/usePokemonDetail";
 import { usePokemonMoves } from "@/hooks/usePokemonMoves";
 import { pickText } from "@/lib/i18n/languages";
 import { artworkUrl, formatName, formatNumber } from "@/lib/pokedex/format";
+import { spriteForGame } from "@/lib/pokedex/game-detail";
 import { formatGame } from "@/lib/pokedex/games";
 import { learnableMoves } from "@/lib/pokedex/learnable-moves";
 import {
@@ -151,9 +152,15 @@ export function SavedBuildCard({
     detail && detail.name !== detail.speciesName
       ? formatName(detail.name)
       : null;
-  const artwork = detail
-    ? ((shiny ? detail.shinyArtwork : null) ?? detail.artwork)
-    : artworkUrl(speciesId, shiny);
+  // The sprite of the build's game; artwork when that game has none.
+  const gameSprite = detail
+    ? spriteForGame(detail.gameSprites, game, shiny)
+    : null;
+  const artwork =
+    gameSprite ??
+    (detail
+      ? ((shiny ? detail.shinyArtwork : null) ?? detail.artwork)
+      : artworkUrl(speciesId, shiny));
 
   return (
     <div ref={wrapperRef} data-pokemon-card={speciesId}>
@@ -184,7 +191,9 @@ export function SavedBuildCard({
                 alt=""
                 width={96}
                 height={96}
-                className="size-16 object-contain"
+                // The optimizer would flatten an animated sprite to one frame.
+                unoptimized={gameSprite !== null}
+                className={`size-16 object-contain ${gameSprite ? "[image-rendering:pixelated]" : ""}`}
               />
             )}
           </div>
