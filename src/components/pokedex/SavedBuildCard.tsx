@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { useRef, useState, type PointerEvent } from "react";
 import { useLanguage } from "@/hooks/useLanguage";
 import { usePokemonDetail } from "@/hooks/usePokemonDetail";
 import { usePokemonMoves } from "@/hooks/usePokemonMoves";
@@ -39,6 +39,10 @@ import { TypeBadge } from "./TypeBadge";
 
 const KINDS: TrainingBuildKind[] = ["offensive", "defensive"];
 const BUILD_LEVEL = 100;
+/** How far (px) a finger must move sideways on the chart to switch builds. */
+const SWIPE_DISTANCE = 50;
+/** A swipe must be this many times more sideways than vertical. */
+const SWIPE_RATIO = 1.5;
 
 type Props = {
   speciesId: number;
@@ -72,6 +76,32 @@ export function SavedBuildCard({
   const savedKinds = KINDS.filter((kind) => builds[kind]);
   const [chosen, setChosen] = useState<TrainingBuildKind | null>(null);
   const kind = chosen && builds[chosen] ? chosen : savedKinds[0];
+
+  // A sideways swipe on the chart switches between the saved builds.
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
+  const swiped = useRef(false);
+  const startSwipe = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === "mouse") return;
+    swipeStart.current = { x: event.clientX, y: event.clientY };
+    swiped.current = false;
+  };
+  const endSwipe = (event: PointerEvent<HTMLDivElement>) => {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    if (!start || savedKinds.length < 2) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (
+      Math.abs(dx) < SWIPE_DISTANCE ||
+      Math.abs(dx) < Math.abs(dy) * SWIPE_RATIO
+    ) {
+      return;
+    }
+    swiped.current = true;
+    // Swiping left goes to the next build, swiping right to the previous one.
+    const target = savedKinds[savedKinds.indexOf(kind) + (dx < 0 ? 1 : -1)];
+    if (target) setChosen(target);
+  };
   const statLabel = (name: string) => {
     const key = STAT_LABELS[name];
     return key ? t(key) : formatName(name);
@@ -220,7 +250,21 @@ export function SavedBuildCard({
           <p className="text-sm text-muted">{t("detail.noTrainingAdvice")}</p>
         ) : (
           <>
-            <div className="relative z-20">
+            <div
+              className="relative z-20 touch-pan-y"
+              onPointerDown={startSwipe}
+              onPointerUp={endSwipe}
+              onPointerCancel={() => {
+                swipeStart.current = null;
+              }}
+              // The finger lifts on the chart, which would also toggle its values.
+              onClickCapture={(event) => {
+                if (!swiped.current) return;
+                swiped.current = false;
+                event.preventDefault();
+                event.stopPropagation();
+              }}
+            >
               <p className="mb-2 text-center text-xs font-medium text-muted">
                 {valueMode === "ivs"
                   ? t("detail.ivSpread")
