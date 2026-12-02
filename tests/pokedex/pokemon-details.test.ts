@@ -189,8 +189,7 @@ describe("PokemonDetails", () => {
       expect(offensiveNatures).toContain(nature);
       expect(defensiveNatures).toContain(nature);
     }
-    expect(markup).toContain("aria-hidden=\"true\">↑</span> Verhoogt Snelheid");
-    expect(markup).toContain("aria-hidden=\"true\">↓</span> Verlaagt Speciale aanval");
+    expect(markup).toContain("Jolly (↑ Snelheid, ↓ Speciale aanval)");
     expect(markup).toContain(
       'data-stat="speed" data-nature-effect="up" aria-label="IV&#x27;s en EV&#x27;s aanpassen: Snelheid" class="absolute -translate-x-1/2 -translate-y-1/2 break-words text-center text-xs leading-tight cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"',
     );
@@ -241,8 +240,7 @@ describe("PokemonDetails", () => {
     expect(markup).not.toContain("grid w-full grid-cols-2 gap-x-3 gap-y-1.5");
     expect(markup).toContain("Verdedigend voorbeeld");
     expect(markup).toMatch(/<option value="impish" selected="">Impish/);
-    expect(markup).toContain("aria-hidden=\"true\">↑</span> Verhoogt Verdediging");
-    expect(markup).toContain("aria-hidden=\"true\">↓</span> Verlaagt Speciale aanval");
+    expect(markup).toContain("Impish (↑ Verdediging, ↓ Speciale aanval)");
     expect(markup).toContain(
       '<span class="relative mx-auto block w-fit max-w-full"><span aria-hidden="true" class="absolute -left-3 top-1 size-2 rounded-full bg-yellow-500"></span><span class="block min-w-0 max-w-full break-words">Verdediging</span><span aria-hidden="true" class="absolute left-full top-0 ml-1 font-bold leading-none text-red-600 dark:text-red-400">↑</span></span><span class="block font-semibold tabular-nums text-foreground">284</span></button>',
     );

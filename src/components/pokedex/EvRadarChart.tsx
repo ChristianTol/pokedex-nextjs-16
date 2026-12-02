@@ -100,7 +100,7 @@ export function EvRadarChart({
       >
         <svg
           aria-hidden="true"
-          className="absolute left-1/2 top-1/2 h-auto w-full max-w-56 -translate-x-1/2 -translate-y-1/2 text-[#047857] dark:text-[#6ee7b7]"
+          className="absolute left-1/2 top-1/2 h-auto w-full max-w-64 -translate-x-1/2 -translate-y-1/2 text-[#047857] dark:text-[#6ee7b7]"
           viewBox="0 0 240 240"
         >
           <defs>

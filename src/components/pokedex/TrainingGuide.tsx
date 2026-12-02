@@ -2,6 +2,7 @@ import {
   useCallback,
   useState,
   type MouseEvent,
+  type ReactNode,
   type PointerEvent,
 } from "react";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -11,6 +12,7 @@ import { pickText, type Language } from "@/lib/i18n/languages";
 import type { MessageKey } from "@/lib/i18n/messages";
 import type { PokemonDetail } from "@/lib/pokeapi/detail";
 import { formatName } from "@/lib/pokedex/format";
+import { abilityDescriptionForGame } from "@/lib/pokedex/game-detail";
 import {
   defensiveTrainingAdviceForStats,
   natureStatEffect,
@@ -100,6 +102,25 @@ export function toggleTrainingValueMode(
 ): TrainingValueMode {
   if (mode === "stats") return "evs";
   return mode === "evs" ? "ivs" : "stats";
+}
+
+/** The same quiet reset link as the moves have, for the other build fields. */
+function ResetLink({
+  onClick,
+  children,
+}: {
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="justify-self-start text-xs font-medium text-muted underline underline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent"
+    >
+      {children}
+    </button>
+  );
 }
 
 /**
@@ -285,6 +306,10 @@ function BuildCard({
   const ability =
     detail.abilities.find((entry) => entry.name === current?.ability)?.name ??
     suggestedAbility;
+  const abilityEntry = detail.abilities.find((entry) => entry.name === ability);
+  const abilityDescription = abilityEntry
+    ? abilityDescriptionForGame(abilityEntry, game, language)
+    : null;
   // Resets nature, EVs and IVs; the moves have their own reset.
   const resetBuild = () =>
     updateBuild({ nature: undefined, evs: undefined, ivs: undefined });
@@ -297,80 +322,108 @@ function BuildCard({
       </h4>
       {advice ? (
         <div className="flex flex-col gap-3">
-          <div>
-            <p className="text-xs font-medium text-muted">
-              {t("detail.recommendedNature")}
-            </p>
-            <select
-              aria-label={t("detail.chooseNature")}
-              value={advice.nature}
-              onChange={(event) =>
-                updateBuild({ nature: event.target.value as TrainingNature })
-              }
-              className="mt-1 max-w-full rounded-lg border border-border/50 bg-surface-muted px-2 py-1 text-xl font-bold tracking-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              {natureGroups.map(({ stat, natures }) => (
-                <optgroup
-                  key={stat || "neutral"}
-                  label={stat ? statLabel(stat) : t("detail.natureNeutral")}
+          {/* Ability, item and nature: the build in one glance. */}
+          <div className="flex flex-col gap-3 rounded-xl border border-border/50 p-3">
+            {detail.abilities.length > 0 && (
+              <div className="grid min-w-0 gap-1">
+              <label className="grid gap-1 text-[11px] font-medium uppercase tracking-wide text-muted">
+                {t("detail.buildAbility")}
+                <select
+                  value={ability ?? ""}
+                  onChange={(event) =>
+                    updateBuild({
+                      ability:
+                        event.target.value === suggestedAbility
+                          ? undefined
+                          : event.target.value,
+                    })
+                  }
+                  className="h-9 w-full min-w-0 rounded-lg border border-border/50 bg-surface px-2 text-sm font-medium normal-case tracking-normal text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
                 >
-                  {natures.map((option) => {
-                    const effect = natureStatEffect(option);
-                    return (
-                      <option key={option} value={option}>
-                        {t(natureLabelKey(option))}
-                        {effect.increasedStat
-                          ? ` (↑ ${statLabel(effect.increasedStat)}, ↓ ${statLabel(effect.decreasedStat)})`
-                          : ""}
-                      </option>
-                    );
-                  })}
-                </optgroup>
-              ))}
-            </select>
-            <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted">
-              {advice.increasedStat ? (
-                <>
-                  <span>
-                    <span aria-hidden="true">↑</span> {t("detail.natureRaises")}{" "}
-                    {statLabel(advice.increasedStat)}
+                  {detail.abilities.map((entry) => (
+                    <option key={entry.name} value={entry.name}>
+                      {pickText(entry.names, language) ??
+                        formatName(entry.name)}
+                      {entry.hidden ? ` (${t("detail.hidden")})` : ""}
+                    </option>
+                  ))}
+                </select>
+                {abilityDescription && (
+                  <span className="text-xs font-normal normal-case tracking-normal">
+                    {abilityDescription}
                   </span>
-                  <span>
-                    <span aria-hidden="true">↓</span> {t("detail.natureLowers")}{" "}
-                    {statLabel(advice.decreasedStat)}
-                  </span>
-                </>
-              ) : (
-                <span>{t("detail.natureNeutral")}</span>
+                )}
+              </label>
+              {ability !== suggestedAbility && (
+                <ResetLink onClick={() => updateBuild({ ability: undefined })}>
+                  {t("detail.resetAbility")}
+                </ResetLink>
               )}
-            </p>
-          </div>
-          {detail.abilities.length > 0 && (
-            <label className="grid gap-1 text-xs font-medium text-muted">
-              {t("detail.buildAbility")}
+              </div>
+            )}
+            {item && itemOptions.length > 0 && (
+              <div className="grid min-w-0 gap-1">
+                <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
+                  {t("build.item")}
+                </p>
+                <BattleItemSelect
+                  items={itemOptions}
+                  suggested={suggestedItem}
+                  value={item}
+                  // The suggestion is not stored, so it keeps following the rules.
+                  onChange={(picked) =>
+                    updateBuild({
+                      item: picked === suggestedItem ? undefined : picked,
+                    })
+                  }
+                />
+                {item !== suggestedItem && (
+                  <ResetLink onClick={() => updateBuild({ item: undefined })}>
+                    {t("detail.resetItem")}
+                  </ResetLink>
+                )}
+              </div>
+            )}
+            <div className="grid gap-1">
+            <label className="grid gap-1 text-[11px] font-medium uppercase tracking-wide text-muted">
+              {t("build.nature")}
               <select
-                value={ability ?? ""}
+                aria-label={t("detail.chooseNature")}
+                value={advice.nature}
                 onChange={(event) =>
-                  updateBuild({
-                    ability:
-                      event.target.value === suggestedAbility
-                        ? undefined
-                        : event.target.value,
-                  })
+                  updateBuild({ nature: event.target.value as TrainingNature })
                 }
-                className="max-w-full rounded-lg border border-border/50 bg-surface-muted px-2 py-1 text-sm font-medium text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="h-9 w-full min-w-0 rounded-lg border border-border/50 bg-surface px-2 text-sm font-medium normal-case tracking-normal text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
               >
-                {detail.abilities.map((entry) => (
-                  <option key={entry.name} value={entry.name}>
-                    {pickText(entry.names, language) ?? formatName(entry.name)}
-                    {entry.hidden ? ` (${t("detail.hidden")})` : ""}
-                  </option>
+                {natureGroups.map(({ stat, natures }) => (
+                  <optgroup
+                    key={stat || "neutral"}
+                    label={stat ? statLabel(stat) : t("detail.natureNeutral")}
+                  >
+                    {natures.map((option) => {
+                      const effect = natureStatEffect(option);
+                      return (
+                        <option key={option} value={option}>
+                          {t(natureLabelKey(option))}
+                          {effect.increasedStat
+                            ? ` (↑ ${statLabel(effect.increasedStat)}, ↓ ${statLabel(effect.decreasedStat)})`
+                            : ""}
+                        </option>
+                      );
+                    })}
+                  </optgroup>
                 ))}
               </select>
             </label>
-          )}
+            {advice.nature !== recommended?.nature && (
+              <ResetLink onClick={() => updateBuild({ nature: undefined })}>
+                {t("detail.resetNature")}
+              </ResetLink>
+            )}
+            </div>
+          </div>
           <div>
-            <p className="mb-2 font-medium">
+            <p className="mb-1 text-center text-xs font-medium text-muted">
               {valueMode === "ivs"
                 ? t("detail.ivSpread")
                 : showCalculatedStats
@@ -445,24 +498,10 @@ function BuildCard({
               />
             )}
           </div>
-          {item && itemOptions.length > 0 && (
-              <div>
-                <p className="mb-2 font-medium">{t("detail.battleItem")}</p>
-                <BattleItemSelect
-                    items={itemOptions}
-                    suggested={suggestedItem}
-                    value={item}
-                    // The suggestion is not stored, so it keeps following the rules.
-                    onChange={(picked) =>
-                        updateBuild({
-                          item: picked === suggestedItem ? undefined : picked,
-                        })
-                    }
-                />
-              </div>
-          )}
           <div>
-            <p className="mb-2 font-medium">{t("detail.suggestedMoves")}</p>
+            <p className="mb-2 text-[11px] font-medium uppercase tracking-wide text-muted">
+              {t("detail.suggestedMoves")}
+            </p>
             <BuildMoves
               advice={advice}
               detail={detail}
@@ -593,9 +632,6 @@ export function TrainingGuide({
               />
             </span>
           </label>
-          <p className="text-xs text-muted">
-            {t("detail.level100StatAssumptions")}
-          </p>
         </>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -632,6 +668,7 @@ export function TrainingGuide({
         <summary className="cursor-pointer font-medium">
           {t("detail.trainingAdviceMoreInfo")}
         </summary>
+        <p className="mt-2">{t("detail.level100StatAssumptions")}</p>
         <p className="mt-2">{t("detail.trainingAdviceCaveat")}</p>
       </details>
     </div>

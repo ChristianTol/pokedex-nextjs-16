@@ -133,10 +133,10 @@ export function BattleItemSelect({
           aria-expanded={open}
           aria-label={`${t("detail.chooseItem")}: ${itemName(value)}`}
           onClick={() => (open ? close(false) : setOpen(true))}
-          className="flex max-w-full items-center gap-2 rounded-lg border border-border/50 bg-surface-muted px-2 py-1 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="flex h-9 w-full min-w-0 items-center gap-2 rounded-lg border border-border/50 bg-surface px-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
         >
           <ItemSprite item={value} size={24} />
-          <span className="min-w-0 break-words text-left">
+          <span className="min-w-0 flex-1 truncate text-left">
             {itemName(value)}
           </span>
           <span aria-hidden="true" className="text-muted">
