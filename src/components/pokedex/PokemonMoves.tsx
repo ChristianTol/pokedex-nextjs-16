@@ -273,13 +273,13 @@ export function PokemonMoves({ moves }: Props) {
               onChange={(event) => setQuery(event.target.value)}
               aria-label={t("detail.searchMoves")}
               placeholder={t("detail.searchMoves")}
-              className="w-full rounded-lg border border-border bg-surface-muted px-2.5 py-1.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-selected sm:w-56 md:text-sm"
+              className="w-full rounded-lg border border-border/50 bg-surface px-2.5 py-1.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-foreground sm:w-56 md:text-sm"
             />
             <select
               value={activeType}
               onChange={(event) => setTypeFilter(event.target.value)}
               aria-label={t("moves.allTypes")}
-              className="rounded-lg border border-border bg-surface-muted px-2 py-1.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-selected md:text-sm"
+              className="rounded-lg border border-border/50 bg-surface px-2 py-1.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-foreground md:text-sm"
             >
               <option value="">{t("moves.allTypes")}</option>
               {typeOptions.map((type) => (
@@ -292,7 +292,7 @@ export function PokemonMoves({ moves }: Props) {
               value={activeClass}
               onChange={(event) => setClassFilter(event.target.value)}
               aria-label={t("moves.allCategories")}
-              className="rounded-lg border border-border bg-surface-muted px-2 py-1.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-selected md:text-sm"
+              className="rounded-lg border border-border/50 bg-surface px-2 py-1.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-foreground md:text-sm"
             >
               <option value="">{t("moves.allCategories")}</option>
               {classOptions.map((damageClass) => (
