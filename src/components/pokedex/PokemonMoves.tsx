@@ -62,6 +62,8 @@ export function PokemonMoves({ moves }: Props) {
   const ids = useId();
   const [tabChoice, setTabChoice] = useState<MoveTab | null>(null);
   const [query, setQuery] = useState("");
+  const [typeFilter, setTypeFilter] = useState("");
+  const [classFilter, setClassFilter] = useState("");
   // The sort belongs to one tab; another tab starts in its default order.
   const [sortState, setSortState] = useState<
     ({ tab: MoveTab } & MoveSort) | null
@@ -96,6 +98,28 @@ export function PokemonMoves({ moves }: Props) {
     setSortState(next && { tab, ...next });
   };
 
+  // The filters offer only what the moves of this tab have; a choice the
+  // tab cannot satisfy is ignored instead of emptying the list.
+  const tabMoves = (
+    tab === "levelUp"
+      ? (data?.levelUp.map((entry) => entry.move) ?? [])
+      : (data?.[tab] ?? [])
+  ).flatMap((name) => data?.moves[name] ?? []);
+  const typeOptions = [...new Set(tabMoves.map((move) => move.type))].sort(
+    (a, b) =>
+      (tOptional(`type.${a}`) ?? a).localeCompare(
+        tOptional(`type.${b}`) ?? b,
+        LOCALES[language],
+      ),
+  );
+  const classOptions = (["physical", "special", "status"] as const).filter(
+    (damageClass) => tabMoves.some((move) => move.damageClass === damageClass),
+  );
+  const activeType = typeOptions.includes(typeFilter) ? typeFilter : "";
+  const activeClass = (classOptions as readonly string[]).includes(classFilter)
+    ? classFilter
+    : "";
+
   const rows: Row[] = useMemo(() => {
     if (!data) return [];
     const pick = (move: string) =>
@@ -111,9 +135,14 @@ export function PokemonMoves({ moves }: Props) {
             key: move,
             move,
           }));
-    const shown = query.trim()
-      ? all.filter((row) => matchesMoveQuery(pick(row.move), query))
-      : all;
+    const shown = all.filter((row) => {
+      const move = data.moves[row.move];
+      return (
+        (!query.trim() || matchesMoveQuery(pick(row.move), query)) &&
+        (!activeType || move?.type === activeType) &&
+        (!activeClass || move?.damageClass === activeClass)
+      );
+    });
     if (!sort) return shown;
     const direction = sort.direction;
     const stat = (row: Row): number | null => {
@@ -138,7 +167,7 @@ export function PokemonMoves({ moves }: Props) {
           pick(a.move).localeCompare(pick(b.move), LOCALES[language])
         : compareMoveStat(stat(a), stat(b), direction),
     );
-  }, [data, tab, language, query, sort]);
+  }, [data, tab, language, query, activeType, activeClass, sort]);
 
   function onTabKeyDown(event: React.KeyboardEvent, current: MoveTab) {
     const step =
@@ -237,14 +266,42 @@ export function PokemonMoves({ moves }: Props) {
         aria-labelledby={`${ids}-tab-${tab}`}
       >
         {data[tab].length > 0 && (
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            aria-label={t("detail.searchMoves")}
-            placeholder={t("detail.searchMoves")}
-            className="mb-3 w-full rounded-lg border border-border bg-surface-muted px-2.5 py-1.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-selected sm:max-w-xs md:text-sm"
-          />
+          <div className="mb-3 flex flex-wrap gap-2">
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              aria-label={t("detail.searchMoves")}
+              placeholder={t("detail.searchMoves")}
+              className="w-full rounded-lg border border-border bg-surface-muted px-2.5 py-1.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-selected sm:w-56 md:text-sm"
+            />
+            <select
+              value={activeType}
+              onChange={(event) => setTypeFilter(event.target.value)}
+              aria-label={t("moves.allTypes")}
+              className="rounded-lg border border-border bg-surface-muted px-2 py-1.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-selected md:text-sm"
+            >
+              <option value="">{t("moves.allTypes")}</option>
+              {typeOptions.map((type) => (
+                <option key={type} value={type}>
+                  {tOptional(`type.${type}`) ?? formatName(type)}
+                </option>
+              ))}
+            </select>
+            <select
+              value={activeClass}
+              onChange={(event) => setClassFilter(event.target.value)}
+              aria-label={t("moves.allCategories")}
+              className="rounded-lg border border-border bg-surface-muted px-2 py-1.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-selected md:text-sm"
+            >
+              <option value="">{t("moves.allCategories")}</option>
+              {classOptions.map((damageClass) => (
+                <option key={damageClass} value={damageClass}>
+                  {t(CLASS_LABELS[damageClass])}
+                </option>
+              ))}
+            </select>
+          </div>
         )}
         {rows.length === 0 ? (
           <p className="py-4 text-center text-sm text-muted">
@@ -261,9 +318,9 @@ export function PokemonMoves({ moves }: Props) {
             role="region"
             tabIndex={0}
             aria-labelledby={`${ids}-tab-${tab}`}
-            className="relative max-h-96 overflow-auto rounded-lg border border-border focus-visible:outline-2 focus-visible:outline-selected"
+            className="relative max-h-96 overflow-auto rounded-lg border border-border [scrollbar-gutter:stable] [scrollbar-width:thin] focus-visible:outline-2 focus-visible:outline-selected"
           >
-            <table className="w-full table-fixed text-left text-sm sm:table-auto sm:min-w-[34rem]">
+            <table className="w-full table-fixed text-left text-sm sm:table-auto sm:min-w-[40rem]">
               <thead className="sticky top-0 z-10 bg-surface-muted text-xs text-muted shadow-sm">
                 <tr>
                   {tab === "levelUp" && (
@@ -280,11 +337,11 @@ export function PokemonMoves({ moves }: Props) {
                     sortKey="name"
                     sort={sort}
                     onSort={toggleSort}
-                    className="sm:w-2/5"
+                    className="sm:w-64"
                   />
                   <th
                     scope="col"
-                    className="hidden w-32 px-3 py-2 font-medium sm:table-cell"
+                    className="hidden w-36 px-3 py-2 font-medium sm:table-cell"
                   >
                     {t("moves.category")}
                   </th>
@@ -293,7 +350,7 @@ export function PokemonMoves({ moves }: Props) {
                     sortKey="power"
                     sort={sort}
                     onSort={toggleSort}
-                    className="hidden w-20 text-right sm:table-cell"
+                    className="hidden min-w-16 text-right sm:table-cell"
                     align="right"
                   />
                   <SortHeader
@@ -301,7 +358,7 @@ export function PokemonMoves({ moves }: Props) {
                     sortKey="accuracy"
                     sort={sort}
                     onSort={toggleSort}
-                    className="hidden w-20 text-right sm:table-cell"
+                    className="hidden min-w-16 text-right sm:table-cell"
                     align="right"
                   />
                   <SortHeader
@@ -309,7 +366,7 @@ export function PokemonMoves({ moves }: Props) {
                     sortKey="pp"
                     sort={sort}
                     onSort={toggleSort}
-                    className="hidden w-20 text-right sm:table-cell"
+                    className="hidden min-w-16 text-right sm:table-cell"
                     align="right"
                   />
                 </tr>

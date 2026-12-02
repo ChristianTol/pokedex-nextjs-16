@@ -77,17 +77,20 @@ describe("PokemonMoves", () => {
     const markup = renderMoves(makeData());
 
     expect(markup).toContain(
-      'class="w-full table-fixed text-left text-sm sm:table-auto sm:min-w-[34rem]"',
+      'class="w-full table-fixed text-left text-sm sm:table-auto sm:min-w-[40rem]"',
     );
     expect(markup).toMatch(
-      /<th scope="col" aria-sort="none" class="px-3 py-2 font-medium hidden w-20 text-right sm:table-cell">[\s\S]*?moves\.power/,
+      /<th scope="col" aria-sort="none" class="px-3 py-2 font-medium hidden min-w-16 text-right sm:table-cell">[\s\S]*?moves\.power/,
     );
     expect(markup).toContain(
-      '<th scope="col" class="hidden w-32 px-3 py-2 font-medium sm:table-cell">moves.category</th>',
+      '<th scope="col" class="hidden w-36 px-3 py-2 font-medium sm:table-cell">moves.category</th>',
     );
     expect(markup).toContain(
       '<td class="hidden px-3 py-2 sm:table-cell"><span class="inline-flex items-center gap-1.5 text-xs font-medium"><span aria-hidden="true" class="size-2.5 rounded-full bg-blue-500"></span>class.special</span></td>',
     );
+    // The filters sit above the table.
+    expect(markup).toContain("moves.allTypes");
+    expect(markup).toContain("moves.allCategories");
     expect(markup).toContain(
       '<td class="hidden px-3 py-2 text-right tabular-nums sm:table-cell">90</td>',
     );
