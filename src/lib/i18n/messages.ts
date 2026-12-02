@@ -13,6 +13,8 @@ const nl = {
     "Je hebt nog geen favorieten. Tik op het hartje bij een pokémon om er een toe te voegen.",
   "list.noShiny":
     "Je hebt nog geen shiny pokémon. Tik op de sparkle bij een pokémon om hem shiny te maken.",
+  "list.noBuilds":
+    "Je hebt nog geen aangepaste builds. Pas een build aan in het detailvenster van een pokémon.",
   "filters.search": "Zoek op naam of nummer",
   "filters.type": "Type",
   "filters.allTypes": "Alle types",
@@ -20,6 +22,7 @@ const nl = {
   "filters.allRegions": "Alle regio's",
   "filters.sort": "Sorteren",
   "filters.favorites": "Alleen favorieten",
+  "filters.builds": "Alleen builds",
   "filters.shiny": "Alleen shiny",
   "filters.clear": "Filters wissen",
   "filters.clearSearch": "Zoekopdracht wissen",
@@ -105,6 +108,9 @@ const nl = {
   "detail.addMove": "Move toevoegen",
   "detail.removeMove": "{move} verwijderen",
   "detail.resetMoves": "Moves terugzetten naar suggestie",
+  "build.offense": "Offense",
+  "build.defense": "Defense",
+  "build.allGames": "Alle games",
   "detail.searchMoves": "Zoek een move",
   "detail.noMovesFound": "Geen moves gevonden.",
   "detail.trainingAdviceCaveat":
@@ -351,6 +357,8 @@ const en: Messages = {
     "You have no favorites yet. Tap the heart on a Pokémon to add one.",
   "list.noShiny":
     "You have no shiny Pokémon yet. Tap the sparkle on a Pokémon to mark it shiny.",
+  "list.noBuilds":
+    "You have no custom builds yet. Change a build in a Pokémon’s detail window.",
   "filters.search": "Search by name or number",
   "filters.type": "Type",
   "filters.allTypes": "All types",
@@ -358,6 +366,7 @@ const en: Messages = {
   "filters.allRegions": "All regions",
   "filters.sort": "Sort",
   "filters.favorites": "Favorites only",
+  "filters.builds": "Builds only",
   "filters.shiny": "Shiny only",
   "filters.clear": "Clear filters",
   "filters.clearSearch": "Clear search",
@@ -443,6 +452,9 @@ const en: Messages = {
   "detail.addMove": "Add move",
   "detail.removeMove": "Remove {move}",
   "detail.resetMoves": "Reset moves to suggestion",
+  "build.offense": "Offense",
+  "build.defense": "Defense",
+  "build.allGames": "All games",
   "detail.searchMoves": "Search moves",
   "detail.noMovesFound": "No moves found.",
   "detail.trainingAdviceCaveat":
@@ -685,6 +697,8 @@ const de: Messages = {
     "Du hast noch keine Favoriten. Tippe bei einem Pokémon auf das Herz, um eines hinzuzufügen.",
   "list.noShiny":
     "Du hast noch keine Shiny-Pokémon. Tippe auf das Funkeln bei einem Pokémon, um es als Shiny zu markieren.",
+  "list.noBuilds":
+    "Du hast noch keine eigenen Builds. Passe einen Build im Detailfenster eines Pokémon an.",
   "filters.search": "Nach Name oder Nummer suchen",
   "filters.type": "Typ",
   "filters.allTypes": "Alle Typen",
@@ -692,6 +706,7 @@ const de: Messages = {
   "filters.allRegions": "Alle Regionen",
   "filters.sort": "Sortieren",
   "filters.favorites": "Nur Favoriten",
+  "filters.builds": "Nur Builds",
   "filters.shiny": "Nur Shiny",
   "filters.clear": "Filter zurücksetzen",
   "filters.clearSearch": "Suche löschen",
@@ -777,6 +792,9 @@ const de: Messages = {
   "detail.addMove": "Move hinzufügen",
   "detail.removeMove": "{move} entfernen",
   "detail.resetMoves": "Moves auf Vorschlag zurücksetzen",
+  "build.offense": "Offensiv",
+  "build.defense": "Defensiv",
+  "build.allGames": "Alle Spiele",
   "detail.searchMoves": "Move suchen",
   "detail.noMovesFound": "Keine Moves gefunden.",
   "detail.trainingAdviceCaveat":
@@ -1019,6 +1037,8 @@ const fr: Messages = {
     "Tu n’as pas encore de favoris. Touche le cœur d’un Pokémon pour en ajouter un.",
   "list.noShiny":
     "Vous n’avez pas encore de Pokémon chromatique. Touchez l’étincelle d’un Pokémon pour le marquer.",
+  "list.noBuilds":
+    "Vous n’avez pas encore de build personnalisé. Modifiez un build dans la fenêtre d’un Pokémon.",
   "filters.search": "Rechercher par nom ou numéro",
   "filters.type": "Type",
   "filters.allTypes": "Tous les types",
@@ -1026,6 +1046,7 @@ const fr: Messages = {
   "filters.allRegions": "Toutes les régions",
   "filters.sort": "Trier",
   "filters.favorites": "Favoris uniquement",
+  "filters.builds": "Builds uniquement",
   "filters.shiny": "Chromatiques uniquement",
   "filters.clear": "Effacer les filtres",
   "filters.clearSearch": "Effacer la recherche",
@@ -1111,6 +1132,9 @@ const fr: Messages = {
   "detail.addMove": "Ajouter une attaque",
   "detail.removeMove": "Retirer {move}",
   "detail.resetMoves": "Rétablir les attaques suggérées",
+  "build.offense": "Offensif",
+  "build.defense": "Défensif",
+  "build.allGames": "Tous les jeux",
   "detail.searchMoves": "Rechercher une attaque",
   "detail.noMovesFound": "Aucune attaque trouvée.",
   "detail.trainingAdviceCaveat":
@@ -1353,6 +1377,8 @@ const ja: Messages = {
     "お気に入りはまだありません。ポケモンのハートをタップして追加しましょう。",
   "list.noShiny":
     "色違いのポケモンはまだありません。ポケモンのきらめきをタップして色違いにしましょう。",
+  "list.noBuilds":
+    "カスタムビルドはまだありません。ポケモンの詳細ウィンドウでビルドを編集してください。",
   "filters.search": "名前または番号で検索",
   "filters.type": "タイプ",
   "filters.allTypes": "すべてのタイプ",
@@ -1360,6 +1386,7 @@ const ja: Messages = {
   "filters.allRegions": "すべての地方",
   "filters.sort": "並び替え",
   "filters.favorites": "お気に入りのみ",
+  "filters.builds": "ビルドのみ",
   "filters.shiny": "色違いのみ",
   "filters.clear": "絞り込みを解除",
   "filters.clearSearch": "検索をクリア",
@@ -1445,6 +1472,9 @@ const ja: Messages = {
   "detail.addMove": "技を追加",
   "detail.removeMove": "{move}を削除",
   "detail.resetMoves": "おすすめの技に戻す",
+  "build.offense": "攻撃",
+  "build.defense": "防御",
+  "build.allGames": "すべてのゲーム",
   "detail.searchMoves": "技を検索",
   "detail.noMovesFound": "技が見つかりません。",
   "detail.trainingAdviceCaveat":
@@ -1685,6 +1715,8 @@ const es: Messages = {
     "Aún no tienes favoritos. Toca el corazón de un Pokémon para añadir uno.",
   "list.noShiny":
     "Aún no tienes Pokémon shiny. Toca el destello de un Pokémon para marcarlo como shiny.",
+  "list.noBuilds":
+    "Aún no tienes builds personalizadas. Cambia una build en la ventana de detalle de un Pokémon.",
   "filters.search": "Buscar por nombre o número",
   "filters.type": "Tipo",
   "filters.allTypes": "Todos los tipos",
@@ -1692,6 +1724,7 @@ const es: Messages = {
   "filters.allRegions": "Todas las regiones",
   "filters.sort": "Ordenar",
   "filters.favorites": "Solo favoritos",
+  "filters.builds": "Solo builds",
   "filters.shiny": "Solo shiny",
   "filters.clear": "Quitar filtros",
   "filters.clearSearch": "Borrar búsqueda",
@@ -1777,6 +1810,9 @@ const es: Messages = {
   "detail.addMove": "Añadir movimiento",
   "detail.removeMove": "Quitar {move}",
   "detail.resetMoves": "Restablecer movimientos sugeridos",
+  "build.offense": "Ofensiva",
+  "build.defense": "Defensiva",
+  "build.allGames": "Todos los juegos",
   "detail.searchMoves": "Buscar movimiento",
   "detail.noMovesFound": "No se encontraron movimientos.",
   "detail.trainingAdviceCaveat":
@@ -2020,6 +2056,8 @@ const it: Messages = {
     "Non hai ancora preferiti. Tocca il cuore di un Pokémon per aggiungerne uno.",
   "list.noShiny":
     "Non hai ancora Pokémon shiny. Tocca la scintilla di un Pokémon per segnarlo come shiny.",
+  "list.noBuilds":
+    "Non hai ancora build personalizzate. Modifica una build nella finestra di dettaglio di un Pokémon.",
   "filters.search": "Cerca per nome o numero",
   "filters.type": "Tipo",
   "filters.allTypes": "Tutti i tipi",
@@ -2027,6 +2065,7 @@ const it: Messages = {
   "filters.allRegions": "Tutte le regioni",
   "filters.sort": "Ordina",
   "filters.favorites": "Solo preferiti",
+  "filters.builds": "Solo build",
   "filters.shiny": "Solo shiny",
   "filters.clear": "Rimuovi filtri",
   "filters.clearSearch": "Cancella ricerca",
@@ -2112,6 +2151,9 @@ const it: Messages = {
   "detail.addMove": "Aggiungi mossa",
   "detail.removeMove": "Rimuovi {move}",
   "detail.resetMoves": "Ripristina le mosse suggerite",
+  "build.offense": "Offensiva",
+  "build.defense": "Difensiva",
+  "build.allGames": "Tutti i giochi",
   "detail.searchMoves": "Cerca una mossa",
   "detail.noMovesFound": "Nessuna mossa trovata.",
   "detail.trainingAdviceCaveat":
@@ -2355,6 +2397,8 @@ const ko: Messages = {
     "아직 즐겨찾기가 없습니다. 포켓몬의 하트를 눌러 추가해 보세요.",
   "list.noShiny":
     "아직 이로치 포켓몬이 없습니다. 포켓몬의 반짝임을 눌러 이로치로 표시하세요.",
+  "list.noBuilds":
+    "아직 사용자 지정 빌드가 없습니다. 포켓몬 상세 창에서 빌드를 수정하세요.",
   "filters.search": "이름 또는 번호로 검색",
   "filters.type": "타입",
   "filters.allTypes": "모든 타입",
@@ -2362,6 +2406,7 @@ const ko: Messages = {
   "filters.allRegions": "모든 지방",
   "filters.sort": "정렬",
   "filters.favorites": "즐겨찾기만",
+  "filters.builds": "빌드만",
   "filters.shiny": "이로치만",
   "filters.clear": "필터 해제",
   "filters.clearSearch": "검색 지우기",
@@ -2447,6 +2492,9 @@ const ko: Messages = {
   "detail.addMove": "기술 추가",
   "detail.removeMove": "{move} 제거",
   "detail.resetMoves": "추천 기술로 되돌리기",
+  "build.offense": "공격",
+  "build.defense": "방어",
+  "build.allGames": "모든 게임",
   "detail.searchMoves": "기술 검색",
   "detail.noMovesFound": "기술을 찾을 수 없습니다.",
   "detail.trainingAdviceCaveat":

@@ -6,6 +6,12 @@ import {
   resolveBuild,
   withBuildChange,
   withoutBuild,
+  ALL_BUILD_GAMES,
+  buildsOfSpecies,
+  defaultBuildGame,
+  gamesWithBuilds,
+  parseBuildKey,
+  speciesWithBuilds,
   type BuildValues,
 } from "@/lib/pokedex/saved-builds";
 
@@ -29,19 +35,21 @@ const timid: BuildValues = { nature: "timid", evs, ivs };
 
 describe("makeBuildKey", () => {
   it("combines form, game and build kind", () => {
-    expect(makeBuildKey(25, "scarlet-violet", "offensive")).toBe(
-      "25:scarlet-violet:offensive",
+    expect(makeBuildKey(25, 25, "scarlet-violet", "offensive")).toBe(
+      "25:25:scarlet-violet:offensive",
     );
   });
 
-  it("has a key for no selected game", () => {
-    expect(makeBuildKey(25, null, "defensive")).toBe("25:no-game:defensive");
+  it("keeps the species apart from the form", () => {
+    expect(makeBuildKey(26, 10100, "sword-shield", "defensive")).toBe(
+      "26:10100:sword-shield:defensive",
+    );
   });
 });
 
 describe("parseSavedBuilds", () => {
   it("round-trips serialized builds", () => {
-    const builds = { "25:sword-shield:offensive": timid };
+    const builds = { "25:25:sword-shield:offensive": timid };
     expect(parseSavedBuilds(serializeSavedBuilds(builds))).toEqual(builds);
   });
 
@@ -52,7 +60,7 @@ describe("parseSavedBuilds", () => {
   });
 
   it("ignores an unknown format version", () => {
-    const raw = JSON.stringify({ v: 99, builds: { "25:x:offensive": timid } });
+    const raw = JSON.stringify({ v: 99, builds: { "25:25:x:offensive": timid } });
     expect(parseSavedBuilds(raw)).toEqual({});
   });
 
@@ -60,11 +68,11 @@ describe("parseSavedBuilds", () => {
     const raw = JSON.stringify({
       v: 1,
       builds: {
-        "25:sword-shield:offensive": timid,
-        "25:sword-shield:defensive": { ...timid, nature: "grumpy" },
-        "26:sword-shield:offensive": { ...timid, evs: { ...evs, hp: 253 } },
-        "27:sword-shield:offensive": { ...timid, ivs: { ...ivs, hp: 32 } },
-        "28:sword-shield:offensive": {
+        "25:25:sword-shield:offensive": timid,
+        "25:25:sword-shield:defensive": { ...timid, nature: "grumpy" },
+        "26:26:sword-shield:offensive": { ...timid, evs: { ...evs, hp: 253 } },
+        "27:27:sword-shield:offensive": { ...timid, ivs: { ...ivs, hp: 32 } },
+        "28:28:sword-shield:offensive": {
           ...timid,
           evs: { ...evs, hp: 252, attack: 252 },
         },
@@ -72,7 +80,7 @@ describe("parseSavedBuilds", () => {
       },
     });
     expect(Object.keys(parseSavedBuilds(raw))).toEqual([
-      "25:sword-shield:offensive",
+      "25:25:sword-shield:offensive",
     ]);
   });
 });
@@ -80,8 +88,8 @@ describe("parseSavedBuilds", () => {
 describe("saved moves", () => {
   const parse = (moves: unknown) =>
     parseSavedBuilds(
-      JSON.stringify({ v: 1, builds: { "25:x:offensive": { ...timid, moves } } }),
-    )["25:x:offensive"];
+      JSON.stringify({ v: 1, builds: { "25:25:x:offensive": { ...timid, moves } } }),
+    )["25:25:x:offensive"];
 
   it("keeps up to four unique move slugs", () => {
     expect(parse(["thunderbolt", "volt-switch"])?.moves).toEqual([
@@ -104,7 +112,7 @@ describe("saved moves", () => {
 });
 
 describe("withBuildChange", () => {
-  const key = "25:sword-shield:offensive";
+  const key = "25:25:sword-shield:offensive";
 
   it("stores only the changed field", () => {
     expect(withBuildChange({}, key, { nature: "modest" }, timid)).toEqual({
@@ -138,7 +146,7 @@ describe("withBuildChange", () => {
   });
 
   it("keeps other builds", () => {
-    const other = { "6:sword-shield:defensive": { nature: "bold" as const } };
+    const other = { "6:6:sword-shield:defensive": { nature: "bold" as const } };
     expect(withBuildChange(other, key, { nature: "modest" }, timid)).toEqual({
       ...other,
       [key]: { nature: "modest" },
@@ -159,12 +167,103 @@ describe("resolveBuild", () => {
 
 describe("withoutBuild", () => {
   it("returns the same object when there is nothing to remove", () => {
-    const builds = { "25:sword-shield:offensive": { nature: "modest" as const } };
-    expect(withoutBuild(builds, "6:sword-shield:offensive")).toBe(builds);
+    const builds = { "25:25:sword-shield:offensive": { nature: "modest" as const } };
+    expect(withoutBuild(builds, "6:6:sword-shield:offensive")).toBe(builds);
   });
 
   it("removes the entry", () => {
-    const builds = { "25:sword-shield:offensive": { nature: "modest" as const } };
-    expect(withoutBuild(builds, "25:sword-shield:offensive")).toEqual({});
+    const builds = { "25:25:sword-shield:offensive": { nature: "modest" as const } };
+    expect(withoutBuild(builds, "25:25:sword-shield:offensive")).toEqual({});
+  });
+});
+
+describe("parseBuildKey", () => {
+  it("reads species, form, game and kind", () => {
+    expect(parseBuildKey("26:10100:sword-shield:defensive")).toEqual({
+      speciesId: 26,
+      formId: 10100,
+      game: "sword-shield",
+      kind: "defensive",
+    });
+  });
+
+  it("rejects malformed keys", () => {
+    expect(parseBuildKey("25:sword-shield:offensive")).toBeNull();
+    expect(parseBuildKey("25:25:sword-shield:balanced")).toBeNull();
+    expect(parseBuildKey("a:25:sword-shield:offensive")).toBeNull();
+    expect(parseBuildKey("25:25:sword-shield:offensive:x")).toBeNull();
+  });
+});
+
+describe("builds saved with the old key", () => {
+  const parseKeys = (keys: string[]) =>
+    Object.keys(
+      parseSavedBuilds(
+        JSON.stringify({
+          v: 1,
+          builds: Object.fromEntries(keys.map((key) => [key, { nature: "timid" }])),
+        }),
+      ),
+    );
+
+  it("upgrades a key of a species form", () => {
+    expect(parseKeys(["25:sword-shield:offensive"])).toEqual([
+      "25:25:sword-shield:offensive",
+    ]);
+  });
+
+  it("drops a key of an alternative form, whose species is unknown", () => {
+    expect(parseKeys(["10100:sword-shield:offensive"])).toEqual([]);
+  });
+});
+
+describe("build list helpers", () => {
+  const builds = {
+    "25:25:sword-shield:offensive": { nature: "modest" as const },
+    "25:25:sword-shield:defensive": { nature: "bold" as const },
+    "26:10100:sword-shield:defensive": { moves: ["surf"] },
+    "25:25:scarlet-violet:offensive": { nature: "jolly" as const },
+  };
+
+  it("lists the games with a build, newest first", () => {
+    expect(gamesWithBuilds(builds)).toEqual(["scarlet-violet", "sword-shield"]);
+    expect(gamesWithBuilds({})).toEqual([]);
+  });
+
+  it("starts on the newest game with a build", () => {
+    expect(defaultBuildGame(["scarlet-violet", "sword-shield"])).toBe(
+      "scarlet-violet",
+    );
+    expect(defaultBuildGame([])).toBeNull();
+  });
+
+  it("finds the species with a build in a game", () => {
+    expect(speciesWithBuilds(builds, "sword-shield")).toEqual(new Set([25, 26]));
+    expect(speciesWithBuilds(builds, "scarlet-violet")).toEqual(new Set([25]));
+    expect(speciesWithBuilds(builds, null)).toEqual(new Set());
+  });
+
+  it("groups the builds of a species by form", () => {
+    expect(buildsOfSpecies(builds, 25, "sword-shield")).toEqual([
+      {
+        formId: 25,
+        game: "sword-shield",
+        offensive: { nature: "modest" },
+        defensive: { nature: "bold" },
+      },
+    ]);
+    expect(buildsOfSpecies(builds, 26, "sword-shield")).toEqual([
+      { formId: 10100, game: "sword-shield", defensive: { moves: ["surf"] } },
+    ]);
+    expect(buildsOfSpecies(builds, 25, "legends-arceus")).toEqual([]);
+  });
+
+  it("covers every game for the all choice", () => {
+    expect(speciesWithBuilds(builds, ALL_BUILD_GAMES)).toEqual(
+      new Set([25, 26]),
+    );
+    expect(
+      buildsOfSpecies(builds, 25, ALL_BUILD_GAMES).map((item) => item.game),
+    ).toEqual(["scarlet-violet", "sword-shield"]);
   });
 });

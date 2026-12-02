@@ -141,6 +141,39 @@ describe("queryPokedex", () => {
     ).toEqual([]);
   });
 
+  it("filters by the species that have a build", () => {
+    expect(
+      ids(queryPokedex(entries, { ...base, buildIds: new Set([25]) })),
+    ).toEqual([25]);
+    expect(
+      ids(queryPokedex(entries, { ...base, buildIds: new Set() })),
+    ).toEqual([]);
+  });
+
+  it("searches by name within the species that have a build", () => {
+    const withBuild = new Set([4, 6, 25]);
+    expect(
+      ids(
+        queryPokedex(entries, { ...base, buildIds: withBuild, search: "char" }),
+      ),
+    ).toEqual([4, 6]);
+    expect(
+      ids(
+        queryPokedex(entries, { ...base, buildIds: withBuild, search: "bulba" }),
+      ),
+    ).toEqual([]);
+    expect(
+      ids(
+        queryPokedex(entries, {
+          ...base,
+          buildIds: withBuild,
+          search: "Dracaufeu",
+          names: { 6: { fr: "Dracaufeu" } },
+        }),
+      ),
+    ).toEqual([6]);
+  });
+
   it("filters by favorite ids, also combined with other filters", () => {
     const favorites = new Set([4, 25]);
     expect(

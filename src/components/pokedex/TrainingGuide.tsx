@@ -7,7 +7,7 @@ import {
 import { useLanguage } from "@/hooks/useLanguage";
 import { useSavedBuilds } from "@/hooks/useSavedBuilds";
 import type { PokemonMovesState } from "@/hooks/usePokemonMoves";
-import { pickText, type Language } from "@/lib/i18n/languages";
+import type { Language } from "@/lib/i18n/languages";
 import type { MessageKey } from "@/lib/i18n/messages";
 import type { PokemonDetail } from "@/lib/pokeapi/detail";
 import { formatName } from "@/lib/pokedex/format";
@@ -17,7 +17,6 @@ import {
   RADAR_CHART_STAT_CEILING,
   trainingAdviceForStats,
   trainingStatsForAdviceAtLevel,
-  trainingEvsFromAdvice,
   trainingEvsWithStatValue,
   maxTrainingEvForStat,
   totalTrainingEvs,
@@ -28,11 +27,12 @@ import {
   type TrainingNature,
 } from "@/lib/pokedex/training-advice";
 import { learnableMoves } from "@/lib/pokedex/learnable-moves";
-import type { MoveInfo } from "@/lib/pokeapi/moves";
 import {
+  adviceWithBuild,
   makeBuildKey,
   MAX_BUILD_MOVES,
   resolveBuild,
+  suggestedBuildValues,
   type BuildValues,
   type SavedBuild,
 } from "@/lib/pokedex/saved-builds";
@@ -40,6 +40,7 @@ import {
   suggestedMovesForBuild,
   type TrainingBuildKind,
 } from "@/lib/pokedex/training-builds";
+import { MoveChip } from "./MoveChip";
 import { MovePicker } from "./MovePicker";
 import { STAT_ACCENT_COLORS, STAT_COLORS, STAT_LABELS } from "./stat-style";
 import { EvRadarChart } from "./EvRadarChart";
@@ -48,7 +49,6 @@ import {
   TrainingStatEditor,
   trainingRangeValueAtPointer,
 } from "./TrainingStatEditor";
-import { TypeIcon } from "./TypeIcon";
 
 const natureLabelKey = (nature: TrainingNature) =>
   `nature.${nature}` satisfies MessageKey;
@@ -95,37 +95,6 @@ export function toggleTrainingValueMode(
 ): TrainingValueMode {
   if (mode === "stats") return "evs";
   return mode === "evs" ? "ivs" : "stats";
-}
-
-function MoveChip({
-  move,
-  onRemove,
-}: {
-  move: MoveInfo;
-  onRemove?: () => void;
-}) {
-  const { language, t, tOptional } = useLanguage();
-  const name = pickText(move.names, language) ?? formatName(move.name);
-
-  return (
-    <li className="flex min-w-0 max-w-full items-center gap-1.5 rounded-full border border-border/50 bg-surface-muted px-2.5 py-1 text-xs font-medium">
-      <TypeIcon type={move.type} size={16} />
-      <span className="sr-only">
-        {tOptional(`type.${move.type}`) ?? formatName(move.type)}
-      </span>
-      <span className="min-w-0 break-words">{name}</span>
-      {onRemove && (
-        <button
-          type="button"
-          onClick={onRemove}
-          aria-label={t("detail.removeMove").replace("{move}", name)}
-          className="-mr-1 flex size-5 items-center justify-center rounded-full text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent"
-        >
-          <span aria-hidden="true">×</span>
-        </button>
-      )}
-    </li>
-  );
 }
 
 /**
@@ -261,22 +230,19 @@ function BuildCard({
   };
   const natureGroups = trainingNatureGroups(kind, language, t);
   const { builds, save } = useSavedBuilds();
-  const buildKey = makeBuildKey(detail.pokemonId, game, kind);
+  const buildKey = game
+    ? makeBuildKey(detail.id, detail.pokemonId, game, kind)
+    : null;
   const suggested: BuildValues | null = recommended
-    ? {
-        nature: recommended.nature,
-        evs: trainingEvsFromAdvice(recommended),
-        ivs: Object.fromEntries(TRAINING_STAT_ORDER.map((stat) => [stat, 31])),
-      }
+    ? suggestedBuildValues(recommended)
     : null;
   // Saved fields win; every other field follows the suggestion.
-  const current = suggested
-    ? resolveBuild(builds[buildKey], suggested)
-    : null;
+  const current =
+    suggested && buildKey ? resolveBuild(builds[buildKey], suggested) : null;
   const evValues = current?.evs ?? {};
   const ivValues = current?.ivs ?? {};
   const updateBuild = (change: SavedBuild) => {
-    if (suggested) save(buildKey, change, suggested);
+    if (suggested && buildKey) save(buildKey, change, suggested);
   };
   const [editingStat, setEditingStat] = useState<string | null>(null);
   const [editingChart, setEditingChart] = useState<HTMLElement | null>(null);
@@ -294,18 +260,9 @@ function BuildCard({
     setChartScale(1);
     setEditingStat(null);
   }, []);
-  const nature = current?.nature;
   const advice: TrainingAdvice | null =
-    recommended && nature
-      ? {
-          ...recommended,
-          nature,
-          ...natureStatEffect(nature),
-          evs: TRAINING_STAT_ORDER.map((stat) => ({
-            stat,
-            value: evValues[stat] ?? 0,
-          })),
-        }
+    recommended && current
+      ? adviceWithBuild(recommended, { nature: current.nature, evs: evValues })
       : null;
   const calculatedStats = advice
     ? trainingStatsForAdviceAtLevel(detail.stats, advice, level, ivValues)

@@ -16,6 +16,10 @@ export type Filters = {
   favorites: boolean;
   /** Only show Pokémon that are marked shiny. */
   shiny: boolean;
+  /** Only show Pokémon with a saved build, as build cards. */
+  builds: boolean;
+  /** Game slug of the build list, or "all"; null means the newest game with a build. */
+  buildGame: string | null;
   /** Only legendary, mythical or baby Pokémon; null shows all. */
   special: SpecialKind | null;
   /** Only Pokémon with a Mega, other forms or a Gigantamax form; null shows all. */
@@ -29,10 +33,14 @@ export const EMPTY_FILTERS: Filters = {
   region: null,
   favorites: false,
   shiny: false,
+  builds: false,
+  buildGame: null,
   special: null,
   forms: null,
   sort: DEFAULT_SORT,
 };
+
+const GAME_SLUG = /^[a-z0-9-]{1,60}$/;
 
 type ParamReader = { get(name: string): string | null };
 
@@ -47,12 +55,15 @@ export function parseFilters(
   const sort = params.get("sort");
   const special = params.get("special");
   const forms = params.get("forms");
+  const buildGame = params.get("bgame");
   return {
     search: params.get("q") ?? "",
     type: type !== null && validTypes.includes(type) ? type : null,
     region: region !== null && validRegions.includes(region) ? region : null,
     favorites: params.get("fav") === "1",
     shiny: params.get("shiny") === "1",
+    builds: params.get("builds") === "1",
+    buildGame: buildGame !== null && GAME_SLUG.test(buildGame) ? buildGame : null,
     special: SPECIAL_KINDS.find((kind) => kind === special) ?? null,
     forms: FORMS_FILTERS.find((filter) => filter === forms) ?? null,
     sort: SORT_OPTIONS.find((option) => option === sort) ?? DEFAULT_SORT,
@@ -67,6 +78,10 @@ export function serializeFilters(filters: Filters): string {
   if (filters.region) params.set("region", filters.region);
   if (filters.favorites) params.set("fav", "1");
   if (filters.shiny) params.set("shiny", "1");
+  if (filters.builds) {
+    params.set("builds", "1");
+    if (filters.buildGame) params.set("bgame", filters.buildGame);
+  }
   if (filters.special) params.set("special", filters.special);
   if (filters.forms) params.set("forms", filters.forms);
   if (filters.sort !== DEFAULT_SORT) params.set("sort", filters.sort);

@@ -4,9 +4,13 @@ import {
   TRAINING_NATURES,
   TRAINING_STAT_ORDER,
   totalTrainingEvs,
+  trainingEvsFromAdvice,
+  natureStatEffect,
+  type TrainingAdvice,
   type TrainingNature,
   type TrainingStatValues,
 } from "./training-advice";
+import { releaseIndex } from "./games";
 import type { TrainingBuildKind } from "./training-builds";
 
 /** The nature, EV spread and IVs of a build; the suggestion has all three. */
@@ -33,13 +37,69 @@ const MAX_IV = 31;
 export const MAX_BUILD_MOVES = 4;
 const MOVE_PATTERN = /^[a-z0-9-]{1,60}$/;
 
-/** "25:scarlet-violet:offensive": one build per form, game and kind. */
+/** Form ids from here on belong to alternative forms, not to a species. */
+const FIRST_ALTERNATIVE_FORM_ID = 10000;
+
+export type BuildKeyParts = {
+  speciesId: number;
+  formId: number;
+  game: string;
+  kind: TrainingBuildKind;
+};
+
+/**
+ * "25:25:scarlet-violet:offensive": one build per species, form, game and
+ * kind. The species is in the key so the list can filter on it without
+ * knowing which species a form belongs to.
+ */
 export function makeBuildKey(
-  pokemonId: number,
-  game: string | null,
+  speciesId: number,
+  formId: number,
+  game: string,
   kind: TrainingBuildKind,
 ): string {
-  return `${pokemonId}:${game ?? "no-game"}:${kind}`;
+  return `${speciesId}:${formId}:${game}:${kind}`;
+}
+
+const KIND_PATTERN = /^(offensive|defensive)$/;
+const GAME_PATTERN = /^[a-z0-9-]+$/;
+const ID_PATTERN = /^\d{1,6}$/;
+
+export function parseBuildKey(key: string): BuildKeyParts | null {
+  const [species, form, game, kind, ...rest] = key.split(":");
+  if (
+    rest.length > 0 ||
+    !ID_PATTERN.test(species ?? "") ||
+    !ID_PATTERN.test(form ?? "") ||
+    !GAME_PATTERN.test(game ?? "") ||
+    !KIND_PATTERN.test(kind ?? "")
+  ) {
+    return null;
+  }
+  return {
+    speciesId: Number(species),
+    formId: Number(form),
+    game,
+    kind: kind as TrainingBuildKind,
+  };
+}
+
+/**
+ * Keys from before the species was part of the key ("25:scarlet-violet:
+ * offensive") are upgraded when the form id is a species id; those of
+ * alternative forms cannot be linked to a species and are dropped.
+ */
+function normalizeBuildKey(key: string): string | null {
+  const parts = key.split(":");
+  if (parts.length === 3) {
+    const [form, game, kind] = parts;
+    if (!ID_PATTERN.test(form) || Number(form) >= FIRST_ALTERNATIVE_FORM_ID) {
+      return null;
+    }
+    const upgraded = `${form}:${form}:${game}:${kind}`;
+    return parseBuildKey(upgraded) ? upgraded : null;
+  }
+  return parseBuildKey(key) ? key : null;
 }
 
 function parseStatValues(
@@ -96,8 +156,6 @@ function parseBuild(value: unknown): SavedBuild | null {
   return Object.keys(build).length > 0 ? build : null;
 }
 
-const BUILD_KEY_PATTERN = /^\d{1,6}:[a-z0-9-]+:(offensive|defensive)$/;
-
 /** Reads the stored JSON; every malformed build is dropped on its own. */
 export function parseSavedBuilds(raw: string | null): SavedBuilds {
   if (!raw) return {};
@@ -109,9 +167,10 @@ export function parseSavedBuilds(raw: string | null): SavedBuilds {
       return {};
     }
     const result: Record<string, SavedBuild> = {};
-    for (const [key, entry] of Object.entries(builds)) {
-      const build = BUILD_KEY_PATTERN.test(key) ? parseBuild(entry) : null;
-      if (build) result[key] = build;
+    for (const [rawKey, entry] of Object.entries(builds)) {
+      const key = normalizeBuildKey(rawKey);
+      const build = key ? parseBuild(entry) : null;
+      if (key && build) result[key] = build;
     }
     return result;
   } catch {
@@ -169,5 +228,94 @@ export function withoutBuild(builds: SavedBuilds, key: string): SavedBuilds {
   if (!(key in builds)) return builds;
   return Object.fromEntries(
     Object.entries(builds).filter(([entryKey]) => entryKey !== key),
+  );
+}
+
+/** The suggested nature and EVs of the advice, with the default IVs. */
+export function suggestedBuildValues(recommended: TrainingAdvice): BuildValues {
+  return {
+    nature: recommended.nature,
+    evs: trainingEvsFromAdvice(recommended),
+    ivs: Object.fromEntries(TRAINING_STAT_ORDER.map((stat) => [stat, 31])),
+  };
+}
+
+/** The advice with the nature, EVs and IVs of a (resolved) build applied. */
+export function adviceWithBuild(
+  recommended: TrainingAdvice,
+  values: Pick<BuildValues, "nature" | "evs">,
+): TrainingAdvice {
+  return {
+    ...recommended,
+    nature: values.nature,
+    ...natureStatEffect(values.nature),
+    evs: TRAINING_STAT_ORDER.map((stat) => ({
+      stat,
+      value: values.evs[stat] ?? 0,
+    })),
+  };
+}
+
+/** Games with a saved build, newest first. */
+export function gamesWithBuilds(builds: SavedBuilds): string[] {
+  const games = new Set(
+    Object.keys(builds).flatMap((key) => parseBuildKey(key)?.game ?? []),
+  );
+  return [...games].sort((a, b) => releaseIndex(b) - releaseIndex(a));
+}
+
+/** The game the build list starts on: the newest game that has a build. */
+export function defaultBuildGame(games: readonly string[]): string | null {
+  return games[0] ?? null;
+}
+
+/** The build list's choice for every game at once; "all" is no game slug. */
+export const ALL_BUILD_GAMES = "all";
+
+const inGame = (game: string, wanted: string | null) =>
+  wanted === ALL_BUILD_GAMES || game === wanted;
+
+/** Species that have a saved build in the game (or in any game for "all"). */
+export function speciesWithBuilds(
+  builds: SavedBuilds,
+  game: string | null,
+): Set<number> {
+  return new Set(
+    Object.keys(builds).flatMap((key) => {
+      const parts = parseBuildKey(key);
+      return parts && inGame(parts.game, game) ? [parts.speciesId] : [];
+    }),
+  );
+}
+
+export type SpeciesBuilds = {
+  formId: number;
+  game: string;
+  offensive?: SavedBuild;
+  defensive?: SavedBuild;
+};
+
+/**
+ * The saved builds of a species in a game, one item per form. For "all" there
+ * is an item per form and game, newest game first.
+ */
+export function buildsOfSpecies(
+  builds: SavedBuilds,
+  speciesId: number,
+  game: string | null,
+): SpeciesBuilds[] {
+  const items = new Map<string, SpeciesBuilds>();
+  for (const [key, build] of Object.entries(builds)) {
+    const parts = parseBuildKey(key);
+    if (!parts || parts.speciesId !== speciesId || !inGame(parts.game, game)) {
+      continue;
+    }
+    const id = `${parts.formId}:${parts.game}`;
+    const item = items.get(id) ?? { formId: parts.formId, game: parts.game };
+    item[parts.kind] = build;
+    items.set(id, item);
+  }
+  return [...items.values()].sort(
+    (a, b) => a.formId - b.formId || releaseIndex(b.game) - releaseIndex(a.game),
   );
 }

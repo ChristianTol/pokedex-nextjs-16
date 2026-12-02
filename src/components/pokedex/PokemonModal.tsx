@@ -66,6 +66,11 @@ type Props = {
   onToggleShiny: () => void;
   /** Turns shiny on or off for several species at once. */
   onSetShiny: (ids: readonly number[], on: boolean) => void;
+  /**
+   * Opens on this form and game and scrolls to the training advice, as when a
+   * build card is opened. Only read when the window opens.
+   */
+  initialTarget?: { formId: number; game: string } | null;
 };
 
 const OPEN_MS = 340;
@@ -154,6 +159,7 @@ export function PokemonModal({
   shinyIds,
   onToggleShiny,
   onSetShiny,
+  initialTarget = null,
 }: Props) {
   const panelRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
@@ -166,7 +172,11 @@ export function PokemonModal({
   const [formChoice, setFormChoice] = useState<{
     speciesId: number;
     formId: number;
-  } | null>(null);
+  } | null>(
+    initialTarget
+      ? { speciesId: entry.id, formId: initialTarget.formId }
+      : null,
+  );
   if (formChoice && formChoice.speciesId !== entry.id) setFormChoice(null);
   const formId = formChoice?.formId ?? null;
   const { detail, loading, failed, retry } = usePokemonDetail(entry.id, formId);
@@ -193,7 +203,9 @@ export function PokemonModal({
   // The game you picked stays while you browse, as long as the Pokémon on
   // screen has moves in it; otherwise its newest game is shown. Without moves
   // (e.g. Gigantamax) there are no games, so no history either.
-  const [preferredGame, setPreferredGame] = useState<string | null>(null);
+  const [preferredGame, setPreferredGame] = useState<string | null>(
+    initialTarget?.game ?? null,
+  );
   const game =
     detail && preferredGame && detail.games.includes(preferredGame)
       ? preferredGame
@@ -827,6 +839,7 @@ export function PokemonModal({
                 onSetShiny={onSetShiny}
                 game={game}
                 showSprite={showSprite}
+                scrollToTraining={initialTarget !== null}
               />
             </div>
           ) : failed ? (

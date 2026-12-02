@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { useLanguage } from "@/hooks/useLanguage";
 import type { PokemonMovesState } from "@/hooks/usePokemonMoves";
 import { useTypeEffectiveness } from "@/hooks/useTypeEffectiveness";
@@ -145,6 +145,7 @@ export function PokemonDetails({
   onSetShiny,
   game,
   showSprite,
+  scrollToTraining = false,
 }: {
   detail: PokemonDetail;
   onSelectPokemon: (id: number, formId?: number) => void;
@@ -156,8 +157,16 @@ export function PokemonDetails({
   game: string | null;
   /** Whether game sprites or artwork are selected in the window. */
   showSprite: boolean;
+  /** Scrolls to the training advice once, when the window opens on a build. */
+  scrollToTraining?: boolean;
 }) {
   const { language, t } = useLanguage();
+  const trainingRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (scrollToTraining) {
+      trainingRef.current?.scrollIntoView({ block: "start" });
+    }
+  }, [scrollToTraining]);
   const [abilityDescriptionMode, dispatchAbilityDescriptionMode] = useReducer(
     abilityDescriptionModeReducer,
     game,
@@ -337,9 +346,11 @@ export function PokemonDetails({
         />
       </Section>
 
-      <Section title={t("detail.trainingAdvice")}>
-        <TrainingGuide detail={detail} moves={moves} game={game} />
-      </Section>
+      <div ref={trainingRef} className="scroll-mt-4">
+        <Section title={t("detail.trainingAdvice")}>
+          <TrainingGuide detail={detail} moves={moves} game={game} />
+        </Section>
+      </div>
 
       <Section title={t("detail.moves")}>
         {/* Keyed, so the tab and opened rows start fresh for every Pokémon and form. */}

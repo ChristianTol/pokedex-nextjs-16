@@ -58,6 +58,8 @@ export type PokedexQuery = {
   favoriteIds: ReadonlySet<number> | null;
   /** Ids of species marked shiny; null means no shiny filter. */
   shinyIds?: ReadonlySet<number> | null;
+  /** Ids of species with a saved build in the selected game; null means no builds filter. */
+  buildIds?: ReadonlySet<number> | null;
   sort: SortOption;
   /** Only legendary, mythical or baby Pokémon (needs `stats`); null shows all. */
   special?: SpecialKind | null;
@@ -143,6 +145,7 @@ export function queryPokedex(
     regionIds,
     favoriteIds,
     shinyIds = null,
+    buildIds = null,
     sort,
     special = null,
     forms = null,
@@ -155,6 +158,7 @@ export function queryPokedex(
     .filter((entry) => regionIds === null || regionIds.has(entry.id))
     .filter((entry) => favoriteIds === null || favoriteIds.has(entry.id))
     .filter((entry) => shinyIds === null || shinyIds.has(entry.id))
+    .filter((entry) => buildIds === null || buildIds.has(entry.id))
     .filter(
       (entry) => special === null || stats?.get(entry.id)?.special === special,
     )

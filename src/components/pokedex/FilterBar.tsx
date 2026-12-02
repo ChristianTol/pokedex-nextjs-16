@@ -82,6 +82,11 @@ function FilterToggle({
   );
 }
 
+function BuildsToggle(props: { active: boolean; onToggle: () => void; className: string }) {
+  const { t } = useLanguage();
+  return <FilterToggle {...props}>⚔️ {t("filters.builds")}</FilterToggle>;
+}
+
 /** A round on/off filter button for the phone layout. */
 function RoundToggle({
   active,
@@ -388,6 +393,14 @@ export function FilterBar({
       remove: () => onChange({ shiny: false }),
     });
   }
+  if (filters.builds) {
+    chips.push({
+      key: "builds",
+      text: t("filters.builds"),
+      label: `⚔️ ${t("filters.builds")}`,
+      remove: () => onChange({ builds: false, buildGame: null }),
+    });
+  }
   if (filters.sort !== DEFAULT_SORT) {
     chips.push({
       key: "sort",
@@ -435,6 +448,13 @@ export function FilterBar({
             onToggle={() => onChange({ shiny: !filters.shiny })}
           >
             <SparkleIcon filled={filters.shiny} className="size-4" />
+          </RoundToggle>
+          <RoundToggle
+            active={filters.builds}
+            label={t("filters.builds")}
+            onToggle={() => onChange({ builds: !filters.builds })}
+          >
+            <span aria-hidden="true">⚔️</span>
           </RoundToggle>
           <span aria-live="polite" className="min-w-0 flex-1 truncate px-1">
             {resultCount} {t("list.count")}
@@ -494,6 +514,11 @@ export function FilterBar({
               onToggle={() => onChange({ shiny: !filters.shiny })}
               className=""
             />
+            <BuildsToggle
+              active={filters.builds}
+              onToggle={() => onChange({ builds: !filters.builds })}
+              className=""
+            />
             <ThemeToggle />
           </div>
         </div>
@@ -537,6 +562,11 @@ export function FilterBar({
           <ShinyToggle
             active={filters.shiny}
             onToggle={() => onChange({ shiny: !filters.shiny })}
+            className="py-2.5"
+          />
+          <BuildsToggle
+            active={filters.builds}
+            onToggle={() => onChange({ builds: !filters.builds })}
             className="py-2.5"
           />
         </FilterSheet>

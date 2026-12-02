@@ -21,7 +21,7 @@ describe("parseFilters", () => {
   it("reads valid values", () => {
     expect(
       parse(
-        "q=char&type=fire&region=kanto&fav=1&shiny=1&special=mythical&forms=mega&sort=name-desc",
+        "q=char&type=fire&region=kanto&fav=1&shiny=1&builds=1&bgame=sword-shield&special=mythical&forms=mega&sort=name-desc",
       ),
     ).toEqual({
       search: "char",
@@ -29,6 +29,8 @@ describe("parseFilters", () => {
       region: "kanto",
       favorites: true,
       shiny: true,
+      builds: true,
+      buildGame: "sword-shield",
       special: "mythical",
       forms: "mega",
       sort: "name-desc",
@@ -62,6 +64,26 @@ describe("serializeFilters", () => {
     expect(parse("shiny=0").shiny).toBe(false);
   });
 
+  it("writes the build game only while the builds filter is on", () => {
+    expect(serializeFilters({ ...EMPTY_FILTERS, builds: true })).toBe(
+      "?builds=1",
+    );
+    expect(
+      serializeFilters({
+        ...EMPTY_FILTERS,
+        builds: true,
+        buildGame: "sword-shield",
+      }),
+    ).toBe("?builds=1&bgame=sword-shield");
+    expect(
+      serializeFilters({ ...EMPTY_FILTERS, buildGame: "sword-shield" }),
+    ).toBe("");
+  });
+
+  it("ignores a malformed build game", () => {
+    expect(parse("builds=1&bgame=Sword%20Shield").buildGame).toBeNull();
+  });
+
   it("is empty for default filters", () => {
     expect(serializeFilters(EMPTY_FILTERS)).toBe("");
     expect(hasActiveFilters(EMPTY_FILTERS)).toBe(false);
@@ -78,6 +100,8 @@ describe("serializeFilters", () => {
       region: "johto",
       favorites: true,
       shiny: true,
+      builds: true,
+      buildGame: "scarlet-violet",
       special: "legendary" as const,
       forms: "with-mega" as const,
       sort: "speed-desc" as const,

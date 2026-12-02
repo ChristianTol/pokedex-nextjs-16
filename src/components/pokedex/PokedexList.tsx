@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { useFavorites } from "@/hooks/useFavorites";
+import { useSavedBuilds } from "@/hooks/useSavedBuilds";
 import { useShiny } from "@/hooks/useShiny";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
@@ -26,12 +27,22 @@ import {
   type Filters,
 } from "@/lib/pokedex/filters";
 import { formatName } from "@/lib/pokedex/format";
+import { formatGame } from "@/lib/pokedex/games";
 import { neighbors } from "@/lib/pokedex/neighbors";
 import { queryPokedex, statSortOf, visibleCount } from "@/lib/pokedex/query";
+import {
+  ALL_BUILD_GAMES,
+  buildsOfSpecies,
+  defaultBuildGame,
+  gamesWithBuilds,
+  speciesWithBuilds,
+} from "@/lib/pokedex/saved-builds";
 import { STATS_INDEX } from "@/lib/pokedex/stats-data";
+import { Select } from "@/components/Select";
 import { FilterBar } from "./FilterBar";
 import { PokemonCard } from "./PokemonCard";
 import { PokemonModal } from "./PokemonModal";
+import { SavedBuildCard } from "./SavedBuildCard";
 
 type Props = {
   entries: PokemonIndexEntry[];
@@ -47,7 +58,13 @@ export function PokedexList({ entries, types, regions }: Props) {
   const [pagesLoaded, setPagesLoaded] = useState(1);
   const { speciesIds: favoriteIds, toggleSpecies } = useFavorites();
   const { shinyIds, set: setShiny, toggle: toggleShiny } = useShiny();
+  const { builds: savedBuilds } = useSavedBuilds();
   const [originRect, setOriginRect] = useState<DOMRect | null>(null);
+  // Set when a build card opens the window, so it opens on that form and game.
+  const [openTarget, setOpenTarget] = useState<{
+    formId: number;
+    game: string;
+  } | null>(null);
 
   const selected = useMemo(() => {
     const id = parsePokemonParam(search);
@@ -77,6 +94,18 @@ export function PokedexList({ entries, types, regions }: Props) {
     return region ? new Set(region.pokemonIds) : null;
   }, [regions, filters.region]);
 
+  // The game of the build list: the chosen one if it has builds, else the newest.
+  const buildGames = useMemo(() => gamesWithBuilds(savedBuilds), [savedBuilds]);
+  const buildGame =
+    filters.buildGame === ALL_BUILD_GAMES ||
+    (filters.buildGame && buildGames.includes(filters.buildGame))
+      ? filters.buildGame
+      : defaultBuildGame(buildGames);
+  const buildIds = useMemo(
+    () => (filters.builds ? speciesWithBuilds(savedBuilds, buildGame) : null),
+    [filters.builds, savedBuilds, buildGame],
+  );
+
   // Names that have come in with the summaries, so the search can match them.
   // Kept in state because the results decide which summaries get loaded.
   const [loadedNames, setLoadedNames] = useState<Record<number, LocalizedText>>(
@@ -92,6 +121,7 @@ export function PokedexList({ entries, types, regions }: Props) {
         regionIds,
         favoriteIds: filters.favorites ? favoriteIds : null,
         shinyIds: filters.shiny ? shinyIds : null,
+        buildIds,
         sort: filters.sort,
         special: filters.special,
         forms: filters.forms,
@@ -110,6 +140,7 @@ export function PokedexList({ entries, types, regions }: Props) {
       regionIds,
       favoriteIds,
       shinyIds,
+      buildIds,
       searching,
       loadedNames,
     ],
@@ -206,8 +237,13 @@ export function PokedexList({ entries, types, regions }: Props) {
     [filters, replace, selected],
   );
   const openPokemon = useCallback(
-    (entry: PokemonIndexEntry, rect: DOMRect) => {
+    (
+      entry: PokemonIndexEntry,
+      rect: DOMRect,
+      target: { formId: number; game: string } | null = null,
+    ) => {
       setOriginRect(rect);
+      setOpenTarget(target);
       push(withPokemon(search, entry.id));
     },
     [push, search],
@@ -267,18 +303,64 @@ export function PokedexList({ entries, types, regions }: Props) {
           </button>
         </div>
       )}
+      {filters.builds && buildGames.length > 0 && buildGame && (
+        <div className="mb-4 flex items-center gap-2">
+          <Select
+            aria-label={t("moves.game")}
+            value={buildGame}
+            onChange={(event) =>
+              updateFilters({ buildGame: event.target.value })
+            }
+          >
+            <option value={ALL_BUILD_GAMES}>{t("build.allGames")}</option>
+            {buildGames.map((game) => (
+              <option key={game} value={game}>
+                {formatGame(game, language)}
+              </option>
+            ))}
+          </Select>
+        </div>
+      )}
       {results.length === 0 ? (
         <p className="py-16 text-center text-muted">
           {filters.favorites && favoriteIds.size === 0
             ? t("list.noFavorites")
             : filters.shiny && shinyIds.size === 0
               ? t("list.noShiny")
-              : t("list.empty")}
+              : filters.builds && buildGames.length === 0
+                ? t("list.noBuilds")
+                : t("list.empty")}
         </p>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
-            {visible.map((entry, index) => (
+          <div
+            className={
+              filters.builds && buildGame
+                ? "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
+                : "grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5"
+            }
+          >
+            {filters.builds && buildGame
+              ? visible.flatMap((entry) =>
+                  buildsOfSpecies(savedBuilds, entry.id, buildGame).map(
+                    (builds) => (
+                      <SavedBuildCard
+                        key={`${entry.id}:${builds.formId}:${builds.game}`}
+                        speciesId={entry.id}
+                        builds={builds}
+                        showGame={buildGame === ALL_BUILD_GAMES}
+                        shiny={shinyIds.has(entry.id)}
+                        onSelect={(rect) =>
+                          openPokemon(entry, rect, {
+                            formId: builds.formId,
+                            game: builds.game,
+                          })
+                        }
+                      />
+                    ),
+                  ),
+                )
+              : visible.map((entry, index) => (
               <PokemonCard
                 key={entry.id}
                 entry={entry}
@@ -321,6 +403,7 @@ export function PokedexList({ entries, types, regions }: Props) {
           next={around.next}
           initialTypes={summaries[selected.id]?.types}
           initialNames={summaries[selected.id]?.names}
+          initialTarget={openTarget}
           shinyIds={shinyIds}
           onToggleShiny={() => toggleShiny(selected.id)}
           onSetShiny={setShiny}
