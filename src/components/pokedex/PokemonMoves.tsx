@@ -28,12 +28,14 @@ const TAB_LABELS: Record<MoveTab, MessageKey> = {
   levelUp: "moves.levelUp",
   tutor: "moves.tutor",
   machine: "moves.machine",
+  egg: "moves.egg",
 };
 
 const EMPTY_LABELS: Record<MoveTab, MessageKey> = {
   levelUp: "moves.noLevelUp",
   tutor: "moves.noTutor",
   machine: "moves.noMachine",
+  egg: "moves.noEgg",
 };
 
 const CLASS_LABELS: Record<DamageClass, MessageKey> = {
@@ -69,6 +71,7 @@ export function PokemonMoves({ moves }: Props) {
     levelUp: data?.levelUp.length ?? 0,
     tutor: data?.tutor.length ?? 0,
     machine: data?.machine.length ?? 0,
+    egg: data?.egg.length ?? 0,
   };
   const tab = tabChoice ?? defaultTab(counts);
 
@@ -86,7 +89,7 @@ export function PokemonMoves({ moves }: Props) {
         level: entry.level,
       }));
     }
-    const names = tab === "tutor" ? data.tutor : data.machine;
+    const names = data[tab];
     const pick = (move: string) =>
       pickText(data.moves[move]?.names, language) ?? formatName(move);
     return sortByLabel(names, pick, LOCALES[language]).map((move) => ({

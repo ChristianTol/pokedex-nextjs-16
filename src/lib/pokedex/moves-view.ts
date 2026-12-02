@@ -2,7 +2,7 @@ import { TEXT_LANGUAGES, type Language } from "@/lib/i18n/languages";
 import type { LevelUpMove } from "@/lib/pokeapi/learnsets";
 import type { MoveInfo } from "@/lib/pokeapi/moves";
 
-export const MOVE_TABS = ["levelUp", "tutor", "machine"] as const;
+export const MOVE_TABS = ["levelUp", "tutor", "machine", "egg"] as const;
 export type MoveTab = (typeof MOVE_TABS)[number];
 
 export type MoveCounts = Record<MoveTab, number>;

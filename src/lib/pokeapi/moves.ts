@@ -4,16 +4,22 @@ import {
   textLanguageOf,
   type LocalizedText,
 } from "@/lib/i18n/languages";
-import { PokeApiError, fetchPokeApi } from "./client";
+import { PokeApiError, fetchPokeApi, idFromUrl } from "./client";
 import { cleanFlavorText, parseLocalizedNames, resolveForm } from "./detail";
+import { evolutionAncestors } from "./detail/evolution";
+import type {
+  EvolutionChainResponse,
+  SpeciesResponse,
+} from "./detail/responses";
 import {
   defaultGame,
+  eggMovesForGame,
   parseLearnsets,
   type LevelUpMove,
   type PokemonMovesResponse,
 } from "./learnsets";
 
-export type LearnMethod = "level-up" | "tutor" | "machine";
+export type LearnMethod = "level-up" | "tutor" | "machine" | "egg";
 
 export type DamageClass = "physical" | "special" | "status";
 
@@ -46,6 +52,7 @@ export type PokemonMoves = {
   levelUp: LevelUpMove[];
   tutor: string[];
   machine: string[];
+  egg: string[];
   moves: Record<string, MoveInfo>;
 };
 
@@ -155,6 +162,46 @@ export function parseMoveInfo(move: MoveResponse, game: string): MoveInfo {
 }
 
 /**
+ * The egg moves a species can inherit in a game: those of the species before
+ * it in its evolution line. A regional form uses the regional form of those
+ * species when they have one (Alolan Raichu from Pichu has none; Galarian
+ * Linoone comes from Galarian Zigzagoon).
+ */
+async function inheritedEggMoves(
+  species: SpeciesResponse,
+  own: PokemonMovesResponse,
+  game: string,
+): Promise<string[]> {
+  const chain = await fetchPokeApi<EvolutionChainResponse>(
+    `/evolution-chain/${idFromUrl(species.evolution_chain.url)}`,
+  );
+  const ancestors = evolutionAncestors(chain.chain, species.name);
+  const suffix =
+    own.name && own.name.startsWith(`${species.name}-`)
+      ? own.name.slice(species.name.length)
+      : "";
+
+  const lists = await Promise.all(
+    ancestors.map(async (ancestor) => {
+      const ancestorSpecies = await fetchPokeApi<SpeciesResponse>(
+        `/pokemon-species/${ancestor.id}`,
+      );
+      const variety =
+        ancestorSpecies.varieties.find(
+          (entry) =>
+            suffix && entry.pokemon.name === `${ancestor.name}${suffix}`,
+        ) ?? ancestorSpecies.varieties.find((entry) => entry.is_default);
+      if (!variety) return [];
+      const response = await fetchPokeApi<PokemonMovesResponse>(
+        `/pokemon/${idFromUrl(variety.pokemon.url)}`,
+      );
+      return eggMovesForGame(response, game);
+    }),
+  );
+  return lists.flat();
+}
+
+/**
  * The moves of a species' form in one game. Without `game` the default game
  * is used; `formId` selects an alternative form like in `getPokemonDetail`.
  */
@@ -163,7 +210,7 @@ export async function getPokemonMoves(
   formId?: number,
   game?: string,
 ): Promise<PokemonMoves> {
-  const { targetId } = await resolveForm(id, formId);
+  const { species, targetId } = await resolveForm(id, formId);
   const response = await fetchPokeApi<PokemonMovesResponse>(
     `/pokemon/${targetId}`,
   );
@@ -182,15 +229,23 @@ export async function getPokemonMoves(
       levelUp: [],
       tutor: [],
       machine: [],
+      egg: [],
       moves: {},
     };
   }
+
+  // PokéAPI keeps egg moves on the first stage, so they are inherited from there.
+  const egg = await inheritedEggMoves(species, response, selected.game).catch(
+    () => [] as string[],
+  );
+  selected.egg = [...new Set([...selected.egg, ...egg])].sort();
 
   const names = [
     ...new Set([
       ...selected.levelUp.map((entry) => entry.move),
       ...selected.tutor,
       ...selected.machine,
+      ...selected.egg,
     ]),
   ];
   const infos = await mapWithConcurrency(names, CONCURRENCY, async (name) =>
@@ -206,6 +261,7 @@ export async function getPokemonMoves(
     levelUp: selected.levelUp,
     tutor: selected.tutor,
     machine: selected.machine,
+    egg: selected.egg,
     moves: Object.fromEntries(infos.map((info) => [info.name, info])),
   };
 }

@@ -339,6 +339,7 @@ describe("PokemonDetails", () => {
       ],
       tutor: [],
       machine: [],
+      egg: [],
       moves: { [move.name]: move, [secondMove.name]: secondMove },
     };
 

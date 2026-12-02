@@ -1,10 +1,6 @@
 import type { LocalizedText } from "@/lib/i18n/languages";
 import { idFromUrl } from "../client";
-import type {
-  EvolutionMethod,
-  EvolutionNode,
-  NamedRef,
-} from "./types";
+import type { EvolutionMethod, EvolutionNode, NamedRef } from "./types";
 import type {
   ChainLinkResponse,
   EvolutionDetailResponse,
@@ -147,4 +143,22 @@ export function withEvolutionNames(
       withEvolutionNames(child, namesById, varietiesById),
     ),
   };
+}
+
+/**
+ * The species before `speciesName` in an evolution chain, first stage first;
+ * empty for the first stage itself or a species that is not in the chain.
+ */
+export function evolutionAncestors(
+  link: ChainLinkResponse,
+  speciesName: string,
+  path: { id: number; name: string }[] = [],
+): { id: number; name: string }[] {
+  if (link.species.name === speciesName) return path;
+  const here = { id: idFromUrl(link.species.url), name: link.species.name };
+  for (const next of link.evolves_to) {
+    const found = evolutionAncestors(next, speciesName, [...path, here]);
+    if (found.length > 0 || next.species.name === speciesName) return found;
+  }
+  return [];
 }

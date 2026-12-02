@@ -71,6 +71,7 @@ function learnset(
     levelUp: entries.map(({ name }) => ({ move: name, level: 1 })),
     tutor: [],
     machine: [],
+    egg: [],
     moves: Object.fromEntries(entries.map((entry) => [entry.name, entry])),
   };
 }

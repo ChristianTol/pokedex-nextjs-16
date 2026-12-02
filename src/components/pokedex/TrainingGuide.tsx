@@ -323,7 +323,7 @@ function BuildCard({
       {advice ? (
         <div className="flex flex-col gap-3">
           {/* Ability, item and nature: the build in one glance. */}
-          <div className="flex flex-col gap-3 rounded-xl border border-border/50 p-3">
+          <div className="flex flex-col gap-3">
             {detail.abilities.length > 0 && (
               <div className="grid min-w-0 gap-1">
               <label className="grid gap-1 text-[11px] font-medium uppercase tracking-wide text-muted">

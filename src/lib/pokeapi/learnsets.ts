@@ -2,16 +2,19 @@ import { idFromUrl } from "./client";
 
 export type LevelUpMove = { move: string; level: number };
 
-/** What a Pokémon learns in one game, in the three categories we show. */
+/** What a Pokémon learns in one game, in the categories we show. */
 export type Learnset = {
   /** PokéAPI version group slug, e.g. "scarlet-violet". */
   game: string;
   levelUp: LevelUpMove[];
   tutor: string[];
   machine: string[];
+  /** Egg moves: only passed down by breeding. */
+  egg: string[];
 };
 
 export type PokemonMovesResponse = {
+  name?: string;
   moves: {
     move: { name: string };
     version_group_details: {
@@ -27,8 +30,7 @@ const EXCLUDED_GAMES = new Set(["red-green-japan", "blue-japan"]);
 
 /**
  * Groups the learnable moves per game, newest game first (version group ids
- * follow release order). Games without level-up, tutor or TM moves, and the
- * other methods (egg moves, etc.), are left out.
+ * follow release order). Moves learned in other ways (event moves, etc.) are left out.
  */
 export function parseLearnsets(response: PokemonMovesResponse): Learnset[] {
   const byGame = new Map<string, { id: number; learnset: Learnset }>();
@@ -38,7 +40,12 @@ export function parseLearnsets(response: PokemonMovesResponse): Learnset[] {
       const game = detail.version_group.name;
       const method = detail.move_learn_method.name;
       if (EXCLUDED_GAMES.has(game)) continue;
-      if (method !== "level-up" && method !== "tutor" && method !== "machine") {
+      if (
+        method !== "level-up" &&
+        method !== "tutor" &&
+        method !== "machine" &&
+        method !== "egg"
+      ) {
         continue;
       }
 
@@ -46,7 +53,7 @@ export function parseLearnsets(response: PokemonMovesResponse): Learnset[] {
       if (!slot) {
         slot = {
           id: idFromUrl(detail.version_group.url),
-          learnset: { game, levelUp: [], tutor: [], machine: [] },
+          learnset: { game, levelUp: [], tutor: [], machine: [], egg: [] },
         };
         byGame.set(game, slot);
       }
@@ -58,6 +65,8 @@ export function parseLearnsets(response: PokemonMovesResponse): Learnset[] {
         });
       } else if (method === "tutor") {
         learnset.tutor.push(entry.move.name);
+      } else if (method === "egg") {
+        learnset.egg.push(entry.move.name);
       } else {
         learnset.machine.push(entry.move.name);
       }
@@ -72,6 +81,7 @@ export function parseLearnsets(response: PokemonMovesResponse): Learnset[] {
       levelUp: [...learnset.levelUp].sort((a, b) => a.level - b.level),
       tutor: [...learnset.tutor].sort(),
       machine: [...learnset.machine].sort(),
+      egg: [...learnset.egg].sort(),
     }));
 }
 
@@ -82,4 +92,24 @@ export function defaultGame(learnsets: readonly Learnset[]): string | null {
     learnsets[0]?.game ??
     null
   );
+}
+
+/**
+ * The egg moves of one game in a /pokemon response. PokéAPI lists egg moves
+ * only on the first stage of an evolution line, so a Pokémon's own response
+ * misses the ones it can inherit.
+ */
+export function eggMovesForGame(
+  response: PokemonMovesResponse,
+  game: string,
+): string[] {
+  return response.moves
+    .filter((entry) =>
+      entry.version_group_details.some(
+        (detail) =>
+          detail.version_group.name === game &&
+          detail.move_learn_method.name === "egg",
+      ),
+    )
+    .map((entry) => entry.move.name);
 }

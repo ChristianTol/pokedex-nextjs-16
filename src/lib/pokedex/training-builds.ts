@@ -114,7 +114,8 @@ export function suggestedMovesForBuild(
     return [];
   }
 
-  const candidates = learnableMoves(moves);
+  // Egg moves can be picked by hand, but are not suggested.
+  const candidates = learnableMoves(moves, { eggMoves: false });
   const selected: MoveInfo[] = [];
   if (kind === "defensive") {
     const support = SUPPORT_MOVE_ORDER.map((name) =>

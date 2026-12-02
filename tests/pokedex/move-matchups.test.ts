@@ -37,6 +37,7 @@ function learnset(
     levelUp: learned.slice(0, 1).map(({ name }) => ({ move: name, level: 1 })),
     tutor: learned.slice(1, 2).map(({ name }) => name),
     machine: learned.slice(2).map(({ name }) => name),
+    egg: [],
     moves: Object.fromEntries(
       [...learned, ...unlearned].map((entry) => [entry.name, entry]),
     ),

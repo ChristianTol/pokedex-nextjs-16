@@ -10,13 +10,13 @@ import {
 
 describe("defaultTab", () => {
   it("picks the first tab that has moves", () => {
-    expect(defaultTab({ levelUp: 5, tutor: 2, machine: 9 })).toBe("levelUp");
-    expect(defaultTab({ levelUp: 0, tutor: 2, machine: 9 })).toBe("tutor");
-    expect(defaultTab({ levelUp: 0, tutor: 0, machine: 9 })).toBe("machine");
+    expect(defaultTab({ levelUp: 5, tutor: 2, machine: 9, egg: 0 })).toBe("levelUp");
+    expect(defaultTab({ levelUp: 0, tutor: 2, machine: 9, egg: 0 })).toBe("tutor");
+    expect(defaultTab({ levelUp: 0, tutor: 0, machine: 9, egg: 0 })).toBe("machine");
   });
 
   it("falls back to level-up when there are no moves at all", () => {
-    expect(defaultTab({ levelUp: 0, tutor: 0, machine: 0 })).toBe("levelUp");
+    expect(defaultTab({ levelUp: 0, tutor: 0, machine: 0, egg: 0 })).toBe("levelUp");
   });
 });
 

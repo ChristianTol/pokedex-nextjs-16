@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { defaultGame, parseLearnsets } from "@/lib/pokeapi/learnsets";
+import {
+  defaultGame,
+  eggMovesForGame,
+  parseLearnsets,
+  type PokemonMovesResponse,
+} from "@/lib/pokeapi/learnsets";
+import { evolutionAncestors } from "@/lib/pokeapi/detail/evolution";
 
 const detail = (game: string, id: number, method: string, level = 0) => ({
   level_learned_at: level,
@@ -46,7 +52,7 @@ describe("parseLearnsets", () => {
         move: { name: "belly-drum" },
         version_group_details: [
           detail("scarlet-violet", 25, "egg"),
-          detail("gold-silver", 3, "egg"),
+          detail("gold-silver", 3, "stadium-surfing-pikachu"),
         ],
       },
       {
@@ -63,7 +69,7 @@ describe("parseLearnsets", () => {
     ]);
   });
 
-  it("splits moves over the three categories", () => {
+  it("splits moves over the four categories", () => {
     const [scarletViolet] = parseLearnsets(response);
     expect(scarletViolet.tutor).toEqual(["dragon-pulse"]);
     expect(scarletViolet.machine).toEqual(["flamethrower"]);
@@ -87,10 +93,11 @@ describe("parseLearnsets", () => {
     ]);
   });
 
-  it("ignores egg moves and Japan-only releases", () => {
+  it("collects egg moves, but ignores other methods and Japan-only releases", () => {
     const games = parseLearnsets(response);
     expect(games.flatMap((g) => g.machine)).not.toContain("mega-punch");
     expect(games.some((g) => g.game === "gold-silver")).toBe(false);
+    expect(games[0].egg).toEqual(["belly-drum"]);
     expect(games.flatMap((g) => g.levelUp.map((m) => m.move))).not.toContain(
       "belly-drum",
     );
@@ -110,6 +117,7 @@ describe("defaultGame", () => {
     })),
     tutor: [],
     machine: ["x"],
+    egg: [],
   });
 
   it("is the newest game that has level-up moves", () => {
@@ -127,5 +135,53 @@ describe("defaultGame", () => {
       "champions",
     );
     expect(defaultGame([])).toBeNull();
+  });
+});
+
+describe("eggMovesForGame", () => {
+  it("lists only the egg moves of that game", () => {
+    const response: PokemonMovesResponse = {
+      moves: [
+        {
+          move: { name: "sucker-punch" },
+          version_group_details: [detail("sword-shield", 0, "egg")],
+        },
+        {
+          move: { name: "ember" },
+          version_group_details: [detail("sword-shield", 1, "level-up")],
+        },
+        {
+          move: { name: "belly-drum" },
+          version_group_details: [detail("scarlet-violet", 0, "egg")],
+        },
+      ],
+    };
+    expect(eggMovesForGame(response, "sword-shield")).toEqual(["sucker-punch"]);
+  });
+});
+
+describe("evolutionAncestors", () => {
+  const link = (name: string, id: number, evolvesTo: unknown[] = []) => ({
+    species: { name, url: `https://pokeapi.co/api/v2/pokemon-species/${id}/` },
+    evolution_details: [],
+    evolves_to: evolvesTo,
+  });
+  const chain = link("scorbunny", 813, [
+    link("raboot", 814, [link("cinderace", 815)]),
+  ]) as Parameters<typeof evolutionAncestors>[0];
+
+  it("lists the earlier stages, first stage first", () => {
+    expect(evolutionAncestors(chain, "cinderace")).toEqual([
+      { id: 813, name: "scorbunny" },
+      { id: 814, name: "raboot" },
+    ]);
+    expect(evolutionAncestors(chain, "raboot")).toEqual([
+      { id: 813, name: "scorbunny" },
+    ]);
+  });
+
+  it("is empty for the first stage or an unknown species", () => {
+    expect(evolutionAncestors(chain, "scorbunny")).toEqual([]);
+    expect(evolutionAncestors(chain, "pikachu")).toEqual([]);
   });
 });

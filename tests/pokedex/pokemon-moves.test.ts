@@ -62,6 +62,7 @@ function makeData(overrides: Partial<MoveData> = {}): MoveData {
     levelUp: [{ move: "flamethrower", level: 1 }],
     tutor: [],
     machine: [],
+    egg: [],
     moves: { flamethrower: info },
     ...overrides,
   };
