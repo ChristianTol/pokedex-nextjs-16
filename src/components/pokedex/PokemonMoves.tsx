@@ -11,10 +11,15 @@ import {
   MOVE_TABS,
   defaultTab,
   formatMoveStat,
+  compareMoveStat,
   formatPriority,
   isEvolutionMove,
+  matchesMoveQuery,
   moveDescription,
+  nextMoveSort,
   sortByLabel,
+  type MoveSort,
+  type MoveSortKey,
   type MoveTab,
 } from "@/lib/pokedex/moves-view";
 import { TypeIcon } from "./TypeIcon";
@@ -45,9 +50,9 @@ const CLASS_LABELS: Record<DamageClass, MessageKey> = {
 };
 
 const CLASS_COLORS: Record<DamageClass, string> = {
-  physical: "bg-orange-700",
-  special: "bg-blue-700",
-  status: "bg-zinc-600",
+  physical: "bg-orange-500",
+  special: "bg-blue-500",
+  status: "bg-zinc-400",
 };
 
 type Row = { key: string; move: string; level?: number };
@@ -56,6 +61,11 @@ export function PokemonMoves({ moves }: Props) {
   const { language, t, tOptional } = useLanguage();
   const ids = useId();
   const [tabChoice, setTabChoice] = useState<MoveTab | null>(null);
+  const [query, setQuery] = useState("");
+  // The sort belongs to one tab; another tab starts in its default order.
+  const [sortState, setSortState] = useState<
+    ({ tab: MoveTab } & MoveSort) | null
+  >(null);
   // Rows that are opened up, as "<tab>:<row key>".
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const toggleRow = (key: string) =>
@@ -80,23 +90,55 @@ export function PokemonMoves({ moves }: Props) {
     return pickText(info?.names, language) ?? formatName(move);
   };
 
+  const sort = sortState?.tab === tab ? sortState : null;
+  const toggleSort = (key: MoveSortKey) => {
+    const next = nextMoveSort(sort, key);
+    setSortState(next && { tab, ...next });
+  };
+
   const rows: Row[] = useMemo(() => {
     if (!data) return [];
-    if (tab === "levelUp") {
-      return data.levelUp.map((entry, index) => ({
-        key: `${entry.move}-${entry.level}-${index}`,
-        move: entry.move,
-        level: entry.level,
-      }));
-    }
-    const names = data[tab];
     const pick = (move: string) =>
       pickText(data.moves[move]?.names, language) ?? formatName(move);
-    return sortByLabel(names, pick, LOCALES[language]).map((move) => ({
-      key: move,
-      move,
-    }));
-  }, [data, tab, language]);
+    const all: Row[] =
+      tab === "levelUp"
+        ? data.levelUp.map((entry, index) => ({
+            key: `${entry.move}-${entry.level}-${index}`,
+            move: entry.move,
+            level: entry.level,
+          }))
+        : sortByLabel(data[tab], pick, LOCALES[language]).map((move) => ({
+            key: move,
+            move,
+          }));
+    const shown = query.trim()
+      ? all.filter((row) => matchesMoveQuery(pick(row.move), query))
+      : all;
+    if (!sort) return shown;
+    const direction = sort.direction;
+    const stat = (row: Row): number | null => {
+      const move = data.moves[row.move];
+      switch (sort.key) {
+        case "level":
+          return row.level ?? null;
+        case "power":
+          return move?.power ?? null;
+        case "accuracy":
+          return move?.accuracy ?? null;
+        case "pp":
+          return move?.pp ?? null;
+        default:
+          return null;
+      }
+    };
+    // Array.sort is stable, so equal values keep their default order.
+    return [...shown].sort((a, b) =>
+      sort.key === "name"
+        ? (direction === "asc" ? 1 : -1) *
+          pick(a.move).localeCompare(pick(b.move), LOCALES[language])
+        : compareMoveStat(stat(a), stat(b), direction),
+    );
+  }, [data, tab, language, query, sort]);
 
   function onTabKeyDown(event: React.KeyboardEvent, current: MoveTab) {
     const step =
@@ -177,7 +219,9 @@ export function PokemonMoves({ moves }: Props) {
               className={`-mb-px rounded-t-lg border-b-2 px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-selected ${
                 active
                   ? "border-selected text-foreground"
-                  : "border-transparent text-muted hover:text-foreground"
+                  : counts[name] === 0
+                    ? "border-transparent text-muted/50 hover:text-muted"
+                    : "border-transparent text-muted hover:text-foreground"
               }`}
             >
               {t(TAB_LABELS[name])}{" "}
@@ -192,9 +236,23 @@ export function PokemonMoves({ moves }: Props) {
         role="tabpanel"
         aria-labelledby={`${ids}-tab-${tab}`}
       >
+        {data[tab].length > 0 && (
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            aria-label={t("detail.searchMoves")}
+            placeholder={t("detail.searchMoves")}
+            className="mb-3 w-full rounded-lg border border-border bg-surface-muted px-2.5 py-1.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-selected sm:max-w-xs md:text-sm"
+          />
+        )}
         {rows.length === 0 ? (
           <p className="py-4 text-center text-sm text-muted">
-            {t(EMPTY_LABELS[tab])}
+            {t(
+              data[tab].length === 0
+                ? EMPTY_LABELS[tab]
+                : "detail.noMovesFound",
+            )}
           </p>
         ) : (
           /* relative: keeps the absolutely positioned sr-only texts inside this
@@ -206,40 +264,54 @@ export function PokemonMoves({ moves }: Props) {
             className="relative max-h-96 overflow-auto rounded-lg border border-border focus-visible:outline-2 focus-visible:outline-selected"
           >
             <table className="w-full table-fixed text-left text-sm sm:table-auto sm:min-w-[34rem]">
-              <thead className="sticky top-0 bg-surface-muted text-xs text-muted">
+              <thead className="sticky top-0 z-10 bg-surface-muted text-xs text-muted shadow-sm">
                 <tr>
                   {tab === "levelUp" && (
-                    <th scope="col" className="w-14 px-3 py-2 font-medium">
-                      {t("moves.level")}
-                    </th>
+                    <SortHeader
+                      label={t("moves.level")}
+                      sortKey="level"
+                      sort={sort}
+                      onSort={toggleSort}
+                      className="w-14"
+                    />
                   )}
-                  <th scope="col" className="px-3 py-2 font-medium">
-                    {t("moves.move")}
-                  </th>
+                  <SortHeader
+                    label={t("moves.move")}
+                    sortKey="name"
+                    sort={sort}
+                    onSort={toggleSort}
+                    className="sm:w-2/5"
+                  />
                   <th
                     scope="col"
-                    className="hidden px-3 py-2 font-medium sm:table-cell"
+                    className="hidden w-32 px-3 py-2 font-medium sm:table-cell"
                   >
                     {t("moves.category")}
                   </th>
-                  <th
-                    scope="col"
-                    className="hidden px-3 py-2 text-right font-medium sm:table-cell"
-                  >
-                    {t("moves.power")}
-                  </th>
-                  <th
-                    scope="col"
-                    className="hidden px-3 py-2 text-right font-medium sm:table-cell"
-                  >
-                    {t("moves.accuracy")}
-                  </th>
-                  <th
-                    scope="col"
-                    className="hidden px-3 py-2 text-right font-medium sm:table-cell"
-                  >
-                    {t("moves.pp")}
-                  </th>
+                  <SortHeader
+                    label={t("moves.power")}
+                    sortKey="power"
+                    sort={sort}
+                    onSort={toggleSort}
+                    className="hidden w-20 text-right sm:table-cell"
+                    align="right"
+                  />
+                  <SortHeader
+                    label={t("moves.accuracy")}
+                    sortKey="accuracy"
+                    sort={sort}
+                    onSort={toggleSort}
+                    className="hidden w-20 text-right sm:table-cell"
+                    align="right"
+                  />
+                  <SortHeader
+                    label={t("moves.pp")}
+                    sortKey="pp"
+                    sort={sort}
+                    onSort={toggleSort}
+                    className="hidden w-20 text-right sm:table-cell"
+                    align="right"
+                  />
                 </tr>
               </thead>
               <tbody>
@@ -267,6 +339,66 @@ export function PokemonMoves({ moves }: Props) {
         )}
       </div>
     </div>
+  );
+}
+
+/** A column header that sorts the table when clicked. */
+function SortHeader({
+  label,
+  sortKey,
+  sort,
+  onSort,
+  className,
+  align = "left",
+}: {
+  label: string;
+  sortKey: MoveSortKey;
+  sort: MoveSort | null;
+  onSort: (key: MoveSortKey) => void;
+  className?: string;
+  align?: "left" | "right";
+}) {
+  const active = sort?.key === sortKey ? sort.direction : null;
+  return (
+    <th
+      scope="col"
+      aria-sort={
+        active === "asc" ? "ascending" : active === "desc" ? "descending" : "none"
+      }
+      className={`px-3 py-2 font-medium ${className ?? ""}`}
+    >
+      <button
+        type="button"
+        onClick={() => onSort(sortKey)}
+        className={`inline-flex items-center gap-1 hover:text-foreground focus-visible:outline-2 focus-visible:outline-selected ${
+          align === "right" ? "flex-row-reverse" : ""
+        } ${active ? "text-foreground" : ""}`}
+      >
+        {label}
+        <span aria-hidden="true" className="w-2 text-[10px]">
+          {active === "asc" ? "▲" : active === "desc" ? "▼" : ""}
+        </span>
+      </button>
+    </th>
+  );
+}
+
+/** A coloured dot and the category name; far lighter than a filled badge. */
+function CategoryLabel({
+  damageClass,
+  label,
+}: {
+  damageClass: DamageClass;
+  label: string;
+}) {
+  return (
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium">
+      <span
+        aria-hidden="true"
+        className={`size-2.5 rounded-full ${CLASS_COLORS[damageClass]}`}
+      />
+      {label}
+    </span>
   );
 }
 
@@ -312,9 +444,25 @@ function MoveRow({
       <tr className="border-t border-border hover:bg-surface-muted/60">
         {showLevel && (
           <td className="px-3 py-2 tabular-nums text-muted">
-            {isEvolutionMove({ move: row.move, level: row.level ?? 1 })
-              ? t("moves.evolution")
-              : row.level}
+            {isEvolutionMove({ move: row.move, level: row.level ?? 1 }) ? (
+              <span title={t("moves.evolutionTitle")}>
+                <svg
+                  viewBox="0 0 16 16"
+                  aria-hidden="true"
+                  className="size-4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M3 13L13 3M6 3h7v7" />
+                </svg>
+                <span className="sr-only">{t("moves.evolutionTitle")}</span>
+              </span>
+            ) : (
+              row.level
+            )}
           </td>
         )}
         <th scope="row" className="p-0 font-medium">
@@ -350,11 +498,10 @@ function MoveRow({
         </th>
         <td className="hidden px-3 py-2 sm:table-cell">
           {info?.damageClass && (
-            <span
-              className={`rounded-full px-2 py-0.5 text-xs font-medium text-white ${CLASS_COLORS[info.damageClass]}`}
-            >
-              {t(CLASS_LABELS[info.damageClass])}
-            </span>
+            <CategoryLabel
+              damageClass={info.damageClass}
+              label={t(CLASS_LABELS[info.damageClass])}
+            />
           )}
         </td>
         <td className="hidden px-3 py-2 text-right tabular-nums sm:table-cell">
@@ -368,7 +515,7 @@ function MoveRow({
         </td>
       </tr>
       {expanded && (
-        <tr id={detailId} className="bg-surface-muted/40">
+        <tr id={detailId} className="bg-surface-muted/60">
           <td
             colSpan={showLevel ? 2 : 1}
             className="px-3 pb-3 pt-1 sm:hidden"
@@ -379,7 +526,7 @@ function MoveRow({
           </td>
           <td
             colSpan={showLevel ? 6 : 5}
-            className="hidden px-3 pb-3 pt-1 sm:table-cell"
+            className={`hidden pb-3 pr-3 pt-1 sm:table-cell ${showLevel ? "pl-[5.5rem]" : "pl-8"}`}
           >
             <p className="max-w-prose text-sm leading-relaxed">
               {description ?? t("detail.noDescription")}
@@ -418,11 +565,10 @@ function MoveMobileStats({ info }: { info: MoveInfo | undefined }) {
         <div className="flex w-full items-center gap-1.5">
           <dt>{t("moves.category")}</dt>
           <dd>
-            <span
-              className={`rounded-full px-2 py-0.5 text-xs font-medium text-white ${CLASS_COLORS[info.damageClass]}`}
-            >
-              {t(CLASS_LABELS[info.damageClass])}
-            </span>
+            <CategoryLabel
+              damageClass={info.damageClass}
+              label={t(CLASS_LABELS[info.damageClass])}
+            />
           </dd>
         </div>
       )}

@@ -79,14 +79,14 @@ describe("PokemonMoves", () => {
     expect(markup).toContain(
       'class="w-full table-fixed text-left text-sm sm:table-auto sm:min-w-[34rem]"',
     );
-    expect(markup).toContain(
-      '<th scope="col" class="hidden px-3 py-2 text-right font-medium sm:table-cell">moves.power</th>',
+    expect(markup).toMatch(
+      /<th scope="col" aria-sort="none" class="px-3 py-2 font-medium hidden w-20 text-right sm:table-cell">[\s\S]*?moves\.power/,
     );
     expect(markup).toContain(
-      '<th scope="col" class="hidden px-3 py-2 font-medium sm:table-cell">moves.category</th>',
+      '<th scope="col" class="hidden w-32 px-3 py-2 font-medium sm:table-cell">moves.category</th>',
     );
     expect(markup).toContain(
-      '<td class="hidden px-3 py-2 sm:table-cell"><span class="rounded-full px-2 py-0.5 text-xs font-medium text-white bg-blue-700">class.special</span></td>',
+      '<td class="hidden px-3 py-2 sm:table-cell"><span class="inline-flex items-center gap-1.5 text-xs font-medium"><span aria-hidden="true" class="size-2.5 rounded-full bg-blue-500"></span>class.special</span></td>',
     );
     expect(markup).toContain(
       '<td class="hidden px-3 py-2 text-right tabular-nums sm:table-cell">90</td>',
@@ -128,7 +128,7 @@ describe("PokemonMoves", () => {
       details!.indexOf("moves.target"),
     );
     expect(markup).toContain(
-      '<td colSpan="6" class="hidden px-3 pb-3 pt-1 sm:table-cell">',
+      '<td colSpan="6" class="hidden pb-3 pr-3 pt-1 sm:table-cell pl-[5.5rem]">',
     );
   });
 
@@ -163,7 +163,7 @@ describe("PokemonMoves", () => {
       '<td colSpan="1" class="px-3 pb-3 pt-1 sm:hidden">',
     );
     expect(markup).toContain(
-      '<td colSpan="5" class="hidden px-3 pb-3 pt-1 sm:table-cell">',
+      '<td colSpan="5" class="hidden pb-3 pr-3 pt-1 sm:table-cell pl-8">',
     );
   });
 });

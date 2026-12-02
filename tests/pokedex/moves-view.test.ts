@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  compareMoveStat,
   defaultTab,
   formatMoveStat,
   formatPriority,
   isEvolutionMove,
+  matchesMoveQuery,
   moveDescription,
+  nextMoveSort,
   sortByLabel,
 } from "@/lib/pokedex/moves-view";
 
@@ -78,5 +81,32 @@ describe("formatPriority", () => {
     expect(formatPriority(1)).toBe("+1");
     expect(formatPriority(0)).toBe("0");
     expect(formatPriority(-6)).toBe("-6");
+  });
+});
+
+describe("move sorting and search", () => {
+  it("cycles a column from ascending to descending to the default order", () => {
+    const first = nextMoveSort(null, "power");
+    expect(first).toEqual({ key: "power", direction: "asc" });
+    const second = nextMoveSort(first, "power");
+    expect(second).toEqual({ key: "power", direction: "desc" });
+    expect(nextMoveSort(second, "power")).toBeNull();
+    expect(nextMoveSort(second, "pp")).toEqual({ key: "pp", direction: "asc" });
+  });
+
+  it("puts moves without the stat last in both directions", () => {
+    expect(compareMoveStat(null, 40, "asc")).toBeGreaterThan(0);
+    expect(compareMoveStat(null, 40, "desc")).toBeGreaterThan(0);
+    expect(compareMoveStat(40, 60, "asc")).toBeLessThan(0);
+    expect(compareMoveStat(40, 60, "desc")).toBeGreaterThan(0);
+    expect(compareMoveStat(null, null, "asc")).toBe(0);
+  });
+
+  it("matches move names ignoring case and accents", () => {
+    expect(matchesMoveQuery("Vine Whip", "whip")).toBe(true);
+    expect(matchesMoveQuery("Vive-Attaque", "ATTAQUE")).toBe(true);
+    expect(matchesMoveQuery("Éclair", "eclair")).toBe(true);
+    expect(matchesMoveQuery("Tackle", "growl")).toBe(false);
+    expect(matchesMoveQuery("Tackle", "  ")).toBe(true);
   });
 });

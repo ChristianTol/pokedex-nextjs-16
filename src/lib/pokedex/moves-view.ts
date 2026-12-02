@@ -52,3 +52,38 @@ export function moveDescription(
 export function formatPriority(priority: number): string {
   return priority > 0 ? `+${priority}` : String(priority);
 }
+
+export type MoveSortKey = "level" | "name" | "power" | "accuracy" | "pp";
+export type SortDirection = "asc" | "desc";
+export type MoveSort = { key: MoveSortKey; direction: SortDirection };
+
+/** Clicking a column sorts ascending, then descending, then back to the default order. */
+export function nextMoveSort(
+  current: MoveSort | null,
+  key: MoveSortKey,
+): MoveSort | null {
+  if (current?.key !== key) return { key, direction: "asc" };
+  return current.direction === "asc" ? { key, direction: "desc" } : null;
+}
+
+/** Compares two stats in the given direction; moves without the stat always go last. */
+export function compareMoveStat(
+  a: number | null,
+  b: number | null,
+  direction: SortDirection,
+): number {
+  if (a === null && b === null) return 0;
+  if (a === null) return 1;
+  if (b === null) return -1;
+  return direction === "asc" ? a - b : b - a;
+}
+
+/** Whether a move name matches what was typed, ignoring case and accents. */
+export function matchesMoveQuery(label: string, query: string): boolean {
+  const normalize = (text: string) =>
+    text
+      .normalize("NFD")
+      .replace(/\p{Diacritic}/gu, "")
+      .toLowerCase();
+  return normalize(label).includes(normalize(query.trim()));
+}
