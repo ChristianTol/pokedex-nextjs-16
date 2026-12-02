@@ -7,10 +7,7 @@ import { usePokemonDetail } from "@/hooks/usePokemonDetail";
 import { usePokemonMoves } from "@/hooks/usePokemonMoves";
 import { pickText } from "@/lib/i18n/languages";
 import { artworkUrl, formatName, formatNumber } from "@/lib/pokedex/format";
-import {
-  abilityDescriptionForGame,
-  spriteForGame,
-} from "@/lib/pokedex/game-detail";
+import { spriteForGame } from "@/lib/pokedex/game-detail";
 import { formatGame } from "@/lib/pokedex/games";
 import { suggestedBattleItem } from "@/lib/pokedex/battle-items";
 import { learnableMoves } from "@/lib/pokedex/learnable-moves";
@@ -229,7 +226,7 @@ export function SavedBuildCard({
                 );
                 const active = savedKind === kind;
                 const shape =
-                  "rounded-full border px-2.5 py-0.5 text-xs font-medium";
+                  "rounded-full border px-2 py-0.5 text-[11px] font-medium";
                 return (
                   <li key={savedKind}>
                     {savedKinds.length > 1 ? (
@@ -265,26 +262,6 @@ export function SavedBuildCard({
             ))}
           </div>
         )}
-        <div className="flex items-baseline flex-wrap gap-y-1 justify-between gap-2">
-          {abilityEntry && advice && resolved && (
-              <p className="text-sm text-foreground">
-                <span className="text-muted">{t("detail.buildAbility")}: </span>
-                <span className="font-medium">
-              {pickText(abilityEntry.names, language) ??
-                  formatName(abilityEntry.name)}
-            </span>
-                {/*{(() => {*/}
-                {/*  const description = abilityDescriptionForGame(*/}
-                {/*    abilityEntry,*/}
-                {/*    game,*/}
-                {/*    language,*/}
-                {/*  );*/}
-                {/*  return description ? `: ${description}` : null;*/}
-                {/*})()}*/}
-              </p>
-          )}
-          {item && <BattleItemChip item={item} />}
-        </div>
         {!detail ? (
           <div
             aria-hidden="true"
@@ -294,6 +271,50 @@ export function SavedBuildCard({
           <p className="text-sm text-muted">{t("detail.noTrainingAdvice")}</p>
         ) : (
           <>
+            {/* Ability, item and nature: the build in one glance. */}
+            <dl className="grid grid-cols-2 gap-x-3 gap-y-2 rounded-xl border border-border/50 bg-surface-muted/60 p-2.5 text-sm">
+              <div className="min-w-0">
+                <dt className="text-[11px] font-medium uppercase tracking-wide text-muted">
+                  {t("detail.buildAbility")}
+                </dt>
+                <dd className="flex min-h-6 items-center break-words font-medium">
+                  {abilityEntry
+                    ? (pickText(abilityEntry.names, language) ??
+                      formatName(abilityEntry.name))
+                    : t("detail.unavailableStat")}
+                </dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-[11px] font-medium uppercase tracking-wide text-muted">
+                  {t("build.item")}
+                </dt>
+                <dd className="flex min-h-6 items-center">
+                  {item ? (
+                    <BattleItemChip item={item} />
+                  ) : (
+                    t("detail.unavailableStat")
+                  )}
+                </dd>
+              </div>
+              <div className="col-span-2 min-w-0 border-t border-border/50 pt-2">
+                <dt className="text-[11px] font-medium uppercase tracking-wide text-muted">
+                  {t("build.nature")}
+                </dt>
+                <dd className="flex flex-wrap items-baseline gap-x-3 break-words">
+                  <span className="font-medium">
+                    {t(`nature.${resolved.nature}`)}
+                  </span>
+                  {advice.increasedStat && (
+                    <span className="text-xs text-muted">
+                      <span className="text-red-600 dark:text-red-400">↑</span>{" "}
+                      {statLabel(natureStatEffect(resolved.nature).increasedStat)}{" "}
+                      <span className="text-blue-700 dark:text-blue-400">↓</span>{" "}
+                      {statLabel(natureStatEffect(resolved.nature).decreasedStat)}
+                    </span>
+                  )}
+                </dd>
+              </div>
+            </dl>
             <div
               className="relative z-20 touch-pan-y"
               onPointerDown={startSwipe}
@@ -358,19 +379,8 @@ export function SavedBuildCard({
                 }))}
               />
             </div>
-            <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm">
-              <span className="font-semibold">
-                {t(`nature.${resolved.nature}`)}
-              </span>
-              {advice.increasedStat && (
-                <span className="text-muted">
-                  ↑ {statLabel(natureStatEffect(resolved.nature).increasedStat)}{" "}
-                  ↓ {statLabel(natureStatEffect(resolved.nature).decreasedStat)}
-                </span>
-              )}
-            </p>
             {shownMoves && shownMoves.length > 0 && (
-              <ul className="flex flex-wrap gap-2">
+              <ul className="grid grid-cols-2 gap-2">
                 {shownMoves.map((move) => (
                   <MoveChip key={move.name} move={move} />
                 ))}
