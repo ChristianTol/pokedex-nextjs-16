@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 import { LanguageSelect } from "@/components/LanguageSelect";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -7,6 +7,7 @@ import { hasActiveFilters, type Filters } from "@/lib/pokedex/filters";
 import { formatName, formatRegion } from "@/lib/pokedex/format";
 import { Select } from "@/components/Select";
 import { FilterSheet } from "./FilterSheet";
+import { SparkleIcon } from "./SparkleIcon";
 import { TypeIcon } from "./TypeIcon";
 import {
   DEFAULT_SORT,
@@ -54,16 +55,17 @@ function Field({
   );
 }
 
-function FavoritesToggle({
+function FilterToggle({
   active,
   onToggle,
   className,
+  children,
 }: {
   active: boolean;
   onToggle: () => void;
   className: string;
+  children: ReactNode;
 }) {
-  const { t } = useLanguage();
   return (
     <button
       type="button"
@@ -75,8 +77,54 @@ function FavoritesToggle({
           : "border-border bg-surface hover:bg-surface-muted"
       } ${className}`}
     >
-      ♥ {t("filters.favorites")}
+      {children}
     </button>
+  );
+}
+
+/** A round on/off filter button for the phone layout. */
+function RoundToggle({
+  active,
+  label,
+  onToggle,
+  children,
+}: {
+  active: boolean;
+  label: string;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      aria-label={label}
+      onClick={onToggle}
+      className={`flex size-9 shrink-0 items-center justify-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-selected ${
+        active
+          ? "border-selected bg-selected text-selected-text"
+          : "border-border bg-surface-muted text-foreground"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function FavoritesToggle(props: { active: boolean; onToggle: () => void; className: string }) {
+  const { t } = useLanguage();
+  return <FilterToggle {...props}>♥ {t("filters.favorites")}</FilterToggle>;
+}
+
+function ShinyToggle(props: { active: boolean; onToggle: () => void; className: string }) {
+  const { t } = useLanguage();
+  return (
+    <FilterToggle {...props}>
+      <span className="inline-flex items-center gap-1.5">
+        <SparkleIcon filled={props.active} className="size-4" />
+        {t("filters.shiny")}
+      </span>
+    </FilterToggle>
   );
 }
 
@@ -332,6 +380,14 @@ export function FilterBar({
       remove: () => onChange({ favorites: false }),
     });
   }
+  if (filters.shiny) {
+    chips.push({
+      key: "shiny",
+      text: t("filters.shiny"),
+      label: t("filters.shiny"),
+      remove: () => onChange({ shiny: false }),
+    });
+  }
   if (filters.sort !== DEFAULT_SORT) {
     chips.push({
       key: "sort",
@@ -343,25 +399,10 @@ export function FilterBar({
 
   return (
     <section className="sticky top-0 z-30 -mx-4 mb-4 border-b border-border bg-background/95 px-4 py-3 backdrop-blur">
-      {/* Phones: search and a few round buttons; the rest is in the sheet. */}
-      <div className="flex flex-col gap-3 md:hidden">
+      {/* Phones: search and filters on top, quick toggles below; the rest is in the sheet. */}
+      <div className="flex flex-col gap-2 md:hidden">
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1">{search}</div>
-          <button
-            type="button"
-            aria-pressed={filters.favorites}
-            aria-label={t("filters.favorites")}
-            onClick={() => onChange({ favorites: !filters.favorites })}
-            className={`flex size-9 shrink-0 items-center justify-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-selected ${
-              filters.favorites
-                ? "border-selected bg-selected text-selected-text"
-                : "border-border bg-surface-muted"
-            }`}
-          >
-            <span aria-hidden="true">♥</span>
-          </button>
-          <LanguageSelect round />
-          <ThemeToggle round />
           <button
             type="button"
             aria-label={`${t("filters.title")}${chips.length > 0 ? ` (${chips.length})` : ""}`}
@@ -381,27 +422,43 @@ export function FilterBar({
           </button>
         </div>
         <div className="flex items-center gap-2 text-sm text-muted">
-          <span aria-live="polite" className="shrink-0">
+          <RoundToggle
+            active={filters.favorites}
+            label={t("filters.favorites")}
+            onToggle={() => onChange({ favorites: !filters.favorites })}
+          >
+            <span aria-hidden="true">♥</span>
+          </RoundToggle>
+          <RoundToggle
+            active={filters.shiny}
+            label={t("filters.shiny")}
+            onToggle={() => onChange({ shiny: !filters.shiny })}
+          >
+            <SparkleIcon filled={filters.shiny} className="size-4" />
+          </RoundToggle>
+          <span aria-live="polite" className="min-w-0 flex-1 truncate px-1">
             {resultCount} {t("list.count")}
           </span>
-          {chips.length > 0 && (
-            <ul className="flex min-w-0 items-center gap-2 overflow-x-auto py-1 [scrollbar-width:none]">
-              {chips.map((chip) => (
-                <li key={chip.key} className="shrink-0">
-                  <button
-                    type="button"
-                    onClick={chip.remove}
-                    aria-label={`${t("filters.remove")}: ${chip.text}`}
-                    className="inline-flex items-center gap-1 rounded-full border border-selected bg-selected px-2.5 py-0.5 text-xs font-medium text-selected-text focus-visible:outline-2 focus-visible:outline-selected"
-                  >
-                    {chip.label}
-                    <span aria-hidden="true">×</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+          <LanguageSelect round />
+          <ThemeToggle round />
         </div>
+        {chips.length > 0 && (
+          <ul className="flex min-w-0 items-center gap-2 overflow-x-auto py-1 text-sm [scrollbar-width:none]">
+            {chips.map((chip) => (
+              <li key={chip.key} className="shrink-0">
+                <button
+                  type="button"
+                  onClick={chip.remove}
+                  aria-label={`${t("filters.remove")}: ${chip.text}`}
+                  className="inline-flex items-center gap-1 rounded-full border border-selected bg-selected px-2.5 py-0.5 text-xs font-medium text-selected-text focus-visible:outline-2 focus-visible:outline-selected"
+                >
+                  {chip.label}
+                  <span aria-hidden="true">×</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       {/* Wider screens: everything in the bar. */}
@@ -430,6 +487,11 @@ export function FilterBar({
             <FavoritesToggle
               active={filters.favorites}
               onToggle={() => onChange({ favorites: !filters.favorites })}
+              className=""
+            />
+            <ShinyToggle
+              active={filters.shiny}
+              onToggle={() => onChange({ shiny: !filters.shiny })}
               className=""
             />
             <ThemeToggle />
@@ -470,6 +532,11 @@ export function FilterBar({
           <FavoritesToggle
             active={filters.favorites}
             onToggle={() => onChange({ favorites: !filters.favorites })}
+            className="py-2.5"
+          />
+          <ShinyToggle
+            active={filters.shiny}
+            onToggle={() => onChange({ shiny: !filters.shiny })}
             className="py-2.5"
           />
         </FilterSheet>

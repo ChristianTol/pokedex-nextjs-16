@@ -91,6 +91,7 @@ export function PokedexList({ entries, types, regions }: Props) {
         typeIds,
         regionIds,
         favoriteIds: filters.favorites ? favoriteIds : null,
+        shinyIds: filters.shiny ? shinyIds : null,
         sort: filters.sort,
         special: filters.special,
         forms: filters.forms,
@@ -102,11 +103,13 @@ export function PokedexList({ entries, types, regions }: Props) {
       filters.search,
       filters.sort,
       filters.favorites,
+      filters.shiny,
       filters.special,
       filters.forms,
       typeIds,
       regionIds,
       favoriteIds,
+      shinyIds,
       searching,
       loadedNames,
     ],
@@ -268,7 +271,9 @@ export function PokedexList({ entries, types, regions }: Props) {
         <p className="py-16 text-center text-muted">
           {filters.favorites && favoriteIds.size === 0
             ? t("list.noFavorites")
-            : t("list.empty")}
+            : filters.shiny && shinyIds.size === 0
+              ? t("list.noShiny")
+              : t("list.empty")}
         </p>
       ) : (
         <>

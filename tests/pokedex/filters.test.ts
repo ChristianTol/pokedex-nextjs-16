@@ -21,13 +21,14 @@ describe("parseFilters", () => {
   it("reads valid values", () => {
     expect(
       parse(
-        "q=char&type=fire&region=kanto&fav=1&special=mythical&forms=mega&sort=name-desc",
+        "q=char&type=fire&region=kanto&fav=1&shiny=1&special=mythical&forms=mega&sort=name-desc",
       ),
     ).toEqual({
       search: "char",
       type: "fire",
       region: "kanto",
       favorites: true,
+      shiny: true,
       special: "mythical",
       forms: "mega",
       sort: "name-desc",
@@ -54,6 +55,13 @@ describe("serializeFilters", () => {
     expect(parse("fav=0").favorites).toBe(false);
   });
 
+  it("writes the shiny flag only when set", () => {
+    expect(serializeFilters({ ...EMPTY_FILTERS, shiny: true })).toBe(
+      "?shiny=1",
+    );
+    expect(parse("shiny=0").shiny).toBe(false);
+  });
+
   it("is empty for default filters", () => {
     expect(serializeFilters(EMPTY_FILTERS)).toBe("");
     expect(hasActiveFilters(EMPTY_FILTERS)).toBe(false);
@@ -69,6 +77,7 @@ describe("serializeFilters", () => {
       type: "fire",
       region: "johto",
       favorites: true,
+      shiny: true,
       special: "legendary" as const,
       forms: "with-mega" as const,
       sort: "speed-desc" as const,

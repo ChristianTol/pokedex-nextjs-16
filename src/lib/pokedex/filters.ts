@@ -14,6 +14,8 @@ export type Filters = {
   region: string | null;
   /** Only show Pokémon with a favorite form. */
   favorites: boolean;
+  /** Only show Pokémon that are marked shiny. */
+  shiny: boolean;
   /** Only legendary, mythical or baby Pokémon; null shows all. */
   special: SpecialKind | null;
   /** Only Pokémon with a Mega, other forms or a Gigantamax form; null shows all. */
@@ -26,6 +28,7 @@ export const EMPTY_FILTERS: Filters = {
   type: null,
   region: null,
   favorites: false,
+  shiny: false,
   special: null,
   forms: null,
   sort: DEFAULT_SORT,
@@ -49,6 +52,7 @@ export function parseFilters(
     type: type !== null && validTypes.includes(type) ? type : null,
     region: region !== null && validRegions.includes(region) ? region : null,
     favorites: params.get("fav") === "1",
+    shiny: params.get("shiny") === "1",
     special: SPECIAL_KINDS.find((kind) => kind === special) ?? null,
     forms: FORMS_FILTERS.find((filter) => filter === forms) ?? null,
     sort: SORT_OPTIONS.find((option) => option === sort) ?? DEFAULT_SORT,
@@ -62,6 +66,7 @@ export function serializeFilters(filters: Filters): string {
   if (filters.type) params.set("type", filters.type);
   if (filters.region) params.set("region", filters.region);
   if (filters.favorites) params.set("fav", "1");
+  if (filters.shiny) params.set("shiny", "1");
   if (filters.special) params.set("special", filters.special);
   if (filters.forms) params.set("forms", filters.forms);
   if (filters.sort !== DEFAULT_SORT) params.set("sort", filters.sort);

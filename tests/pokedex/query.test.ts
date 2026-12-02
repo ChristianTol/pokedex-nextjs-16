@@ -122,6 +122,25 @@ describe("queryPokedex", () => {
     ).toEqual([4, 6]);
   });
 
+  it("filters by shiny ids, also combined with favorites", () => {
+    const shiny = new Set([25, 150]);
+    expect(ids(queryPokedex(entries, { ...base, shinyIds: shiny }))).toEqual(
+      ids(entries.filter((entry) => shiny.has(entry.id))),
+    );
+    expect(
+      ids(
+        queryPokedex(entries, {
+          ...base,
+          shinyIds: shiny,
+          favoriteIds: new Set([25]),
+        }),
+      ),
+    ).toEqual([25]);
+    expect(
+      ids(queryPokedex(entries, { ...base, shinyIds: new Set() })),
+    ).toEqual([]);
+  });
+
   it("filters by favorite ids, also combined with other filters", () => {
     const favorites = new Set([4, 25]);
     expect(

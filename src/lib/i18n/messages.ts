@@ -11,6 +11,8 @@ const nl = {
   "list.count": "pokémon",
   "list.noFavorites":
     "Je hebt nog geen favorieten. Tik op het hartje bij een pokémon om er een toe te voegen.",
+  "list.noShiny":
+    "Je hebt nog geen shiny pokémon. Tik op de sparkle bij een pokémon om hem shiny te maken.",
   "filters.search": "Zoek op naam of nummer",
   "filters.type": "Type",
   "filters.allTypes": "Alle types",
@@ -18,6 +20,7 @@ const nl = {
   "filters.allRegions": "Alle regio's",
   "filters.sort": "Sorteren",
   "filters.favorites": "Alleen favorieten",
+  "filters.shiny": "Alleen shiny",
   "filters.clear": "Filters wissen",
   "filters.clearSearch": "Zoekopdracht wissen",
   "favorites.add": "aan favorieten toevoegen",
@@ -346,6 +349,8 @@ const en: Messages = {
   "list.count": "Pokémon",
   "list.noFavorites":
     "You have no favorites yet. Tap the heart on a Pokémon to add one.",
+  "list.noShiny":
+    "You have no shiny Pokémon yet. Tap the sparkle on a Pokémon to mark it shiny.",
   "filters.search": "Search by name or number",
   "filters.type": "Type",
   "filters.allTypes": "All types",
@@ -353,6 +358,7 @@ const en: Messages = {
   "filters.allRegions": "All regions",
   "filters.sort": "Sort",
   "filters.favorites": "Favorites only",
+  "filters.shiny": "Shiny only",
   "filters.clear": "Clear filters",
   "filters.clearSearch": "Clear search",
   "favorites.add": "add to favorites",
@@ -677,6 +683,8 @@ const de: Messages = {
   "list.count": "Pokémon",
   "list.noFavorites":
     "Du hast noch keine Favoriten. Tippe bei einem Pokémon auf das Herz, um eines hinzuzufügen.",
+  "list.noShiny":
+    "Du hast noch keine Shiny-Pokémon. Tippe auf das Funkeln bei einem Pokémon, um es als Shiny zu markieren.",
   "filters.search": "Nach Name oder Nummer suchen",
   "filters.type": "Typ",
   "filters.allTypes": "Alle Typen",
@@ -684,6 +692,7 @@ const de: Messages = {
   "filters.allRegions": "Alle Regionen",
   "filters.sort": "Sortieren",
   "filters.favorites": "Nur Favoriten",
+  "filters.shiny": "Nur Shiny",
   "filters.clear": "Filter zurücksetzen",
   "filters.clearSearch": "Suche löschen",
   "favorites.add": "zu Favoriten hinzufügen",
@@ -1008,6 +1017,8 @@ const fr: Messages = {
   "list.count": "Pokémon",
   "list.noFavorites":
     "Tu n’as pas encore de favoris. Touche le cœur d’un Pokémon pour en ajouter un.",
+  "list.noShiny":
+    "Vous n’avez pas encore de Pokémon chromatique. Touchez l’étincelle d’un Pokémon pour le marquer.",
   "filters.search": "Rechercher par nom ou numéro",
   "filters.type": "Type",
   "filters.allTypes": "Tous les types",
@@ -1015,6 +1026,7 @@ const fr: Messages = {
   "filters.allRegions": "Toutes les régions",
   "filters.sort": "Trier",
   "filters.favorites": "Favoris uniquement",
+  "filters.shiny": "Chromatiques uniquement",
   "filters.clear": "Effacer les filtres",
   "filters.clearSearch": "Effacer la recherche",
   "favorites.add": "ajouter aux favoris",
@@ -1339,6 +1351,8 @@ const ja: Messages = {
   "list.count": "ポケモン",
   "list.noFavorites":
     "お気に入りはまだありません。ポケモンのハートをタップして追加しましょう。",
+  "list.noShiny":
+    "色違いのポケモンはまだありません。ポケモンのきらめきをタップして色違いにしましょう。",
   "filters.search": "名前または番号で検索",
   "filters.type": "タイプ",
   "filters.allTypes": "すべてのタイプ",
@@ -1346,6 +1360,7 @@ const ja: Messages = {
   "filters.allRegions": "すべての地方",
   "filters.sort": "並び替え",
   "filters.favorites": "お気に入りのみ",
+  "filters.shiny": "色違いのみ",
   "filters.clear": "絞り込みを解除",
   "filters.clearSearch": "検索をクリア",
   "favorites.add": "をお気に入りに追加",
@@ -1668,6 +1683,8 @@ const es: Messages = {
   "list.count": "Pokémon",
   "list.noFavorites":
     "Aún no tienes favoritos. Toca el corazón de un Pokémon para añadir uno.",
+  "list.noShiny":
+    "Aún no tienes Pokémon shiny. Toca el destello de un Pokémon para marcarlo como shiny.",
   "filters.search": "Buscar por nombre o número",
   "filters.type": "Tipo",
   "filters.allTypes": "Todos los tipos",
@@ -1675,6 +1692,7 @@ const es: Messages = {
   "filters.allRegions": "Todas las regiones",
   "filters.sort": "Ordenar",
   "filters.favorites": "Solo favoritos",
+  "filters.shiny": "Solo shiny",
   "filters.clear": "Quitar filtros",
   "filters.clearSearch": "Borrar búsqueda",
   "favorites.add": "añadir a favoritos",
@@ -2000,6 +2018,8 @@ const it: Messages = {
   "list.count": "Pokémon",
   "list.noFavorites":
     "Non hai ancora preferiti. Tocca il cuore di un Pokémon per aggiungerne uno.",
+  "list.noShiny":
+    "Non hai ancora Pokémon shiny. Tocca la scintilla di un Pokémon per segnarlo come shiny.",
   "filters.search": "Cerca per nome o numero",
   "filters.type": "Tipo",
   "filters.allTypes": "Tutti i tipi",
@@ -2007,6 +2027,7 @@ const it: Messages = {
   "filters.allRegions": "Tutte le regioni",
   "filters.sort": "Ordina",
   "filters.favorites": "Solo preferiti",
+  "filters.shiny": "Solo shiny",
   "filters.clear": "Rimuovi filtri",
   "filters.clearSearch": "Cancella ricerca",
   "favorites.add": "aggiungi ai preferiti",
@@ -2332,6 +2353,8 @@ const ko: Messages = {
   "list.count": "포켓몬",
   "list.noFavorites":
     "아직 즐겨찾기가 없습니다. 포켓몬의 하트를 눌러 추가해 보세요.",
+  "list.noShiny":
+    "아직 이로치 포켓몬이 없습니다. 포켓몬의 반짝임을 눌러 이로치로 표시하세요.",
   "filters.search": "이름 또는 번호로 검색",
   "filters.type": "타입",
   "filters.allTypes": "모든 타입",
@@ -2339,6 +2362,7 @@ const ko: Messages = {
   "filters.allRegions": "모든 지방",
   "filters.sort": "정렬",
   "filters.favorites": "즐겨찾기만",
+  "filters.shiny": "이로치만",
   "filters.clear": "필터 해제",
   "filters.clearSearch": "검색 지우기",
   "favorites.add": "즐겨찾기에 추가",
