@@ -7,7 +7,10 @@ import { usePokemonDetail } from "@/hooks/usePokemonDetail";
 import { usePokemonMoves } from "@/hooks/usePokemonMoves";
 import { pickText } from "@/lib/i18n/languages";
 import { artworkUrl, formatName, formatNumber } from "@/lib/pokedex/format";
-import { spriteForGame } from "@/lib/pokedex/game-detail";
+import {
+  abilityDescriptionForGame,
+  spriteForGame,
+} from "@/lib/pokedex/game-detail";
 import { formatGame } from "@/lib/pokedex/games";
 import { suggestedBattleItem } from "@/lib/pokedex/battle-items";
 import { learnableMoves } from "@/lib/pokedex/learnable-moves";
@@ -134,6 +137,12 @@ export function SavedBuildCard({
     resolved?.item ??
     (detail && advice ? suggestedBattleItem(advice, detail, kind, game) : null);
 
+  const abilityEntry =
+    detail &&
+    (detail.abilities.find((entry) => entry.name === resolved?.ability) ??
+      detail.abilities.find((entry) => !entry.hidden) ??
+      detail.abilities[0]);
+
   let shownMoves = null;
   if (detail && advice && resolved && moves.data?.game === game) {
     const byName = new Map(
@@ -255,6 +264,24 @@ export function SavedBuildCard({
               <TypeBadge key={type} type={type} />
             ))}
           </div>
+        )}
+        {abilityEntry && advice && resolved && (
+          <p className="text-sm text-foreground">
+            <span className="font-medium">
+              {pickText(abilityEntry.names, language) ??
+                formatName(abilityEntry.name)}
+            </span>
+            <span className="text-muted">
+            {(() => {
+              const description = abilityDescriptionForGame(
+                abilityEntry,
+                game,
+                language,
+              );
+              return description ? `: ${description}` : null;
+            })()}
+            </span>
+          </p>
         )}
         {!detail ? (
           <div

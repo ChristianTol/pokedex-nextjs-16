@@ -7,7 +7,7 @@ import {
 import { useLanguage } from "@/hooks/useLanguage";
 import { useSavedBuilds } from "@/hooks/useSavedBuilds";
 import type { PokemonMovesState } from "@/hooks/usePokemonMoves";
-import type { Language } from "@/lib/i18n/languages";
+import { pickText, type Language } from "@/lib/i18n/languages";
 import type { MessageKey } from "@/lib/i18n/messages";
 import type { PokemonDetail } from "@/lib/pokeapi/detail";
 import { formatName } from "@/lib/pokedex/format";
@@ -279,6 +279,12 @@ function BuildCard({
     ? suggestedBattleItem(advice, detail, kind, game)
     : null;
   const item = current?.item ?? suggestedItem;
+  const suggestedAbility =
+    (detail.abilities.find((entry) => !entry.hidden) ?? detail.abilities[0])
+      ?.name ?? null;
+  const ability =
+    detail.abilities.find((entry) => entry.name === current?.ability)?.name ??
+    suggestedAbility;
   // Resets nature, EVs and IVs; the moves have their own reset.
   const resetBuild = () =>
     updateBuild({ nature: undefined, evs: undefined, ivs: undefined });
@@ -339,6 +345,30 @@ function BuildCard({
               )}
             </p>
           </div>
+          {detail.abilities.length > 0 && (
+            <label className="grid gap-1 text-xs font-medium text-muted">
+              {t("detail.buildAbility")}
+              <select
+                value={ability ?? ""}
+                onChange={(event) =>
+                  updateBuild({
+                    ability:
+                      event.target.value === suggestedAbility
+                        ? undefined
+                        : event.target.value,
+                  })
+                }
+                className="max-w-full rounded-lg border border-border/50 bg-surface-muted px-2 py-1 text-sm font-medium text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                {detail.abilities.map((entry) => (
+                  <option key={entry.name} value={entry.name}>
+                    {pickText(entry.names, language) ?? formatName(entry.name)}
+                    {entry.hidden ? ` (${t("detail.hidden")})` : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <div>
             <p className="mb-2 font-medium">
               {valueMode === "ivs"

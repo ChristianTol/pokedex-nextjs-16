@@ -27,6 +27,8 @@ export type BuildValues = {
 export type SavedBuild = Partial<BuildValues> & {
   moves?: string[];
   item?: string;
+  /** PokéAPI ability slug; absent follows the first regular ability. */
+  ability?: string;
 };
 
 /**
@@ -136,7 +138,10 @@ function parseMoves(value: unknown): string[] | null {
 /** A broken field costs the whole build, like a broken EV spread. */
 function parseBuild(value: unknown): SavedBuild | null {
   if (typeof value !== "object" || value === null) return null;
-  const { nature, evs, ivs, moves, item } = value as Record<string, unknown>;
+  const { nature, evs, ivs, moves, item, ability } = value as Record<
+    string,
+    unknown
+  >;
   const build: SavedBuild = {};
   if (nature !== undefined) {
     if (!TRAINING_NATURES.includes(nature as TrainingNature)) return null;
@@ -160,6 +165,10 @@ function parseBuild(value: unknown): SavedBuild | null {
   if (item !== undefined) {
     if (typeof item !== "string" || !ITEM_PATTERN.test(item)) return null;
     build.item = item;
+  }
+  if (ability !== undefined) {
+    if (typeof ability !== "string" || !ITEM_PATTERN.test(ability)) return null;
+    build.ability = ability;
   }
   return Object.keys(build).length > 0 ? build : null;
 }
@@ -206,13 +215,14 @@ function sameValues(a: TrainingStatValues, b: TrainingStatValues) {
 export function resolveBuild(
   saved: SavedBuild | undefined,
   suggested: BuildValues,
-): BuildValues & Pick<SavedBuild, "moves" | "item"> {
+): BuildValues & Pick<SavedBuild, "moves" | "item" | "ability"> {
   return {
     nature: saved?.nature ?? suggested.nature,
     evs: saved?.evs ?? suggested.evs,
     ivs: saved?.ivs ?? suggested.ivs,
     moves: saved?.moves,
     item: saved?.item,
+    ability: saved?.ability,
   };
 }
 
