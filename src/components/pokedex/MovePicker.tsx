@@ -138,7 +138,7 @@ export function MovePicker({
               setActiveIndex(0);
             }}
             onKeyDown={onKeyDown}
-            className="w-full rounded-lg border border-border bg-surface-muted px-2.5 py-1.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-selected"
+            className="w-full rounded-lg border border-border bg-surface-muted px-2.5 py-1.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-selected md:text-sm"
           />
           {results.length === 0 ? (
             <p className="px-2 py-3 text-sm text-muted">
