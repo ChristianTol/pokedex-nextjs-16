@@ -160,6 +160,34 @@ export function battleItemsForGame(
   return own && !general.includes(own) ? [...general, own] : general;
 }
 
+/** Base speed range in which a Choice Scarf pays off, and the attack above which it does not. */
+const SCARF_SPEED = { min: 70, max: 100 };
+const SCARF_MAX_ATTACK = 110;
+
+const baseStat = (pokemon: BuildPokemon, stat: string) =>
+  pokemon.stats.find(({ name }) => name === stat)?.value ?? 0;
+
+/**
+ * An attacker that is not fast enough to outspeed on its own, but whose
+ * attack is not so high that Band or Specs would do more.
+ */
+function needsScarf(
+  pokemon: BuildPokemon,
+  damageClass: ReturnType<typeof preferredDamageClass> | null,
+): boolean {
+  if (!damageClass) return false;
+  const speed = baseStat(pokemon, "speed");
+  const attack = baseStat(
+    pokemon,
+    damageClass === "physical" ? "attack" : "special-attack",
+  );
+  return (
+    speed >= SCARF_SPEED.min &&
+    speed <= SCARF_SPEED.max &&
+    attack <= SCARF_MAX_ATTACK
+  );
+}
+
 const hasAbility = (pokemon: BuildPokemon, ...names: string[]) =>
   pokemon.abilities.some(({ name }) => names.includes(name));
 
@@ -168,7 +196,8 @@ const hasAbility = (pokemon: BuildPokemon, ...names: string[]) =>
  * item of a Pokémon's own, Toxic Orb for Poison Heal, Booster Energy for an
  * offensive Pokémon with Protosynthesis or Quark Drive, Black Sludge for a
  * defensive Poison type, and then the general rule: an offensive build holds
- * the Choice item of its attacking side (or Life Orb, then Leftovers), a
+ * the Choice item of its attacking side (Scarf for a mid-speed attacker; or
+ * Life Orb, then Leftovers), a
  * defensive build Leftovers (or a Sitrus Berry). Weakness Policy, Assault Vest
  * and the like depend on the opponent and the moves, so they can be chosen but
  * are not suggested in general.
@@ -193,15 +222,18 @@ export function suggestedBattleItem(
   ].find((item) => item && available.includes(item));
   if (specific) return specific;
 
+  const damageClass =
+    kind === "offensive"
+      ? preferredDamageClass(advice, pokemon.stats, kind)
+      : null;
+  const choice = needsScarf(pokemon, damageClass)
+    ? "choice-scarf"
+    : damageClass === "physical"
+      ? "choice-band"
+      : "choice-specs";
   const preferred =
     kind === "offensive"
-      ? [
-          preferredDamageClass(advice, pokemon.stats, kind) === "physical"
-            ? "choice-band"
-            : "choice-specs",
-          "life-orb",
-          "leftovers",
-        ]
+      ? [choice, "life-orb", "leftovers"]
       : ["leftovers", "sitrus-berry"];
   return preferred.find((item) => available.includes(item)) ?? null;
 }

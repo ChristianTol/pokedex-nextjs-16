@@ -9,13 +9,17 @@ import {
 import { parseItemDescriptions } from "@/lib/pokeapi/items";
 import type { TrainingAdvice } from "@/lib/pokedex/training-advice";
 
-const stats = (attack: number, specialAttack: number): PokemonStat[] => [
+const stats = (
+  attack: number,
+  specialAttack: number,
+  speed = 130,
+): PokemonStat[] => [
   { name: "hp", value: 80 },
   { name: "attack", value: attack },
   { name: "defense", value: 80 },
   { name: "special-attack", value: specialAttack },
   { name: "special-defense", value: 80 },
-  { name: "speed", value: 90 },
+  { name: "speed", value: speed },
 ];
 
 const advice = (stat: string): TrainingAdvice => ({
@@ -84,6 +88,28 @@ describe("suggestedBattleItem", () => {
         "special-attack",
       ),
     ).toBe("choice-specs");
+  });
+
+  it("suggests Choice Scarf for a mid-speed attacker", () => {
+    const suggestScarf = (mon: BuildPokemon, game = "scarlet-violet") =>
+      suggestedBattleItem(advice("attack"), mon, "offensive", game);
+    expect(suggestScarf(pokemon("x", { stats: stats(100, 60, 85) }))).toBe(
+      "choice-scarf",
+    );
+    // Too slow, too fast, or an attack so high that Band is better.
+    expect(suggestScarf(pokemon("x", { stats: stats(100, 60, 60) }))).toBe(
+      "choice-band",
+    );
+    expect(suggestScarf(pokemon("x", { stats: stats(100, 60, 110) }))).toBe(
+      "choice-band",
+    );
+    expect(suggestScarf(pokemon("x", { stats: stats(130, 60, 85) }))).toBe(
+      "choice-band",
+    );
+    // No Choice Scarf before generation 4.
+    expect(
+      suggestScarf(pokemon("x", { stats: stats(100, 60, 85) }), "emerald"),
+    ).toBe("leftovers");
   });
 
   it("falls back when the game has no Choice Specs", () => {
