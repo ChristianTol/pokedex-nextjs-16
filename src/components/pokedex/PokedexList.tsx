@@ -33,8 +33,8 @@ import { queryPokedex, statSortOf, visibleCount } from "@/lib/pokedex/query";
 import {
   ALL_BUILD_GAMES,
   buildsOfSpecies,
-  defaultBuildGame,
   gamesWithBuilds,
+  resolveBuildGame,
   speciesWithBuilds,
 } from "@/lib/pokedex/saved-builds";
 import { STATS_INDEX } from "@/lib/pokedex/stats-data";
@@ -94,13 +94,9 @@ export function PokedexList({ entries, types, regions }: Props) {
     return region ? new Set(region.pokemonIds) : null;
   }, [regions, filters.region]);
 
-  // The game of the build list: the chosen one if it has builds, else the newest.
+  // The game of the build list: the chosen one if it has builds, else all games.
   const buildGames = useMemo(() => gamesWithBuilds(savedBuilds), [savedBuilds]);
-  const buildGame =
-    filters.buildGame === ALL_BUILD_GAMES ||
-    (filters.buildGame && buildGames.includes(filters.buildGame))
-      ? filters.buildGame
-      : defaultBuildGame(buildGames);
+  const buildGame = resolveBuildGame(filters.buildGame, buildGames);
   const buildIds = useMemo(
     () => (filters.builds ? speciesWithBuilds(savedBuilds, buildGame) : null),
     [filters.builds, savedBuilds, buildGame],
@@ -309,7 +305,12 @@ export function PokedexList({ entries, types, regions }: Props) {
             aria-label={t("moves.game")}
             value={buildGame}
             onChange={(event) =>
-              updateFilters({ buildGame: event.target.value })
+              updateFilters({
+                buildGame:
+                  event.target.value === ALL_BUILD_GAMES
+                    ? null
+                    : event.target.value,
+              })
             }
           >
             <option value={ALL_BUILD_GAMES}>{t("build.allGames")}</option>
@@ -361,26 +362,26 @@ export function PokedexList({ entries, types, regions }: Props) {
                   ),
                 )
               : visible.map((entry, index) => (
-              <PokemonCard
-                key={entry.id}
-                entry={entry}
-                eager={index < EAGER_CARD_COUNT}
-                types={summaries[entry.id]?.types}
-                names={summaries[entry.id]?.names}
-                typesLoading={!summaries[entry.id] && !failed}
-                nameLoading={
-                  hasLocalizedNames(language) &&
-                  !summaries[entry.id]?.names &&
-                  !failed
-                }
-                onSelect={openPokemon}
-                favorite={favoriteIds.has(entry.id)}
-                onToggleFavorite={toggleFavorite}
-                shiny={shinyIds.has(entry.id)}
-                onToggleShiny={toggleCardShiny}
-                statText={statText(entry.id)}
-              />
-            ))}
+                  <PokemonCard
+                    key={entry.id}
+                    entry={entry}
+                    eager={index < EAGER_CARD_COUNT}
+                    types={summaries[entry.id]?.types}
+                    names={summaries[entry.id]?.names}
+                    typesLoading={!summaries[entry.id] && !failed}
+                    nameLoading={
+                      hasLocalizedNames(language) &&
+                      !summaries[entry.id]?.names &&
+                      !failed
+                    }
+                    onSelect={openPokemon}
+                    favorite={favoriteIds.has(entry.id)}
+                    onToggleFavorite={toggleFavorite}
+                    shiny={shinyIds.has(entry.id)}
+                    onToggleShiny={toggleCardShiny}
+                    statText={statText(entry.id)}
+                  />
+                ))}
           </div>
           {/* Loading more happens ahead of the scroll position (see
               useInfiniteScroll), so there is nothing to show here until the end. */}

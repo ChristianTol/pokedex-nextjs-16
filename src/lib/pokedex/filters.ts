@@ -18,7 +18,7 @@ export type Filters = {
   shiny: boolean;
   /** Only show Pokémon with a saved build, as build cards. */
   builds: boolean;
-  /** Game slug of the build list, or "all"; null means the newest game with a build. */
+  /** Game slug of the build list; null means all games. */
   buildGame: string | null;
   /** Only legendary, mythical or baby Pokémon; null shows all. */
   special: SpecialKind | null;

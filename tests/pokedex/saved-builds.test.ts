@@ -8,7 +8,7 @@ import {
   withoutBuild,
   ALL_BUILD_GAMES,
   buildsOfSpecies,
-  defaultBuildGame,
+  resolveBuildGame,
   gamesWithBuilds,
   parseBuildKey,
   speciesWithBuilds,
@@ -230,11 +230,12 @@ describe("build list helpers", () => {
     expect(gamesWithBuilds({})).toEqual([]);
   });
 
-  it("starts on the newest game with a build", () => {
-    expect(defaultBuildGame(["scarlet-violet", "sword-shield"])).toBe(
-      "scarlet-violet",
-    );
-    expect(defaultBuildGame([])).toBeNull();
+  it("starts on all games, and keeps a chosen game that has a build", () => {
+    const games = ["scarlet-violet", "sword-shield"];
+    expect(resolveBuildGame(null, games)).toBe(ALL_BUILD_GAMES);
+    expect(resolveBuildGame("sword-shield", games)).toBe("sword-shield");
+    expect(resolveBuildGame("legends-arceus", games)).toBe(ALL_BUILD_GAMES);
+    expect(resolveBuildGame("sword-shield", [])).toBe(ALL_BUILD_GAMES);
   });
 
   it("finds the species with a build in a game", () => {

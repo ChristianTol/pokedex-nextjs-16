@@ -264,13 +264,19 @@ export function gamesWithBuilds(builds: SavedBuilds): string[] {
   return [...games].sort((a, b) => releaseIndex(b) - releaseIndex(a));
 }
 
-/** The game the build list starts on: the newest game that has a build. */
-export function defaultBuildGame(games: readonly string[]): string | null {
-  return games[0] ?? null;
-}
-
 /** The build list's choice for every game at once; "all" is no game slug. */
 export const ALL_BUILD_GAMES = "all";
+
+/**
+ * The game the build list shows: the chosen one while it still has a build,
+ * otherwise every game.
+ */
+export function resolveBuildGame(
+  chosen: string | null,
+  games: readonly string[],
+): string {
+  return chosen && games.includes(chosen) ? chosen : ALL_BUILD_GAMES;
+}
 
 const inGame = (game: string, wanted: string | null) =>
   wanted === ALL_BUILD_GAMES || game === wanted;
