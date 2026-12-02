@@ -174,24 +174,14 @@ export function SavedBuildCard({
                   `build.${savedKind === "offensive" ? "offense" : "defense"}`,
                 );
                 const active = savedKind === kind;
-                // Round sword/shield on phones; the word from sm up.
                 const shape =
-                  "flex size-8 items-center justify-center rounded-full border text-sm sm:size-auto sm:px-2.5 sm:py-0.5 sm:text-xs sm:font-medium";
-                const content = (
-                  <>
-                    <span aria-hidden="true" className="sm:hidden">
-                      {savedKind === "offensive" ? "⚔️" : "🛡️"}
-                    </span>
-                    <span className="hidden sm:inline">{label}</span>
-                  </>
-                );
+                  "rounded-full border px-2.5 py-0.5 text-xs font-medium";
                 return (
                   <li key={savedKind}>
                     {savedKinds.length > 1 ? (
                       <button
                         type="button"
                         aria-pressed={active}
-                        aria-label={label}
                         onClick={() => setChosen(savedKind)}
                         className={`${shape} transition-colors focus-visible:outline-2 focus-visible:outline-selected ${
                           active
@@ -199,15 +189,13 @@ export function SavedBuildCard({
                             : "border-border bg-surface-muted hover:bg-surface"
                         }`}
                       >
-                        {content}
+                        {label}
                       </button>
                     ) : (
                       <span
-                        role="img"
-                        aria-label={label}
-                        className={`${shape} border-selected bg-selected text-selected-text`}
+                        className={`block ${shape} border-selected bg-selected text-selected-text`}
                       >
-                        {content}
+                        {label}
                       </span>
                     )}
                   </li>
@@ -219,7 +207,7 @@ export function SavedBuildCard({
         {detail && (
           <div className="flex min-h-6 flex-wrap gap-2">
             {detail.types.map((type) => (
-              <TypeBadge key={type} type={type} compact />
+              <TypeBadge key={type} type={type} />
             ))}
           </div>
         )}
