@@ -498,7 +498,11 @@ function MoveRow({
 
   return (
     <>
-      <tr className="border-t border-border hover:bg-surface-muted/60">
+      {/* The whole row opens the details; the button inside keeps it reachable by keyboard and screen reader (its click bubbles up to the row). */}
+      <tr
+        onClick={onToggle}
+        className="cursor-pointer border-t border-border hover:bg-surface-muted/60"
+      >
         {showLevel && (
           <td className="px-3 py-2 tabular-nums text-muted">
             {isEvolutionMove({ move: row.move, level: row.level ?? 1 }) ? (
@@ -527,7 +531,6 @@ function MoveRow({
             type="button"
             aria-expanded={expanded}
             aria-controls={detailId}
-            onClick={onToggle}
             className="flex w-full min-w-0 items-center gap-2 px-3 py-2 text-left font-medium focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-selected"
           >
             <svg
