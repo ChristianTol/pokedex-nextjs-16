@@ -7,6 +7,7 @@ import { hasActiveFilters, type Filters } from "@/lib/pokedex/filters";
 import { formatName, formatRegion } from "@/lib/pokedex/format";
 import { Select } from "@/components/Select";
 import { FilterSheet } from "./FilterSheet";
+import { RadarIcon } from "./RadarIcon";
 import { SparkleIcon } from "./SparkleIcon";
 import { TypeIcon } from "./TypeIcon";
 import {
@@ -454,7 +455,7 @@ export function FilterBar({
             label={t("filters.builds")}
             onToggle={() => onChange({ builds: !filters.builds })}
           >
-            <span aria-hidden="true">⚔️</span>
+            <RadarIcon filled={filters.builds} className="size-4" />
           </RoundToggle>
           <span aria-live="polite" className="min-w-0 flex-1 truncate px-1">
             {resultCount} {t("list.count")}
