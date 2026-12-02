@@ -3,6 +3,7 @@
 import { useCallback, useSyncExternalStore } from "react";
 import { createPersistedStore } from "@/lib/persisted-store";
 import {
+  mergeBuilds,
   parseSavedBuilds,
   serializeSavedBuilds,
   withBuildChange,
@@ -38,5 +39,13 @@ export function useSavedBuilds() {
     [],
   );
 
-  return { builds, save, remove };
+  /** Adds builds from an exported file; returns how many were valid. */
+  const importFile = useCallback((raw: string) => {
+    const imported = parseSavedBuilds(raw);
+    const count = Object.keys(imported).length;
+    if (count > 0) store.write(mergeBuilds(store.read(), imported));
+    return count;
+  }, []);
+
+  return { builds, save, remove, importFile };
 }

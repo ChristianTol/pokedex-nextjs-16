@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { useFavorites } from "@/hooks/useFavorites";
+import { BuildsTransfer } from "./BuildsTransfer";
 import { useSavedBuilds } from "@/hooks/useSavedBuilds";
 import { useShiny } from "@/hooks/useShiny";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -299,27 +300,30 @@ export function PokedexList({ entries, types, regions }: Props) {
           </button>
         </div>
       )}
-      {filters.builds && buildGames.length > 0 && buildGame && (
-        <div className="mb-4 flex items-center gap-2">
-          <Select
-            aria-label={t("moves.game")}
-            value={buildGame}
-            onChange={(event) =>
-              updateFilters({
-                buildGame:
-                  event.target.value === ALL_BUILD_GAMES
-                    ? null
-                    : event.target.value,
-              })
-            }
-          >
-            <option value={ALL_BUILD_GAMES}>{t("build.allGames")}</option>
-            {buildGames.map((game) => (
-              <option key={game} value={game}>
-                {formatGame(game, language)}
-              </option>
-            ))}
-          </Select>
+      {filters.builds && (
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          {buildGames.length > 0 && buildGame && (
+            <Select
+              aria-label={t("moves.game")}
+              value={buildGame}
+              onChange={(event) =>
+                updateFilters({
+                  buildGame:
+                    event.target.value === ALL_BUILD_GAMES
+                      ? null
+                      : event.target.value,
+                })
+              }
+            >
+              <option value={ALL_BUILD_GAMES}>{t("build.allGames")}</option>
+              {buildGames.map((game) => (
+                <option key={game} value={game}>
+                  {formatGame(game, language)}
+                </option>
+              ))}
+            </Select>
+          )}
+          <BuildsTransfer />
         </div>
       )}
       {results.length === 0 ? (

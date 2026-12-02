@@ -182,6 +182,14 @@ export function serializeSavedBuilds(builds: SavedBuilds): string {
   return JSON.stringify({ v: FORMAT_VERSION, builds });
 }
 
+/** The imported builds on top of the existing ones; imported wins per key. */
+export function mergeBuilds(
+  builds: SavedBuilds,
+  imported: SavedBuilds,
+): SavedBuilds {
+  return { ...builds, ...imported };
+}
+
 function sameValues(a: TrainingStatValues, b: TrainingStatValues) {
   return TRAINING_STAT_ORDER.every((stat) => (a[stat] ?? 0) === (b[stat] ?? 0));
 }

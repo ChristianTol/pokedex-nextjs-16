@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   makeBuildKey,
+  mergeBuilds,
   parseSavedBuilds,
   serializeSavedBuilds,
   resolveBuild,
@@ -266,5 +267,23 @@ describe("build list helpers", () => {
     expect(
       buildsOfSpecies(builds, 25, ALL_BUILD_GAMES).map((item) => item.game),
     ).toEqual(["scarlet-violet", "sword-shield"]);
+  });
+});
+
+describe("mergeBuilds", () => {
+  it("adds imported builds and lets them win per key", () => {
+    const a = makeBuildKey(25, 25, "scarlet-violet", "offensive");
+    const b = makeBuildKey(6, 6, "scarlet-violet", "defensive");
+    const merged = mergeBuilds(
+      { [a]: { nature: "adamant" }, [b]: { nature: "bold" } },
+      { [a]: { nature: "jolly" } },
+    );
+    expect(merged).toEqual({ [a]: { nature: "jolly" }, [b]: { nature: "bold" } });
+  });
+
+  it("round-trips through the exported file", () => {
+    const key = makeBuildKey(25, 25, "scarlet-violet", "offensive");
+    const builds = { [key]: { nature: "jolly" as const, moves: ["thunderbolt"] } };
+    expect(parseSavedBuilds(serializeSavedBuilds(builds))).toEqual(builds);
   });
 });
