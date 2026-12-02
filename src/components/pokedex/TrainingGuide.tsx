@@ -5,6 +5,7 @@ import {
   type PointerEvent,
 } from "react";
 import { useLanguage } from "@/hooks/useLanguage";
+import { useSavedBuilds } from "@/hooks/useSavedBuilds";
 import type { PokemonMovesState } from "@/hooks/usePokemonMoves";
 import { pickText, type Language } from "@/lib/i18n/languages";
 import type { MessageKey } from "@/lib/i18n/messages";
@@ -25,12 +26,21 @@ import {
   TRAINING_NATURES,
   type TrainingAdvice,
   type TrainingNature,
-  type TrainingStatValues,
 } from "@/lib/pokedex/training-advice";
+import { learnableMoves } from "@/lib/pokedex/learnable-moves";
+import type { MoveInfo } from "@/lib/pokeapi/moves";
+import {
+  makeBuildKey,
+  MAX_BUILD_MOVES,
+  resolveBuild,
+  type BuildValues,
+  type SavedBuild,
+} from "@/lib/pokedex/saved-builds";
 import {
   suggestedMovesForBuild,
   type TrainingBuildKind,
 } from "@/lib/pokedex/training-builds";
+import { MovePicker } from "./MovePicker";
 import { STAT_ACCENT_COLORS, STAT_COLORS, STAT_LABELS } from "./stat-style";
 import { EvRadarChart } from "./EvRadarChart";
 import {
@@ -87,20 +97,59 @@ export function toggleTrainingValueMode(
   return mode === "evs" ? "ivs" : "stats";
 }
 
-function SuggestedMoves({
+function MoveChip({
+  move,
+  onRemove,
+}: {
+  move: MoveInfo;
+  onRemove?: () => void;
+}) {
+  const { language, t, tOptional } = useLanguage();
+  const name = pickText(move.names, language) ?? formatName(move.name);
+
+  return (
+    <li className="flex min-w-0 max-w-full items-center gap-1.5 rounded-full border border-border/50 bg-surface-muted px-2.5 py-1 text-xs font-medium">
+      <TypeIcon type={move.type} size={16} />
+      <span className="sr-only">
+        {tOptional(`type.${move.type}`) ?? formatName(move.type)}
+      </span>
+      <span className="min-w-0 break-words">{name}</span>
+      {onRemove && (
+        <button
+          type="button"
+          onClick={onRemove}
+          aria-label={t("detail.removeMove").replace("{move}", name)}
+          className="-mr-1 flex size-5 items-center justify-center rounded-full text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent"
+        >
+          <span aria-hidden="true">×</span>
+        </button>
+      )}
+    </li>
+  );
+}
+
+/**
+ * The build's moves: the suggestion until the user changes one, after which
+ * their own list (up to four learnable moves) is shown and saved.
+ */
+function BuildMoves({
   advice,
   detail,
   moves,
   game,
   kind,
+  savedMoves,
+  onChangeMoves,
 }: {
   advice: TrainingAdvice;
   detail: PokemonDetail;
   moves: PokemonMovesState;
   game: string | null;
   kind: TrainingBuildKind;
+  savedMoves: string[] | undefined;
+  onChangeMoves: (moves: string[] | undefined) => void;
 }) {
-  const { language, t, tOptional } = useLanguage();
+  const { t } = useLanguage();
 
   if (moves.loading) {
     return (
@@ -112,39 +161,71 @@ function SuggestedMoves({
       <p className="text-sm text-muted">{t("detail.suggestedMovesError")}</p>
     );
   }
+  if (!moves.data || moves.data.game !== game) {
+    return <p className="text-sm text-muted">{t("detail.noSuggestedMoves")}</p>;
+  }
 
-  const suggestions =
-    moves.data?.game === game
-      ? suggestedMovesForBuild(
-          advice,
-          detail.stats,
-          detail.types,
-          moves.data,
-          game,
-          kind,
-        )
-      : [];
-  if (suggestions.length === 0) {
+  const learnable = learnableMoves(moves.data);
+  const learnableByName = new Map(learnable.map((move) => [move.name, move]));
+  const suggestions = suggestedMovesForBuild(
+    advice,
+    detail.stats,
+    detail.types,
+    moves.data,
+    game,
+    kind,
+  );
+  // Saved moves that this game cannot teach (anymore) are left out.
+  const shown = savedMoves
+    ? savedMoves.flatMap((name) => learnableByName.get(name) ?? [])
+    : suggestions;
+  const options = learnable.filter(
+    (move) => !shown.some(({ name }) => name === move.name),
+  );
+  const change = (moveNames: string[]) => onChangeMoves(moveNames);
+
+  if (shown.length === 0 && options.length === 0) {
     return <p className="text-sm text-muted">{t("detail.noSuggestedMoves")}</p>;
   }
 
   return (
-    <ul className="flex flex-wrap gap-2 text-sm">
-      {suggestions.map((move) => (
-        <li
-          key={move.name}
-          className="flex min-w-0 max-w-full items-center gap-1.5 rounded-full border border-border/50 bg-surface-muted px-2.5 py-1 text-xs font-medium"
-        >
-          <TypeIcon type={move.type} size={16} />
-          <span className="sr-only">
-            {tOptional(`type.${move.type}`) ?? formatName(move.type)}
-          </span>
-          <span className="min-w-0 break-words">
-            {pickText(move.names, language) ?? formatName(move.name)}
-          </span>
-        </li>
-      ))}
-    </ul>
+    <div data-pokemon-swipe-exempt className="flex flex-col items-start gap-2">
+      {shown.length === 0 && !savedMoves && (
+        <p className="text-sm text-muted">{t("detail.noSuggestedMoves")}</p>
+      )}
+      <ul className="flex flex-wrap gap-2 text-sm">
+        {shown.map((move) => (
+          <MoveChip
+            key={move.name}
+            move={move}
+            onRemove={() =>
+              change(
+                shown.filter(({ name }) => name !== move.name).map(({ name }) => name),
+              )
+            }
+          />
+        ))}
+      </ul>
+      <div className="flex flex-wrap items-center gap-2">
+        {shown.length < MAX_BUILD_MOVES && options.length > 0 && (
+          <MovePicker
+            moves={options}
+            onPick={(picked) =>
+              change([...shown.map(({ name }) => name), picked])
+            }
+          />
+        )}
+        {savedMoves && (
+          <button
+            type="button"
+            onClick={() => onChangeMoves(undefined)}
+            className="text-xs font-medium text-muted underline underline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            {t("detail.resetMoves")}
+          </button>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -179,15 +260,24 @@ function BuildCard({
     return key ? t(key) : formatName(name);
   };
   const natureGroups = trainingNatureGroups(kind, language, t);
-  const [chosenNature, setChosenNature] = useState<TrainingNature | null>(
-    null,
-  );
-  const [evValues, setEvValues] = useState<TrainingStatValues>(() =>
-    recommended ? trainingEvsFromAdvice(recommended) : {},
-  );
-  const [ivValues, setIvValues] = useState<TrainingStatValues>(() =>
-    Object.fromEntries(TRAINING_STAT_ORDER.map((stat) => [stat, 31])),
-  );
+  const { builds, save } = useSavedBuilds();
+  const buildKey = makeBuildKey(detail.pokemonId, game, kind);
+  const suggested: BuildValues | null = recommended
+    ? {
+        nature: recommended.nature,
+        evs: trainingEvsFromAdvice(recommended),
+        ivs: Object.fromEntries(TRAINING_STAT_ORDER.map((stat) => [stat, 31])),
+      }
+    : null;
+  // Saved fields win; every other field follows the suggestion.
+  const current = suggested
+    ? resolveBuild(builds[buildKey], suggested)
+    : null;
+  const evValues = current?.evs ?? {};
+  const ivValues = current?.ivs ?? {};
+  const updateBuild = (change: SavedBuild) => {
+    if (suggested) save(buildKey, change, suggested);
+  };
   const [editingStat, setEditingStat] = useState<string | null>(null);
   const [editingChart, setEditingChart] = useState<HTMLElement | null>(null);
   const [chartScale, setChartScale] = useState(1);
@@ -204,8 +294,7 @@ function BuildCard({
     setChartScale(1);
     setEditingStat(null);
   }, []);
-  // The recommended nature is the starting point; the picker overrides it.
-  const nature = chosenNature ?? recommended?.nature;
+  const nature = current?.nature;
   const advice: TrainingAdvice | null =
     recommended && nature
       ? {
@@ -221,11 +310,9 @@ function BuildCard({
   const calculatedStats = advice
     ? trainingStatsForAdviceAtLevel(detail.stats, advice, level, ivValues)
     : null;
-  const resetBuild = () => {
-    setChosenNature(null);
-    setEvValues(recommended ? trainingEvsFromAdvice(recommended) : {});
-    setIvValues(Object.fromEntries(TRAINING_STAT_ORDER.map((stat) => [stat, 31])));
-  };
+  // Resets nature, EVs and IVs; the moves have their own reset.
+  const resetBuild = () =>
+    updateBuild({ nature: undefined, evs: undefined, ivs: undefined });
 
   return (
     <div className="flex min-w-0 flex-col gap-4 rounded-xl border border-border/50 p-4">
@@ -243,7 +330,7 @@ function BuildCard({
               aria-label={t("detail.chooseNature")}
               value={advice.nature}
               onChange={(event) =>
-                setChosenNature(event.target.value as TrainingNature)
+                updateBuild({ nature: event.target.value as TrainingNature })
               }
               className="mt-1 max-w-full rounded-lg border border-border/50 bg-surface-muted px-2 py-1 text-xl font-bold tracking-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
@@ -349,12 +436,12 @@ function BuildCard({
                   MAX_TOTAL_EVS - totalTrainingEvs(evValues),
                 )}
                 onChangeIv={(value) =>
-                  setIvValues((current) => ({ ...current, [editingStat]: value }))
+                  updateBuild({ ivs: { ...ivValues, [editingStat]: value } })
                 }
                 onChangeEv={(value) =>
-                  setEvValues((current) =>
-                    trainingEvsWithStatValue(current, editingStat, value),
-                  )
+                  updateBuild({
+                    evs: trainingEvsWithStatValue(evValues, editingStat, value),
+                  })
                 }
                 onReset={resetBuild}
                 onClose={closeStatEditor}
@@ -363,12 +450,14 @@ function BuildCard({
           </div>
           <div>
             <p className="mb-2 font-medium">{t("detail.suggestedMoves")}</p>
-            <SuggestedMoves
+            <BuildMoves
               advice={advice}
               detail={detail}
               moves={moves}
               game={game}
               kind={kind}
+              savedMoves={current?.moves}
+              onChangeMoves={(savedMoves) => updateBuild({ moves: savedMoves })}
             />
           </div>
         </div>
