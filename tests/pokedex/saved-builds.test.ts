@@ -287,3 +287,17 @@ describe("mergeBuilds", () => {
     expect(parseSavedBuilds(serializeSavedBuilds(builds))).toEqual(builds);
   });
 });
+
+describe("saved item", () => {
+  const key = makeBuildKey(25, 25, "scarlet-violet", "offensive");
+
+  it("round-trips the held item", () => {
+    const builds = { [key]: { item: "choice-specs" } };
+    expect(parseSavedBuilds(serializeSavedBuilds(builds))).toEqual(builds);
+  });
+
+  it("drops a build with a malformed item", () => {
+    const raw = JSON.stringify({ v: 1, builds: { [key]: { item: "Choice Specs!" } } });
+    expect(parseSavedBuilds(raw)).toEqual({});
+  });
+});

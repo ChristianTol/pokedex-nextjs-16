@@ -40,6 +40,11 @@ import {
   suggestedMovesForBuild,
   type TrainingBuildKind,
 } from "@/lib/pokedex/training-builds";
+import {
+  battleItemsForGame,
+  suggestedBattleItem,
+} from "@/lib/pokedex/battle-items";
+import { BattleItemSelect } from "./BattleItem";
 import { MoveChip } from "./MoveChip";
 import { MovePicker } from "./MovePicker";
 import { STAT_ACCENT_COLORS, STAT_COLORS, STAT_LABELS } from "./stat-style";
@@ -169,7 +174,9 @@ function BuildMoves({
             move={move}
             onRemove={() =>
               change(
-                shown.filter(({ name }) => name !== move.name).map(({ name }) => name),
+                shown
+                  .filter(({ name }) => name !== move.name)
+                  .map(({ name }) => name),
               )
             }
           />
@@ -267,6 +274,11 @@ function BuildCard({
   const calculatedStats = advice
     ? trainingStatsForAdviceAtLevel(detail.stats, advice, level, ivValues)
     : null;
+  const itemOptions = battleItemsForGame(game, detail.name);
+  const suggestedItem = advice
+    ? suggestedBattleItem(advice, detail, kind, game)
+    : null;
+  const item = current?.item ?? suggestedItem;
   // Resets nature, EVs and IVs; the moves have their own reset.
   const resetBuild = () =>
     updateBuild({ nature: undefined, evs: undefined, ivs: undefined });
@@ -314,13 +326,11 @@ function BuildCard({
               {advice.increasedStat ? (
                 <>
                   <span>
-                    <span aria-hidden="true">↑</span>{" "}
-                    {t("detail.natureRaises")}{" "}
+                    <span aria-hidden="true">↑</span> {t("detail.natureRaises")}{" "}
                     {statLabel(advice.increasedStat)}
                   </span>
                   <span>
-                    <span aria-hidden="true">↓</span>{" "}
-                    {t("detail.natureLowers")}{" "}
+                    <span aria-hidden="true">↓</span> {t("detail.natureLowers")}{" "}
                     {statLabel(advice.decreasedStat)}
                   </span>
                 </>
@@ -417,6 +427,22 @@ function BuildCard({
               onChangeMoves={(savedMoves) => updateBuild({ moves: savedMoves })}
             />
           </div>
+          {item && itemOptions.length > 0 && (
+            <div>
+              <p className="mb-2 font-medium">{t("detail.battleItem")}</p>
+              <BattleItemSelect
+                items={itemOptions}
+                suggested={suggestedItem}
+                value={item}
+                // The suggestion is not stored, so it keeps following the rules.
+                onChange={(picked) =>
+                  updateBuild({
+                    item: picked === suggestedItem ? undefined : picked,
+                  })
+                }
+              />
+            </div>
+          )}
         </div>
       ) : (
         <p className="text-sm text-muted">{t("detail.noTrainingAdvice")}</p>
@@ -453,7 +479,8 @@ export function TrainingLevelStops({
           onPointerMove={(event: PointerEvent<HTMLButtonElement>) => {
             if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
 
-            const bounds = event.currentTarget.parentElement?.getBoundingClientRect();
+            const bounds =
+              event.currentTarget.parentElement?.getBoundingClientRect();
             if (!bounds) return;
 
             onSelectLevel(
@@ -510,35 +537,35 @@ export function TrainingGuide({
       <p className="text-sm text-muted">{t("detail.trainingAdviceSummary")}</p>
       <div className="flex flex-col items-start gap-3">
         <>
-            <label className="grid w-full max-w-xs gap-1 text-sm font-medium">
-              <span className="flex items-center justify-between">
-                <span>{t("detail.calculatedLevel")}</span>
-                <output aria-live="polite" className="tabular-nums">
-                  {level}
-                </output>
-              </span>
-              <span
-                data-pokemon-swipe-exempt
-                className="relative block h-10 w-full touch-none"
-              >
-                <TrainingRangeInput
-                  min={1}
-                  max={100}
-                  value={level}
-                  ariaLabel={t("detail.calculatedLevel")}
-                  onChange={setLevel}
-                  className="absolute inset-0 z-0 m-0 h-full w-full accent-[#047857] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#047857] dark:accent-[#6ee7b7] dark:focus-visible:outline-[#6ee7b7]"
-                />
-                <TrainingLevelStops
-                  level={level}
-                  onSelectLevel={setLevel}
-                  levelLabel={t("detail.calculatedLevel")}
-                />
-              </span>
-            </label>
-            <p className="text-xs text-muted">
-              {t("detail.level100StatAssumptions")}
-            </p>
+          <label className="grid w-full max-w-xs gap-1 text-sm font-medium">
+            <span className="flex items-center justify-between">
+              <span>{t("detail.calculatedLevel")}</span>
+              <output aria-live="polite" className="tabular-nums">
+                {level}
+              </output>
+            </span>
+            <span
+              data-pokemon-swipe-exempt
+              className="relative block h-10 w-full touch-none"
+            >
+              <TrainingRangeInput
+                min={1}
+                max={100}
+                value={level}
+                ariaLabel={t("detail.calculatedLevel")}
+                onChange={setLevel}
+                className="absolute inset-0 z-0 m-0 h-full w-full accent-[#047857] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#047857] dark:accent-[#6ee7b7] dark:focus-visible:outline-[#6ee7b7]"
+              />
+              <TrainingLevelStops
+                level={level}
+                onSelectLevel={setLevel}
+                levelLabel={t("detail.calculatedLevel")}
+              />
+            </span>
+          </label>
+          <p className="text-xs text-muted">
+            {t("detail.level100StatAssumptions")}
+          </p>
         </>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">

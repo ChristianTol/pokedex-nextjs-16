@@ -52,6 +52,7 @@ describe("PokemonDetails", () => {
     const detail = {
       stats: [{ name: "hp", value: 45 }],
       evolution: {},
+      types: ["grass", "poison"],
       name: "bulbasaur",
       id: 1,
       pokemonId: 1,
@@ -76,6 +77,7 @@ describe("PokemonDetails", () => {
         { name: "speed", value: 100 },
       ],
       evolution: {},
+      types: ["fire", "flying"],
       name: "charizard",
       id: 6,
       pokemonId: 6,

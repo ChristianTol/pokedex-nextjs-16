@@ -9,6 +9,7 @@ import { pickText } from "@/lib/i18n/languages";
 import { artworkUrl, formatName, formatNumber } from "@/lib/pokedex/format";
 import { spriteForGame } from "@/lib/pokedex/game-detail";
 import { formatGame } from "@/lib/pokedex/games";
+import { suggestedBattleItem } from "@/lib/pokedex/battle-items";
 import { learnableMoves } from "@/lib/pokedex/learnable-moves";
 import {
   adviceWithBuild,
@@ -29,6 +30,7 @@ import {
   type TrainingBuildKind,
 } from "@/lib/pokedex/training-builds";
 import { typeBackground } from "@/lib/pokedex/type-colors";
+import { BattleItemChip } from "./BattleItem";
 import { EvRadarChart } from "./EvRadarChart";
 import { MoveChip } from "./MoveChip";
 import { STAT_COLORS, STAT_LABELS } from "./stat-style";
@@ -127,6 +129,10 @@ export function SavedBuildCard({
           resolved.ivs,
         )
       : null;
+
+  const item =
+    resolved?.item ??
+    (detail && advice ? suggestedBattleItem(advice, detail, kind, game) : null);
 
   let shownMoves = null;
   if (detail && advice && resolved && moves.data?.game === game) {
@@ -334,6 +340,7 @@ export function SavedBuildCard({
                 </span>
               )}
             </p>
+            {item && <BattleItemChip item={item} />}
             {shownMoves && shownMoves.length > 0 && (
               <ul className="flex flex-wrap gap-2">
                 {shownMoves.map((move) => (

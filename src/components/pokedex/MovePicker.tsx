@@ -1,23 +1,10 @@
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type KeyboardEvent,
-} from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { useLanguage } from "@/hooks/useLanguage";
 import { pickText } from "@/lib/i18n/languages";
 import type { MoveInfo } from "@/lib/pokeapi/moves";
 import { formatName } from "@/lib/pokedex/format";
+import { normalizeSearch as normalize } from "@/lib/pokedex/search";
 import { TypeIcon } from "./TypeIcon";
-
-/** Lowercase without accents, so "pound" also finds "Pound" and "é" finds "e". */
-function normalize(text: string) {
-  return text
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase();
-}
 
 /**
  * A button that opens a searchable list of moves. It follows the combobox
@@ -128,7 +115,9 @@ export function MovePicker({
             aria-expanded="true"
             aria-controls={listId}
             aria-activedescendant={
-              results[active] ? `${listId}-${results[active].move.name}` : undefined
+              results[active]
+                ? `${listId}-${results[active].move.name}`
+                : undefined
             }
             aria-label={t("detail.searchMoves")}
             placeholder={t("detail.searchMoves")}

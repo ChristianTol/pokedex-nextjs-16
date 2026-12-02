@@ -22,9 +22,12 @@ export type BuildValues = {
 
 /**
  * What the user changed. A field that is absent follows the suggestion; moves
- * are PokéAPI slugs.
+ * and the held item are PokéAPI slugs.
  */
-export type SavedBuild = Partial<BuildValues> & { moves?: string[] };
+export type SavedBuild = Partial<BuildValues> & {
+  moves?: string[];
+  item?: string;
+};
 
 /**
  * Builds by key. Only the fields that differ from the suggestion are stored,
@@ -36,6 +39,7 @@ const FORMAT_VERSION = 1;
 const MAX_IV = 31;
 export const MAX_BUILD_MOVES = 4;
 const MOVE_PATTERN = /^[a-z0-9-]{1,60}$/;
+const ITEM_PATTERN = MOVE_PATTERN;
 
 /** Form ids from here on belong to alternative forms, not to a species. */
 const FIRST_ALTERNATIVE_FORM_ID = 10000;
@@ -132,7 +136,7 @@ function parseMoves(value: unknown): string[] | null {
 /** A broken field costs the whole build, like a broken EV spread. */
 function parseBuild(value: unknown): SavedBuild | null {
   if (typeof value !== "object" || value === null) return null;
-  const { nature, evs, ivs, moves } = value as Record<string, unknown>;
+  const { nature, evs, ivs, moves, item } = value as Record<string, unknown>;
   const build: SavedBuild = {};
   if (nature !== undefined) {
     if (!TRAINING_NATURES.includes(nature as TrainingNature)) return null;
@@ -152,6 +156,10 @@ function parseBuild(value: unknown): SavedBuild | null {
     const parsed = parseMoves(moves);
     if (!parsed) return null;
     build.moves = parsed;
+  }
+  if (item !== undefined) {
+    if (typeof item !== "string" || !ITEM_PATTERN.test(item)) return null;
+    build.item = item;
   }
   return Object.keys(build).length > 0 ? build : null;
 }
@@ -198,12 +206,13 @@ function sameValues(a: TrainingStatValues, b: TrainingStatValues) {
 export function resolveBuild(
   saved: SavedBuild | undefined,
   suggested: BuildValues,
-): BuildValues & Pick<SavedBuild, "moves"> {
+): BuildValues & Pick<SavedBuild, "moves" | "item"> {
   return {
     nature: saved?.nature ?? suggested.nature,
     evs: saved?.evs ?? suggested.evs,
     ivs: saved?.ivs ?? suggested.ivs,
     moves: saved?.moves,
+    item: saved?.item,
   };
 }
 

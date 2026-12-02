@@ -26,7 +26,7 @@ const SUPPORT_MOVE_ORDER = [
   "rest",
 ];
 
-function preferredDamageClass(
+export function preferredDamageClass(
   advice: TrainingAdvice,
   stats: PokemonStat[],
   kind: TrainingBuildKind,
