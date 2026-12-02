@@ -41,6 +41,7 @@ import {
   IntroSkeleton,
   TitleSkeleton,
 } from "./PokemonSkeleton";
+import { SparkleIcon } from "./SparkleIcon";
 import { TypeBadge } from "./TypeBadge";
 import { isPokemonModalSwipeExcluded } from "./pokemon-modal-swipe";
 
@@ -648,6 +649,7 @@ export function PokemonModal({
 
         <div className="relative px-4 pb-6 pt-2 sm:px-8 sm:pb-8">
           <header className="mb-6 grid grid-cols-1 items-center justify-items-center gap-6 text-center sm:grid-cols-[auto_1fr_auto] sm:justify-items-start sm:gap-x-8 sm:text-left">
+            <div className="flex flex-col items-center gap-3">
             <div className="relative size-40 sm:size-48">
               {/* The game sprite is only known once the details are in, so the
                   artwork would show first and then be swapped for it. */}
@@ -691,8 +693,14 @@ export function PokemonModal({
                         ? formatGame(game, language)
                         : t("detail.showSprite")
                   }
-                  className="absolute bottom-0 right-0 size-14 rounded-xl border border-border/60 bg-surface/90 p-1 shadow-sm hover:bg-border focus-visible:outline-2 focus-visible:outline-selected"
+                  className="absolute bottom-0 right-0 flex size-14 flex-col items-center rounded-xl border border-border/60 bg-surface/90 p-1 shadow-sm hover:bg-border focus-visible:outline-2 focus-visible:outline-selected"
                 >
+                  <span
+                    aria-hidden="true"
+                    className="order-last text-[9px] font-medium uppercase leading-none tracking-wide text-muted"
+                  >
+                    {t(spriteView ? "detail.labelArtwork" : "detail.labelSprite")}
+                  </span>
                   {spriteView ? (
                     <Image
                       src={artwork}
@@ -700,7 +708,7 @@ export function PokemonModal({
                       width={80}
                       height={80}
                       sizes="80px"
-                      className="size-full object-contain"
+                      className="min-h-0 flex-1 object-contain"
                     />
                   ) : (
                     <Image
@@ -709,11 +717,31 @@ export function PokemonModal({
                       width={96}
                       height={96}
                       unoptimized
-                      className="size-full object-contain [image-rendering:pixelated]"
+                      className="min-h-0 flex-1 object-contain [image-rendering:pixelated]"
                     />
                   )}
                 </button>
               )}
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {placeholders && <CrySkeleton />}
+              {detail?.cry && <CryButton key={detail.cry} url={detail.cry} />}
+              {detail && detail.shinyArtwork !== null && (
+                <button
+                  type="button"
+                  onClick={onToggleShiny}
+                  aria-pressed={shinyOn}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-selected ${
+                    shinyOn
+                      ? "border-selected bg-selected text-selected-text"
+                      : "border-border hover:bg-surface-muted"
+                  }`}
+                >
+                  <SparkleIcon />
+                  {t("detail.shiny")}
+                </button>
+              )}
+            </div>
             </div>
             <div className="flex flex-col items-center gap-2 sm:items-start">
               <h2 id="pokemon-dialog-title" className="text-3xl font-bold">
@@ -732,19 +760,25 @@ export function PokemonModal({
                       <TypeBadge key={type} type={type} />
                     ))}
                   </div>
+                  {description.text && (
+                    <div className="mt-1 max-w-prose text-sm text-muted">
+                      <p className="leading-relaxed">{description.text}</p>
+                      {description.fromGame && (
+                        <p className="mt-1 text-xs">
+                          {t("detail.descriptionFrom")}{" "}
+                          {formatGame(description.fromGame, language)}
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </>
               )}
             </div>
             <div className="flex w-full flex-col gap-3 sm:w-60 sm:self-start lg:w-[26rem]">
-              {placeholders && <CrySkeleton />}
-              {detail?.cry && (
-                <div className="flex justify-center sm:justify-end">
-                  <CryButton key={detail.cry} url={detail.cry} />
-                </div>
-              )}
               {detail && (
                 <div className={`hidden min-w-0 sm:block ${CARD}`}>
                   <FormPicker
+                    showShinyToggle={false}
                     speciesName={detail.speciesName}
                     forms={detail.forms}
                     sprites={formSprites}
@@ -768,10 +802,11 @@ export function PokemonModal({
             </div>
           </header>
 
-          <div className="mb-6 grid gap-6 lg:grid-cols-2 lg:items-start lg:gap-8">
+          <div className="mb-6 grid gap-6">
             {detail && (
               <div className={`sm:hidden ${CARD}`}>
                 <FormPicker
+                  showShinyToggle={false}
                   speciesName={detail.speciesName}
                   forms={detail.forms}
                   sprites={formSprites}
@@ -787,19 +822,8 @@ export function PokemonModal({
                 />
               </div>
             )}
-            {description.text && (
-              <div className={`${CARD} text-left lg:self-start`}>
-                <p className="leading-relaxed">{description.text}</p>
-                {description.fromGame && (
-                  <p className="mt-1 text-xs text-muted">
-                    {t("detail.descriptionFrom")}{" "}
-                    {formatGame(description.fromGame, language)}
-                  </p>
-                )}
-              </div>
-            )}
             {detail && (
-              <div className="hidden min-w-0 sm:block lg:self-center">
+              <div className="hidden min-w-0 sm:block">
                 <PokemonFacts detail={shown ?? detail} />
               </div>
             )}

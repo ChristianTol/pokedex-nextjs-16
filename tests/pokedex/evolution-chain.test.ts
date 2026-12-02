@@ -87,7 +87,7 @@ describe("EvolutionChain image mode", () => {
     const unselected = buttons.find((button) =>
       button.includes('src="/regional-sv.png"'),
     );
-    const tileClass = 'flex w-24 flex-col sm:w-28 lg:w-24 xl:w-28 items-center gap-1 rounded-xl border p-2 text-center transition-colors focus-visible:outline-none focus-visible:border-dotted ';
+    const tileClass = 'flex w-24 flex-col lg:w-24 items-center gap-1 rounded-xl border p-2 text-center transition-colors focus-visible:outline-none focus-visible:border-dotted ';
 
     expect(selected).toBeDefined();
     expect(selected).toContain(`${tileClass}border-selected bg-surface-muted"`);

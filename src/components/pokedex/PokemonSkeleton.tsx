@@ -104,12 +104,7 @@ export function IntroSkeleton() {
       <div className={`sm:hidden ${CARD}`}>
         <FormPickerSkeleton />
       </div>
-      <div aria-hidden="true" className={`${CARD} flex flex-col gap-2`}>
-        <Bar className="h-5 w-full" />
-        <Bar className="h-5 w-full" />
-        <Bar className="h-5 w-2/3" />
-      </div>
-      <div className="hidden min-w-0 sm:block lg:self-center">
+      <div className="hidden min-w-0 sm:block">
         <FactsSkeleton />
       </div>
       <div className="sm:hidden">
@@ -129,7 +124,7 @@ export function DetailsSkeleton() {
         aria-hidden="true"
         className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-8"
       >
-        <SectionSkeleton title={t("detail.stats")} className="lg:self-center">
+        <SectionSkeleton title={t("detail.stats")}>
           <ul className="flex flex-col gap-2">
             {Array.from({ length: 6 }, (_, index) => (
               <li

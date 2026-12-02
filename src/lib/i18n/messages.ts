@@ -78,6 +78,9 @@ const nl = {
   "detail.gameDescription": "Spelbeschrijving",
   "detail.descriptionFrom": "Tekst uit",
   "detail.stats": "Statistieken",
+  "detail.statTotal": "Totaal",
+  "detail.labelArtwork": "Artwork",
+  "detail.labelSprite": "In-game",
   "detail.trainingAdvice": "Nature- en EV-richtlijn",
   "detail.trainingAdviceSummary":
     "Voorbeelden op basis van basisstats en beschikbare moves; niet competitief geoptimaliseerd.",
@@ -440,6 +443,9 @@ const en: Messages = {
   "detail.gameDescription": "Game description",
   "detail.descriptionFrom": "Text from",
   "detail.stats": "Stats",
+  "detail.statTotal": "Total",
+  "detail.labelArtwork": "Artwork",
+  "detail.labelSprite": "In-game",
   "detail.trainingAdvice": "Nature and EV guide",
   "detail.trainingAdviceSummary":
     "Examples based on base stats and available moves—not competitively optimized.",
@@ -798,6 +804,9 @@ const de: Messages = {
   "detail.gameDescription": "Spielbeschreibung",
   "detail.descriptionFrom": "Text aus",
   "detail.stats": "Werte",
+  "detail.statTotal": "Gesamt",
+  "detail.labelArtwork": "Artwork",
+  "detail.labelSprite": "Im Spiel",
   "detail.trainingAdvice": "Nature- und EV-Richtlinie",
   "detail.trainingAdviceSummary":
     "Beispiele anhand der Basiswerte und verfügbaren Moves; nicht wettbewerbsoptimiert.",
@@ -1156,6 +1165,9 @@ const fr: Messages = {
   "detail.gameDescription": "Description du jeu",
   "detail.descriptionFrom": "Texte de",
   "detail.stats": "Statistiques",
+  "detail.statTotal": "Total",
+  "detail.labelArtwork": "Artwork",
+  "detail.labelSprite": "En jeu",
   "detail.trainingAdvice": "Conseil de nature et de EV",
   "detail.trainingAdviceSummary":
     "Exemples basés sur les statistiques de base et les attaques disponibles ; non optimisés pour la compétition.",
@@ -1514,6 +1526,9 @@ const ja: Messages = {
   "detail.gameDescription": "ゲーム内説明",
   "detail.descriptionFrom": "説明の出典:",
   "detail.stats": "種族値",
+  "detail.statTotal": "合計",
+  "detail.labelArtwork": "アート",
+  "detail.labelSprite": "ゲーム内",
   "detail.trainingAdvice": "性格と努力値の目安",
   "detail.trainingAdviceSummary":
     "種族値と覚えられる技を基にした例です。対戦向けに最適化されていません。",
@@ -1870,6 +1885,9 @@ const es: Messages = {
   "detail.gameDescription": "Descripción del juego",
   "detail.descriptionFrom": "Texto de",
   "detail.stats": "Estadísticas",
+  "detail.statTotal": "Total",
+  "detail.labelArtwork": "Arte",
+  "detail.labelSprite": "En juego",
   "detail.trainingAdvice": "Guía de naturaleza y EV",
   "detail.trainingAdviceSummary":
     "Ejemplos basados en estadísticas base y movimientos disponibles; no optimizados para competir.",
@@ -2229,6 +2247,9 @@ const it: Messages = {
   "detail.gameDescription": "Descrizione del gioco",
   "detail.descriptionFrom": "Testo da",
   "detail.stats": "Statistiche",
+  "detail.statTotal": "Totale",
+  "detail.labelArtwork": "Artwork",
+  "detail.labelSprite": "In gioco",
   "detail.trainingAdvice": "Guida a natura e EV",
   "detail.trainingAdviceSummary":
     "Esempi basati sulle statistiche base e sulle mosse disponibili; non ottimizzati per il competitivo.",
@@ -2588,6 +2609,9 @@ const ko: Messages = {
   "detail.gameDescription": "게임 설명",
   "detail.descriptionFrom": "설명 출처:",
   "detail.stats": "종족값",
+  "detail.statTotal": "합계",
+  "detail.labelArtwork": "아트",
+  "detail.labelSprite": "게임 내",
   "detail.trainingAdvice": "성격 및 노력치 가이드",
   "detail.trainingAdviceSummary":
     "종족값과 배울 수 있는 기술을 바탕으로 한 예시이며, 대전용으로 최적화되지 않았습니다.",

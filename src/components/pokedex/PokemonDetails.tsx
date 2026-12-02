@@ -155,16 +155,22 @@ function GenderBar({ gender }: { gender: PokemonDetail["gender"] }) {
 export function PokemonFacts({ detail }: { detail: PokemonDetail }) {
   const { language, t } = useLanguage();
   return (
-    <div className="grid gap-3 lg:grid-cols-2">
-      <Section title={t("detail.gender")}>
+    <div className={`grid gap-4 sm:grid-cols-2 sm:gap-8 ${CARD}`}>
+      <div className="flex min-w-0 flex-col gap-3">
+        <h3 className="text-sm font-semibold text-muted">
+          {t("detail.gender")}
+        </h3>
         <GenderBar gender={detail.gender} />
-      </Section>
-      <Section title={`${t("detail.height")} / ${t("detail.weight")}`}>
+      </div>
+      <div className="flex min-w-0 flex-col gap-3">
+        <h3 className="text-sm font-semibold text-muted">
+          {`${t("detail.height")} / ${t("detail.weight")}`}
+        </h3>
         <p className="text-lg font-semibold">
           {formatHeight(detail.heightMeters, language)} ·{" "}
           {formatWeight(detail.weightKg, language)}
         </p>
-      </Section>
+      </div>
     </div>
   );
 }
@@ -248,7 +254,7 @@ export function PokemonDetails({
     <div className="flex flex-col gap-6 lg:gap-8">
       {/* The evolution chain needs more room than the stats. */}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-8">
-        <Section title={t("detail.stats")} className="lg:self-center">
+        <Section title={t("detail.stats")}>
           <ul className="flex flex-col gap-2">
             {detail.stats.map((stat) => (
               <li
@@ -257,7 +263,7 @@ export function PokemonDetails({
               >
                 <span className="text-muted">{statLabel(stat.name)}</span>
                 <span className="font-semibold tabular-nums">{stat.value}</span>
-                <div className="h-2 overflow-hidden rounded-full bg-surface-muted">
+                <div className="h-2 overflow-hidden rounded-full bg-border/40">
                   <div
                     className={`h-full rounded-full ${STAT_COLORS[stat.name] ?? "bg-accent"}`}
                     style={{
@@ -267,6 +273,12 @@ export function PokemonDetails({
                 </div>
               </li>
             ))}
+            <li className="mt-1 grid grid-cols-[8.5rem_2.5rem_1fr] items-center gap-2 border-t border-border/40 pt-2 text-sm">
+              <span className="text-muted">{t("detail.statTotal")}</span>
+              <span className="font-semibold tabular-nums">
+                {detail.stats.reduce((sum, stat) => sum + stat.value, 0)}
+              </span>
+            </li>
           </ul>
         </Section>
 

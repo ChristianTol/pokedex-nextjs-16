@@ -22,6 +22,8 @@ type Props = {
   /** Whether the shiny version is shown; null when this form has none. */
   shiny: boolean | null;
   onToggleShiny: () => void;
+  /** Shows the shiny button in the header; false when it sits elsewhere. */
+  showShinyToggle?: boolean;
 };
 
 const CHIP =
@@ -76,6 +78,7 @@ export function FormPicker({
                              onSelect,
                              shiny,
                              onToggleShiny,
+                             showShinyToggle = true,
                            }: Props) {
   const { language, t, tOptional } = useLanguage();
   return (
@@ -87,7 +90,7 @@ export function FormPicker({
           <h3 className="text-sm font-semibold text-muted">
             {t("detail.forms")}
           </h3>
-          {shiny !== null && (
+          {shiny !== null && showShinyToggle && (
               <button
                   type="button"
                   onClick={onToggleShiny}

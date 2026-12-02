@@ -48,7 +48,7 @@ describe("PokemonDetails", () => {
       }),
     );
 
-  it("centers the stats section without stretching it to the evolution section height", () => {
+  it("stretches the stats section to the height of the evolution section", () => {
     const detail = {
       stats: [{ name: "hp", value: 45 }],
       evolution: {},
@@ -62,7 +62,7 @@ describe("PokemonDetails", () => {
     const markup = render(detail, null);
     const sections = [...markup.matchAll(/<section class="([^"]+)"/g)];
 
-    expect(sections[0]?.[1]).toContain("lg:self-center");
+    expect(sections[0]?.[1]).not.toContain("lg:self-center");
     expect(sections[1]?.[1]).not.toContain("lg:self-center");
   });
 
