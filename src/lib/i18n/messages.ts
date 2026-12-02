@@ -97,7 +97,6 @@ const nl = {
   "detail.showEvValues": "Toon EV-waarden",
   "detail.showIvValues": "Toon IV-waarden",
   "detail.ivSpread": "IV-verdeling",
-  "detail.buildAbility": "Ability",
   "detail.calculatedLevel": "Level",
   "detail.level100StatAssumptions":
     "Berekend met het gekozen level en de ingestelde IV’s en EV’s.",
