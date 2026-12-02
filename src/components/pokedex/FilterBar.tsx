@@ -85,7 +85,14 @@ function FilterToggle({
 
 function BuildsToggle(props: { active: boolean; onToggle: () => void; className: string }) {
   const { t } = useLanguage();
-  return <FilterToggle {...props}>⚔️ {t("filters.builds")}</FilterToggle>;
+  return (
+    <FilterToggle {...props}>
+      <span className="inline-flex items-center gap-1.5">
+        <RadarIcon filled={props.active} className="size-4" />
+        {t("filters.builds")}
+      </span>
+    </FilterToggle>
+  );
 }
 
 /** A round on/off filter button for the phone layout. */
@@ -398,7 +405,12 @@ export function FilterBar({
     chips.push({
       key: "builds",
       text: t("filters.builds"),
-      label: `⚔️ ${t("filters.builds")}`,
+      label: (
+        <span className="inline-flex items-center gap-1">
+          <RadarIcon filled className="size-3.5" />
+          {t("filters.builds")}
+        </span>
+      ),
       remove: () => onChange({ builds: false, buildGame: null }),
     });
   }
