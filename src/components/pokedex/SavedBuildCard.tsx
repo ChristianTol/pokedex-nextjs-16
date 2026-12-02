@@ -265,24 +265,26 @@ export function SavedBuildCard({
             ))}
           </div>
         )}
-        {abilityEntry && advice && resolved && (
-          <p className="text-sm text-foreground">
-            <span className="font-medium">
+        <div className="flex items-baseline flex-wrap gap-y-1 justify-between gap-2">
+          {abilityEntry && advice && resolved && (
+              <p className="text-sm text-foreground">
+                <span className="text-muted">{t("detail.buildAbility")}: </span>
+                <span className="font-medium">
               {pickText(abilityEntry.names, language) ??
-                formatName(abilityEntry.name)}
+                  formatName(abilityEntry.name)}
             </span>
-            <span className="text-muted">
-            {(() => {
-              const description = abilityDescriptionForGame(
-                abilityEntry,
-                game,
-                language,
-              );
-              return description ? `: ${description}` : null;
-            })()}
-            </span>
-          </p>
-        )}
+                {/*{(() => {*/}
+                {/*  const description = abilityDescriptionForGame(*/}
+                {/*    abilityEntry,*/}
+                {/*    game,*/}
+                {/*    language,*/}
+                {/*  );*/}
+                {/*  return description ? `: ${description}` : null;*/}
+                {/*})()}*/}
+              </p>
+          )}
+          {item && <BattleItemChip item={item} />}
+        </div>
         {!detail ? (
           <div
             aria-hidden="true"
@@ -367,7 +369,6 @@ export function SavedBuildCard({
                 </span>
               )}
             </p>
-            {item && <BattleItemChip item={item} />}
             {shownMoves && shownMoves.length > 0 && (
               <ul className="flex flex-wrap gap-2">
                 {shownMoves.map((move) => (

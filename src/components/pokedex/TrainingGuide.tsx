@@ -445,6 +445,22 @@ function BuildCard({
               />
             )}
           </div>
+          {item && itemOptions.length > 0 && (
+              <div>
+                <p className="mb-2 font-medium">{t("detail.battleItem")}</p>
+                <BattleItemSelect
+                    items={itemOptions}
+                    suggested={suggestedItem}
+                    value={item}
+                    // The suggestion is not stored, so it keeps following the rules.
+                    onChange={(picked) =>
+                        updateBuild({
+                          item: picked === suggestedItem ? undefined : picked,
+                        })
+                    }
+                />
+              </div>
+          )}
           <div>
             <p className="mb-2 font-medium">{t("detail.suggestedMoves")}</p>
             <BuildMoves
@@ -457,22 +473,6 @@ function BuildCard({
               onChangeMoves={(savedMoves) => updateBuild({ moves: savedMoves })}
             />
           </div>
-          {item && itemOptions.length > 0 && (
-            <div>
-              <p className="mb-2 font-medium">{t("detail.battleItem")}</p>
-              <BattleItemSelect
-                items={itemOptions}
-                suggested={suggestedItem}
-                value={item}
-                // The suggestion is not stored, so it keeps following the rules.
-                onChange={(picked) =>
-                  updateBuild({
-                    item: picked === suggestedItem ? undefined : picked,
-                  })
-                }
-              />
-            </div>
-          )}
         </div>
       ) : (
         <p className="text-sm text-muted">{t("detail.noTrainingAdvice")}</p>
