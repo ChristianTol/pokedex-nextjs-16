@@ -653,7 +653,7 @@ export function PokemonModal({
         </div>
 
         <div className="relative px-4 pb-6 pt-2 sm:px-8 sm:pb-8 sm:pt-6">
-          <header className="mb-6 grid grid-cols-1 items-center justify-items-center gap-6 text-center sm:grid-cols-[auto_1fr_auto] sm:justify-items-start sm:gap-x-8 sm:text-left">
+          <header className="mb-3 grid grid-cols-1 items-center justify-items-center gap-6 text-center sm:grid-cols-[auto_1fr_auto] sm:justify-items-start sm:gap-x-8 sm:text-left">
             <div className="flex flex-col items-center gap-3">
             <div className="relative size-40 sm:size-48">
               {/* The game sprite is only known once the details are in, so the
@@ -807,7 +807,7 @@ export function PokemonModal({
             </div>
           </header>
 
-          <div className="mb-6 grid gap-6">
+          <div className="mb-3 grid gap-6">
             {detail && (
               <div className={`sm:hidden ${CARD}`}>
                 <FormPicker
