@@ -27,6 +27,8 @@ import { TypeIcon } from "./TypeIcon";
 type Props = {
   /** The moves of the form on screen in the game chosen in the window. */
   moves: PokemonMovesState;
+  /** The types of the Pokémon, for the same-type bonus (STAB) on its moves. */
+  types: readonly string[];
 };
 
 const TAB_LABELS: Record<MoveTab, MessageKey> = {
@@ -49,15 +51,62 @@ const CLASS_LABELS: Record<DamageClass, MessageKey> = {
   status: "class.status",
 };
 
-const CLASS_COLORS: Record<DamageClass, string> = {
+/**
+ * The category symbols, drawn after the ones in the games: an irregular orange
+ * burst (physical), blue rings like a target (special) and a grey ball with a
+ * swirl (status). PokéAPI has no images for them, so they are drawn here.
+ */
+const CLASS_ICONS: Record<DamageClass, React.ReactNode> = {
+  physical: (
+    <polygon
+      points="8,0.8 9.6,4.4 12.9,2.1 12.2,6 15.4,6.9 12.9,9.4 14.6,12.8 10.7,12.1 9.4,15.3 7.7,12.2 4.2,14.6 4.6,10.7 1,10.3 3.4,7.6 1.2,4.3 5,4.6 5.4,1.5"
+      fill="#fff4e6"
+      stroke="#d9480f"
+      strokeWidth="1.4"
+      strokeLinejoin="round"
+    />
+  ),
+  special: (
+    <>
+      <ellipse cx="8" cy="8" rx="7.6" ry="6.2" fill="#1d5fb8" />
+      <ellipse cx="8" cy="8" rx="5.9" ry="4.7" fill="#ffffff" />
+      <ellipse cx="8" cy="8" rx="4.3" ry="3.4" fill="#1d5fb8" />
+      <ellipse cx="8" cy="8" rx="2.7" ry="2.1" fill="#ffffff" />
+      <ellipse cx="8" cy="8" rx="1.3" ry="1" fill="#1d5fb8" />
+    </>
+  ),
+  status: (
+    <>
+      <circle cx="8" cy="8" r="7.4" fill="#8b8d91" stroke="#6b6d72" strokeWidth="0.8" />
+      <path
+        d="M8 1.2a6.8 6.8 0 0 1 0 13.6 3.4 3.4 0 0 1 0-6.8 3.4 3.4 0 0 0 0-6.8z"
+        fill="#f3f4f6"
+        transform="rotate(180 8 8)"
+      />
+      <circle cx="8" cy="4.6" r="1" fill="#f3f4f6" />
+      <circle cx="8" cy="11.4" r="1" fill="#8b8d91" />
+    </>
+  ),
+};
+
+/** The power bar has the colour of the category icon. */
+const POWER_BAR_COLORS: Record<DamageClass, string> = {
   physical: "bg-orange-500",
   special: "bg-blue-500",
   status: "bg-zinc-400",
 };
 
+/** Power that fills the bar; stronger moves just fill it completely. */
+const POWER_BAR_MAX = 150;
+
+/** A damaging move of one of the Pokémon's own types gets the 1.5× bonus. */
+function isStab(info: MoveInfo | undefined, types: readonly string[]) {
+  return !!info && info.damageClass !== "status" && types.includes(info.type);
+}
+
 type Row = { key: string; move: string; level?: number };
 
-export function PokemonMoves({ moves }: Props) {
+export function PokemonMoves({ moves, types }: Props) {
   const { language, t, tOptional } = useLanguage();
   const ids = useId();
   const [tabChoice, setTabChoice] = useState<MoveTab | null>(null);
@@ -313,15 +362,16 @@ export function PokemonMoves({ moves }: Props) {
           </p>
         ) : (
           /* relative: keeps the absolutely positioned sr-only texts inside this
-             scroll area instead of stretching the whole window. */
+             scroll area instead of stretching the whole window. The table scrolls with
+             the window; only a narrow screen scrolls it sideways. */
           <div
             role="region"
             tabIndex={0}
             aria-labelledby={`${ids}-tab-${tab}`}
-            className="relative max-h-96 overflow-auto rounded-lg border border-border [scrollbar-gutter:stable] [scrollbar-width:thin] focus-visible:outline-2 focus-visible:outline-selected"
+            className="relative overflow-x-auto rounded-lg border border-border [scrollbar-width:thin] focus-visible:outline-2 focus-visible:outline-selected"
           >
-            <table className="w-full table-fixed text-left text-sm sm:table-auto sm:min-w-[40rem]">
-              <thead className="sticky top-0 z-10 bg-surface-muted text-xs text-muted shadow-sm">
+            <table className="w-full table-fixed text-left text-sm sm:table-auto sm:min-w-[34rem]">
+              <thead className="bg-surface-muted text-xs text-muted">
                 <tr>
                   {tab === "levelUp" && (
                     <SortHeader
@@ -337,11 +387,11 @@ export function PokemonMoves({ moves }: Props) {
                     sortKey="name"
                     sort={sort}
                     onSort={toggleSort}
-                    className="sm:w-64"
+                    className="sm:w-auto"
                   />
                   <th
                     scope="col"
-                    className="hidden w-36 px-3 py-2 font-medium sm:table-cell"
+                    className="hidden w-32 px-3 py-2 align-middle font-medium sm:table-cell"
                   >
                     {t("moves.category")}
                   </th>
@@ -350,7 +400,7 @@ export function PokemonMoves({ moves }: Props) {
                     sortKey="power"
                     sort={sort}
                     onSort={toggleSort}
-                    className="hidden min-w-16 text-right sm:table-cell"
+                    className="hidden w-32 text-right sm:table-cell"
                     align="right"
                   />
                   <SortHeader
@@ -358,7 +408,7 @@ export function PokemonMoves({ moves }: Props) {
                     sortKey="accuracy"
                     sort={sort}
                     onSort={toggleSort}
-                    className="hidden min-w-16 text-right sm:table-cell"
+                    className="hidden w-20 text-right sm:table-cell"
                     align="right"
                   />
                   <SortHeader
@@ -366,7 +416,7 @@ export function PokemonMoves({ moves }: Props) {
                     sortKey="pp"
                     sort={sort}
                     onSort={toggleSort}
-                    className="hidden min-w-16 text-right sm:table-cell"
+                    className="hidden w-20 text-right sm:table-cell"
                     align="right"
                   />
                 </tr>
@@ -378,6 +428,7 @@ export function PokemonMoves({ moves }: Props) {
                     <MoveRow
                       key={row.key}
                       row={row}
+                      stab={isStab(data.moves[row.move], types)}
                       info={data.moves[row.move]}
                       label={label(row.move)}
                       showLevel={tab === "levelUp"}
@@ -422,17 +473,17 @@ function SortHeader({
       aria-sort={
         active === "asc" ? "ascending" : active === "desc" ? "descending" : "none"
       }
-      className={`px-3 py-2 font-medium ${className ?? ""}`}
+      className={`px-3 py-2 align-middle font-medium ${className ?? ""}`}
     >
       <button
         type="button"
         onClick={() => onSort(sortKey)}
-        className={`inline-flex items-center gap-1 hover:text-foreground focus-visible:outline-2 focus-visible:outline-selected ${
+        className={`inline-flex h-5 items-center gap-1 leading-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-selected ${
           align === "right" ? "flex-row-reverse" : ""
         } ${active ? "text-foreground" : ""}`}
       >
         {label}
-        <span aria-hidden="true" className="w-2 text-[10px]">
+        <span aria-hidden="true" className="w-2 text-[10px] leading-none">
           {active === "asc" ? "▲" : active === "desc" ? "▼" : ""}
         </span>
       </button>
@@ -440,27 +491,36 @@ function SortHeader({
   );
 }
 
-/** A coloured dot and the category name; far lighter than a filled badge. */
+/** A small icon per category, with the name next to it (or, with `iconOnly`, as a tooltip). */
 function CategoryLabel({
   damageClass,
   label,
+  iconOnly = false,
 }: {
   damageClass: DamageClass;
   label: string;
+  iconOnly?: boolean;
 }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs font-medium">
-      <span
+    <span
+      title={iconOnly ? label : undefined}
+      className="inline-flex items-center gap-1.5 align-middle text-xs font-medium"
+    >
+      <svg
+        viewBox="0 0 16 16"
         aria-hidden="true"
-        className={`size-2.5 rounded-full ${CLASS_COLORS[damageClass]}`}
-      />
-      {label}
+        className="block size-5 shrink-0"
+      >
+        {CLASS_ICONS[damageClass]}
+      </svg>
+      {iconOnly ? <span className="sr-only">{label}</span> : label}
     </span>
   );
 }
 
 function MoveRow({
   row,
+  stab,
   info,
   label,
   showLevel,
@@ -471,6 +531,7 @@ function MoveRow({
 }: {
   row: Row;
   info: MoveInfo | undefined;
+  stab: boolean;
   label: string;
   showLevel: boolean;
   expanded: boolean;
@@ -554,6 +615,14 @@ function MoveRow({
               </>
             )}
             <span className="min-w-0 break-words">{label}</span>
+            {stab && (
+              <span
+                title={t("moves.stabTitle")}
+                className="shrink-0 rounded bg-amber-500/20 px-1 text-[0.625rem] font-bold leading-4 tracking-wide text-amber-600 dark:text-amber-300"
+              >
+                STAB
+              </span>
+            )}
           </button>
         </th>
         <td className="hidden px-3 py-2 sm:table-cell">
@@ -564,8 +633,22 @@ function MoveRow({
             />
           )}
         </td>
-        <td className="hidden px-3 py-2 text-right tabular-nums sm:table-cell">
-          {formatMoveStat(info?.power ?? null)}
+        <td className="hidden px-3 py-2 sm:table-cell">
+          {/* The bar is always there (invisible without power), so every row is equally tall and the numbers line up. */}
+          <div className="flex items-center justify-end gap-2 tabular-nums">
+            <div
+              aria-hidden="true"
+              className={`h-1.5 w-10 overflow-hidden rounded-full bg-foreground/15 ${info?.power == null ? "invisible" : ""}`}
+            >
+              <div
+                className={`h-full rounded-full ${info?.damageClass ? POWER_BAR_COLORS[info.damageClass] : "bg-foreground/80"}`}
+                style={{ width: `${Math.min(100, ((info?.power ?? 0) / POWER_BAR_MAX) * 100)}%` }}
+              />
+            </div>
+            <span className="w-8 text-right">
+              {formatMoveStat(info?.power ?? null)}
+            </span>
+          </div>
         </td>
         <td className="hidden px-3 py-2 text-right tabular-nums sm:table-cell">
           {formatMoveStat(info?.accuracy ?? null)}

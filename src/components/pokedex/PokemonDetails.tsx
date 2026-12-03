@@ -418,7 +418,11 @@ export function PokemonDetails({
       {tab === "moves" && (
       <Section title={t("detail.moves")}>
         {/* Keyed, so the tab and opened rows start fresh for every Pokémon and form. */}
-        <PokemonMoves key={detail.pokemonId} moves={moves} />
+        <PokemonMoves
+          key={detail.pokemonId}
+          moves={moves}
+          types={detail.types}
+        />
       </Section>
       )}
     </div>
