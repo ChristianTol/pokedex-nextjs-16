@@ -131,7 +131,7 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
   );
 }
 
-/** Gender, size and breeding facts, for beside the title. */
+/** Two blocks: gender with catch rate and egg steps, size with friendship and EV yield. */
 export function PokemonFacts({ detail }: { detail: PokemonDetail }) {
   const { language, t } = useLanguage();
   const none = "—";
@@ -139,15 +139,25 @@ export function PokemonFacts({ detail }: { detail: PokemonDetail }) {
     .map((stat) => `+${stat.value} ${translateOptional(language, `stat.${stat.name}`) ?? stat.name}`)
     .join(" · ");
   return (
-    <div className={`flex flex-col gap-4 ${CARD}`}>
-      <div className="grid gap-4 sm:grid-cols-2 sm:gap-8">
-        <div className="flex min-w-0 flex-col gap-3">
+    <div className="grid gap-6 sm:grid-cols-2">
+      <div className={`flex min-w-0 flex-col gap-4 ${CARD}`}>
+        <div className="flex flex-col gap-3">
           <h3 className="text-sm font-semibold text-muted">
             {t("detail.gender")}
           </h3>
           <GenderBar gender={detail.gender} />
         </div>
-        <div className="flex min-w-0 flex-col gap-3">
+        <div className="mt-auto grid grid-cols-2 gap-4 border-t border-border/40 pt-4">
+          <Fact label={t("detail.captureRate")}>
+            {detail.captureRate ?? none}
+          </Fact>
+          <Fact label={t("detail.hatchSteps")}>
+            {detail.hatchSteps?.toLocaleString(LOCALES[language]) ?? none}
+          </Fact>
+        </div>
+      </div>
+      <div className={`flex min-w-0 flex-col gap-4 ${CARD}`}>
+        <div className="flex flex-col gap-3">
           <h3 className="text-sm font-semibold text-muted">
             {`${t("detail.height")} / ${t("detail.weight")}`}
           </h3>
@@ -156,16 +166,12 @@ export function PokemonFacts({ detail }: { detail: PokemonDetail }) {
             {formatWeight(detail.weightKg, language)}
           </p>
         </div>
-      </div>
-      <div className="grid grid-cols-2 gap-4 border-t border-border/40 pt-4 sm:grid-cols-4 sm:gap-8">
-        <Fact label={t("detail.captureRate")}>{detail.captureRate ?? none}</Fact>
-        <Fact label={t("detail.baseHappiness")}>
-          {detail.baseHappiness ?? none}
-        </Fact>
-        <Fact label={t("detail.hatchSteps")}>
-          {detail.hatchSteps?.toLocaleString(LOCALES[language]) ?? none}
-        </Fact>
-        <Fact label={t("detail.evYield")}>{evYield || none}</Fact>
+        <div className="mt-auto grid grid-cols-2 gap-4 border-t border-border/40 pt-4">
+          <Fact label={t("detail.baseHappiness")}>
+            {detail.baseHappiness ?? none}
+          </Fact>
+          <Fact label={t("detail.evYield")}>{evYield || none}</Fact>
+        </div>
       </div>
     </div>
   );
