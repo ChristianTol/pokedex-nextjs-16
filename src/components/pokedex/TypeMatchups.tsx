@@ -42,10 +42,9 @@ function Group({
 
 /**
  * Cell colours per multiplier. Cool colours are good for the Pokémon, warm
- * colours are bad, grey is neutral and ×1 is dimmed so the exceptions stand out.
+ * colours are bad and grey is for no damage.
  */
 function cellClass(multiplier: number, tone: Tone): string {
-  if (multiplier === 1) return "border-border/30 opacity-50";
   if (multiplier === 0) return "border-zinc-400/50 bg-zinc-500/25";
   if (tone === "bad") {
     return multiplier >= 4
@@ -59,7 +58,6 @@ function cellClass(multiplier: number, tone: Tone): string {
 
 /** Multiplier text on the light/transparent cells. */
 function cellTextClass(multiplier: number, tone: Tone): string {
-  if (multiplier === 1) return "text-muted";
   if (tone === "bad") {
     return multiplier >= 4
       ? "text-red-600 dark:text-red-300"
@@ -74,8 +72,9 @@ function cellTextClass(multiplier: number, tone: Tone): string {
 }
 
 /**
- * All 18 types in a fixed grid, highest multiplier first (types with the same
- * multiplier keep the usual type order).
+ * The types with a different multiplier, one group per multiplier, highest first (equal
+ * multipliers keep the usual type order). Types that deal or take normal
+ * damage are not a result, so they are small chips below the grid.
  */
 function TypeGrid({
   values,
@@ -84,40 +83,76 @@ function TypeGrid({
   values: Record<string, number>;
   side: "offense" | "defense";
 }) {
-  const { tOptional } = useLanguage();
-  const cells = POKEMON_TYPES.map((type) => ({
+  const { t, tOptional } = useLanguage();
+  const all = POKEMON_TYPES.map((type) => ({
     type,
     multiplier: values[type] ?? 1,
-  })).sort((a, b) => b.multiplier - a.multiplier);
+  }));
+  const cells = all.filter(({ multiplier }) => multiplier !== 1);
+  // One group per multiplier, highest first.
+  const groups = [...new Set(cells.map(({ multiplier }) => multiplier))]
+    .sort((a, b) => b - a)
+    .map((multiplier) => ({
+      multiplier,
+      types: cells.filter((cell) => cell.multiplier === multiplier),
+    }));
+  const normal = all.filter(({ multiplier }) => multiplier === 1);
+  const nameOf = (type: string) => tOptional(`type.${type}`) ?? formatName(type);
   return (
-    <ul className="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2">
-      {cells.map(({ type, multiplier }) => {
+    <div className="flex flex-col gap-3">
+      {groups.map(({ multiplier, types }) => {
         const tone = multiplierTone(multiplier, side);
-        const name = tOptional(`type.${type}`) ?? formatName(type);
         return (
-          <li
-            key={type}
-            title={name}
-            aria-label={`${name} ${multiplier === 1 ? "×1" : formatMultiplier(multiplier)}`}
-            className={`flex flex-col items-center gap-1 rounded-lg border px-1 py-2 ${cellClass(multiplier, tone)}`}
-          >
-            <TypeIcon type={type} size={28} />
-            <span
-              aria-hidden="true"
-              className="w-full truncate text-center text-[0.625rem] font-semibold uppercase tracking-wide"
-            >
-              {name}
-            </span>
-            <span
-              aria-hidden="true"
+          <section key={multiplier} className="flex flex-col gap-1.5">
+            <h5
               className={`text-sm font-bold ${cellTextClass(multiplier, tone)}`}
             >
-              {multiplier === 1 ? "1" : formatMultiplier(multiplier)}
-            </span>
-          </li>
+              {formatMultiplier(multiplier)}
+            </h5>
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
+              {types.map(({ type }) => {
+                const name = nameOf(type);
+                return (
+                  <li
+                    key={type}
+                    title={name}
+                    aria-label={`${name} ${formatMultiplier(multiplier)}`}
+                    className={`flex flex-col items-center gap-0.5 rounded-lg border px-1 py-1.5 ${cellClass(multiplier, tone)}`}
+                  >
+                    <TypeIcon type={type} size={24} />
+                    <span
+                      aria-hidden="true"
+                      className="w-full truncate text-center text-[0.625rem] font-semibold uppercase tracking-wide"
+                    >
+                      {name}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
         );
       })}
-    </ul>
+      {normal.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <h5 className="text-xs font-medium text-muted">
+            {t("matchup.normal")}
+          </h5>
+          <ul className="flex flex-wrap gap-1">
+            {normal.map(({ type }) => (
+              <li
+                key={type}
+                title={nameOf(type)}
+                className="flex items-center gap-1 rounded-full border border-border/30 py-px pr-1.5 pl-px text-[0.5625rem] font-medium uppercase tracking-wide text-muted"
+              >
+                <TypeIcon type={type} size={14} className="opacity-60 grayscale" />
+                {nameOf(type)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -144,9 +179,6 @@ export function TypeMatchups({
     <div
       className={`grid gap-6 ${stacked ? "" : "lg:grid-cols-2 lg:gap-8"}`}
     >
-      <p className="col-span-full text-xs text-muted">
-        {t("matchup.multiplierLegend")}
-      </p>
       <Group
         title={t("matchup.attacks")}
         description={offenseDescription ?? t("matchup.offenseDescription")}
@@ -165,6 +197,9 @@ export function TypeMatchups({
       >
         <TypeGrid values={matchups.defense} side="defense" />
       </Group>
+      <p className="col-span-full text-xs text-muted">
+        {t("matchup.multiplierLegend")}
+      </p>
     </div>
   );
 }
