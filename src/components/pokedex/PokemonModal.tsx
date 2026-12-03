@@ -541,7 +541,7 @@ export function PokemonModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="pokemon-dialog-title"
-        className="relative h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-border bg-surface shadow-2xl lg:max-w-5xl"
+        className="relative h-[90vh] w-full max-w-3xl overflow-y-auto [scrollbar-gutter:stable] rounded-2xl border border-border bg-surface shadow-2xl lg:max-w-5xl"
         style={{
           background: typeBackground(shown?.types ?? initialTypes ?? []),
         }}
