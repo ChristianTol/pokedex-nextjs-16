@@ -215,6 +215,29 @@ describe("formItem and the item list", () => {
     expect(formItem("kyogre-primal", "sun-moon")).toBe("blue-orb");
   });
 
+  it("knows the Plates of Arceus and the Drives of Genesect", () => {
+    expect(formItem("arceus-fire", "platinum")).toBe("flame-plate");
+    expect(formItem("arceus-fire", "legends-arceus")).toBeNull();
+    expect(formItem("arceus-normal", "platinum")).toBeNull();
+    expect(formItem("arceus-fairy", "platinum")).toBeNull();
+    expect(formItem("arceus-fairy", "x-y")).toBe("pixie-plate");
+    expect(formItem("genesect-douse", "black-2-white-2")).toBe("douse-drive");
+    expect(formItem("genesect-douse", "platinum")).toBeNull();
+    expect(formItem("genesect", "black-2-white-2")).toBeNull();
+  });
+
+  it("knows the Memories of Silvally and the item of Ultra Necrozma", () => {
+    expect(formItem("silvally-fire", "sun-moon")).toBe("fire-memory");
+    expect(formItem("silvally-fairy", "scarlet-violet")).toBe("fairy-memory");
+    expect(formItem("silvally-fire", "x-y")).toBeNull();
+    expect(formItem("silvally-normal", "sun-moon")).toBeNull();
+    expect(formItem("necrozma-ultra", "ultra-sun-ultra-moon")).toBe(
+      "ultranecrozium-z--held",
+    );
+    expect(formItem("necrozma-ultra", "sun-moon")).toBeNull();
+    expect(formItem("necrozma-ultra", "sword-shield")).toBeNull();
+  });
+
   it("adds the item of the form to the list of the game", () => {
     expect(battleItemsForGame("x-y", "charizard-mega-x")).toContain(
       "charizardite-x",

@@ -115,6 +115,7 @@ const MEGA_GAMES = [
 const PRIMAL_GAMES = ["omega-ruby-alpha-sapphire"];
 const RUSTED_GAMES = ["sword-shield", "the-isle-of-armor", "the-crown-tundra"];
 const OGERPON_GAMES = ["scarlet-violet", "the-teal-mask", "the-indigo-disk"];
+const ULTRA_NECROZMA_GAMES = ["ultra-sun-ultra-moon"];
 
 /** The games a form (and its item) exist in; null when it has no restriction. */
 function gamesOfForm(form: string): readonly string[] | null {
@@ -124,15 +125,28 @@ function gamesOfForm(form: string): readonly string[] | null {
   if (/^(groudon|kyogre)$/.test(form)) return PRIMAL_GAMES;
   if (form.endsWith("-crowned")) return RUSTED_GAMES;
   if (form.startsWith("ogerpon")) return OGERPON_GAMES;
+  if (form === "necrozma-ultra") return ULTRA_NECROZMA_GAMES;
   return null;
 }
 
-/** The item the form is tied to (a Mega stone, a mask), when the game has it. */
+/** The first generation that has the item of a form, when it is not the fourth. */
+function firstGenerationOfForm(form: string): number {
+  if (form === "arceus-fairy") return 6;
+  if (form.startsWith("genesect-")) return 5;
+  if (form.startsWith("silvally-")) return 7;
+  return 4;
+}
+
+/** The item the form is tied to (a Mega stone, a mask, a Plate), when the game has it. */
 export function formItem(form: string, game: string | null): string | null {
   const item = tiedItem(form) ?? EXTRA_FORM_ITEMS[form] ?? null;
   if (!item || !hasItems(game)) return null;
   const games = gamesOfForm(form);
-  return (games ? games.includes(game) : gameGeneration(game) >= 4)
+  return (
+    games
+      ? games.includes(game)
+      : gameGeneration(game) >= firstGenerationOfForm(form)
+  )
     ? item
     : null;
 }

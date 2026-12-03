@@ -1,6 +1,8 @@
 /**
  * The item a Pokémon needs to take an alternative form: Mega Stones, the
- * Red/Blue Orb, the Origin Forme items, the Crowned weapons and the Ogerpon masks. PokéAPI does
+ * Red/Blue Orb, the Origin Forme items, the Crowned weapons, the Ogerpon
+ * masks, Arceus's Plates, Genesect's Drives, Silvally's Memories and
+ * Ultranecrozium Z. PokéAPI does
  * not link a form to its item, so this list is kept by hand.
  */
 const FORM_ITEMS: Record<string, string> = {
@@ -61,6 +63,45 @@ const FORM_ITEMS: Record<string, string> = {
   "ogerpon-wellspring-mask": "wellspring-mask",
   "ogerpon-hearthflame-mask": "hearthflame-mask",
   "ogerpon-cornerstone-mask": "cornerstone-mask",
+  "arceus-fighting": "fist-plate",
+  "arceus-flying": "sky-plate",
+  "arceus-poison": "toxic-plate",
+  "arceus-ground": "earth-plate",
+  "arceus-rock": "stone-plate",
+  "arceus-bug": "insect-plate",
+  "arceus-ghost": "spooky-plate",
+  "arceus-steel": "iron-plate",
+  "arceus-fire": "flame-plate",
+  "arceus-water": "splash-plate",
+  "arceus-grass": "meadow-plate",
+  "arceus-electric": "zap-plate",
+  "arceus-psychic": "mind-plate",
+  "arceus-ice": "icicle-plate",
+  "arceus-dragon": "draco-plate",
+  "arceus-dark": "dread-plate",
+  "arceus-fairy": "pixie-plate",
+  "genesect-douse": "douse-drive",
+  "genesect-shock": "shock-drive",
+  "genesect-burn": "burn-drive",
+  "genesect-chill": "chill-drive",
+  "silvally-fighting": "fighting-memory",
+  "silvally-flying": "flying-memory",
+  "silvally-poison": "poison-memory",
+  "silvally-ground": "ground-memory",
+  "silvally-rock": "rock-memory",
+  "silvally-bug": "bug-memory",
+  "silvally-ghost": "ghost-memory",
+  "silvally-steel": "steel-memory",
+  "silvally-fire": "fire-memory",
+  "silvally-water": "water-memory",
+  "silvally-grass": "grass-memory",
+  "silvally-electric": "electric-memory",
+  "silvally-psychic": "psychic-memory",
+  "silvally-ice": "ice-memory",
+  "silvally-dragon": "dragon-memory",
+  "silvally-dark": "dark-memory",
+  "silvally-fairy": "fairy-memory",
+  "necrozma-ultra": "ultranecrozium-z--held",
 };
 
 /** The PokéAPI item slug a form (pokemon slug, e.g. "groudon-primal") needs, if any. */
