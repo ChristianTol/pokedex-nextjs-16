@@ -91,7 +91,7 @@ const nl = {
   "detail.labelSprite": "In-game",
   "detail.trainingAdvice": "Nature- en EV-richtlijn",
   "detail.trainingAdviceSummary":
-    "Voorbeelden op basis van basisstats en beschikbare moves; niet competitief geoptimaliseerd.",
+    "Voorbeelden op basis van basisstats en beschikbare moves.",
   "detail.offensiveExample": "Aanvallend voorbeeld",
   "detail.defensiveExample": "Verdedigend voorbeeld",
   "detail.recommendedNature": "Aanbevolen nature",
@@ -468,7 +468,7 @@ const en: Messages = {
   "detail.labelSprite": "In-game",
   "detail.trainingAdvice": "Nature and EV guide",
   "detail.trainingAdviceSummary":
-    "Examples based on base stats and available moves—not competitively optimized.",
+    "Examples based on base stats and available moves.",
   "detail.offensiveExample": "Offensive example",
   "detail.defensiveExample": "Defensive example",
   "detail.recommendedNature": "Suggested nature",
@@ -841,7 +841,7 @@ const de: Messages = {
   "detail.labelSprite": "Im Spiel",
   "detail.trainingAdvice": "Nature- und EV-Richtlinie",
   "detail.trainingAdviceSummary":
-    "Beispiele anhand der Basiswerte und verfügbaren Moves; nicht wettbewerbsoptimiert.",
+    "Beispiele anhand der Basiswerte und verfügbaren Moves.",
   "detail.offensiveExample": "Offensives Beispiel",
   "detail.defensiveExample": "Defensives Beispiel",
   "detail.recommendedNature": "Empfohlene Nature",
@@ -1214,7 +1214,7 @@ const fr: Messages = {
   "detail.labelSprite": "En jeu",
   "detail.trainingAdvice": "Conseil de nature et de EV",
   "detail.trainingAdviceSummary":
-    "Exemples basés sur les statistiques de base et les attaques disponibles ; non optimisés pour la compétition.",
+    "Exemples basés sur les statistiques de base et les attaques disponibles.",
   "detail.offensiveExample": "Exemple offensif",
   "detail.defensiveExample": "Exemple défensif",
   "detail.recommendedNature": "Nature conseillée",
@@ -1587,7 +1587,7 @@ const ja: Messages = {
   "detail.labelSprite": "ゲーム内",
   "detail.trainingAdvice": "性格と努力値の目安",
   "detail.trainingAdviceSummary":
-    "種族値と覚えられる技を基にした例です。対戦向けに最適化されていません。",
+    "種族値と覚えられる技を基にした例です。",
   "detail.offensiveExample": "攻撃型の例",
   "detail.defensiveExample": "防御型の例",
   "detail.recommendedNature": "おすすめの性格",
@@ -1958,7 +1958,7 @@ const es: Messages = {
   "detail.labelSprite": "En juego",
   "detail.trainingAdvice": "Guía de naturaleza y EV",
   "detail.trainingAdviceSummary":
-    "Ejemplos basados en estadísticas base y movimientos disponibles; no optimizados para competir.",
+    "Ejemplos basados en estadísticas base y movimientos disponibles.",
   "detail.offensiveExample": "Ejemplo ofensivo",
   "detail.defensiveExample": "Ejemplo defensivo",
   "detail.recommendedNature": "Naturaleza sugerida",
@@ -2332,7 +2332,7 @@ const it: Messages = {
   "detail.labelSprite": "In gioco",
   "detail.trainingAdvice": "Guida a natura e EV",
   "detail.trainingAdviceSummary":
-    "Esempi basati sulle statistiche base e sulle mosse disponibili; non ottimizzati per il competitivo.",
+    "Esempi basati sulle statistiche base e sulle mosse disponibili.",
   "detail.offensiveExample": "Esempio offensivo",
   "detail.defensiveExample": "Esempio difensivo",
   "detail.recommendedNature": "Natura consigliata",
@@ -2706,7 +2706,7 @@ const ko: Messages = {
   "detail.labelSprite": "게임 내",
   "detail.trainingAdvice": "성격 및 노력치 가이드",
   "detail.trainingAdviceSummary":
-    "종족값과 배울 수 있는 기술을 바탕으로 한 예시이며, 대전용으로 최적화되지 않았습니다.",
+    "종족값과 배울 수 있는 기술을 바탕으로 한 예시입니다.",
   "detail.offensiveExample": "공격형 예시",
   "detail.defensiveExample": "방어형 예시",
   "detail.recommendedNature": "추천 성격",

@@ -102,7 +102,7 @@ describe("PokemonDetails", () => {
       "Moves",
     ]);
     expect(markup).toContain(
-      "Voorbeelden op basis van basisstats en beschikbare moves; niet competitief geoptimaliseerd.",
+      "Voorbeelden op basis van basisstats en beschikbare moves.",
     );
     expect(markup).toContain('aria-pressed="true"');
     expect(markup).toContain("Toon EV-waarden");
