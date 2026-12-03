@@ -647,7 +647,7 @@ export function PokemonModal({
           </div>
         </div>
 
-        <div className="relative px-4 pb-6 pt-2 sm:px-8 sm:pb-8">
+        <div className="relative px-4 pb-6 pt-2 sm:px-8 sm:pb-8 sm:pt-6">
           <header className="mb-6 grid grid-cols-1 items-center justify-items-center gap-6 text-center sm:grid-cols-[auto_1fr_auto] sm:justify-items-start sm:gap-x-8 sm:text-left">
             <div className="flex flex-col items-center gap-3">
             <div className="relative size-40 sm:size-48">
