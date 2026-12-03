@@ -109,7 +109,7 @@ function TypeGrid({
             >
               {formatMultiplier(multiplier)}
             </h5>
-            <ul className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2">
               {types.map(({ type }) => {
                 const name = nameOf(type);
                 return (
@@ -117,9 +117,9 @@ function TypeGrid({
                     key={type}
                     title={name}
                     aria-label={`${name} ${formatMultiplier(multiplier)}`}
-                    className={`flex flex-col items-center gap-0.5 rounded-lg border px-1 py-1.5 ${cellClass(multiplier, tone)}`}
+                    className={`flex flex-col items-center gap-1 rounded-lg border px-1 py-2 ${cellClass(multiplier, tone)}`}
                   >
-                    <TypeIcon type={type} size={24} />
+                    <TypeIcon type={type} size={28} />
                     <span
                       aria-hidden="true"
                       className="w-full truncate text-center text-[0.625rem] font-semibold uppercase tracking-wide"
