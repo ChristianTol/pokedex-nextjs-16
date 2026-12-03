@@ -74,7 +74,7 @@ function Section({
   children,
 }: {
   title: string;
-  /** Sits at the right of the title; the header keeps its height without it. */
+  /** Sits at the right of the title, under it on mobile; the header keeps its height without it. */
   action?: React.ReactNode;
   className?: string;
   children: React.ReactNode;
@@ -86,13 +86,49 @@ function Section({
       {action === undefined ? (
         <h3 className="text-sm font-semibold text-muted">{title}</h3>
       ) : (
-        <div className="flex sm:min-h-7.5 items-center justify-between gap-2">
+        <div className="flex flex-col items-start gap-2 sm:min-h-7.5 sm:flex-row sm:items-center sm:justify-between">
           <h3 className="text-sm font-semibold text-muted">{title}</h3>
           {action}
         </div>
       )}
       {children}
     </section>
+  );
+}
+
+function GenderBar({ gender }: { gender: PokemonDetail["gender"] }) {
+  const { language, t } = useLanguage();
+  if (!gender) {
+    return (
+      <div className="flex flex-col gap-1.5">
+        <div
+          className="h-2.5 rounded-full bg-violet-500"
+          role="img"
+          aria-label={t("detail.genderless")}
+        />
+        <p className="text-sm">{t("detail.genderless")}</p>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div
+        className="flex h-2.5 overflow-hidden rounded-full bg-surface-muted"
+        role="img"
+        aria-label={`${t("detail.male")} ${formatPercentage(gender.male, language)}, ${t("detail.female")} ${formatPercentage(gender.female, language)}`}
+      >
+        <div className="bg-sky-500" style={{ width: `${gender.male}%` }} />
+        <div className="bg-pink-500" style={{ width: `${gender.female}%` }} />
+      </div>
+      <p className="flex justify-between text-sm">
+        <span>
+          ♂ {t("detail.male")} {formatPercentage(gender.male, language)}
+        </span>
+        <span>
+          ♀ {t("detail.female")} {formatPercentage(gender.female, language)}
+        </span>
+      </p>
+    </div>
   );
 }
 
@@ -105,46 +141,7 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
   );
 }
 
-/** Gender ratio as a bar with the percentages, or a violet bar when genderless. */
-function GenderFact({ detail }: { detail: PokemonDetail }) {
-  const { language, t } = useLanguage();
-  const { gender } = detail;
-  return (
-    <Fact label={t("detail.gender")}>
-      {gender ? (
-        <span
-          className="flex flex-col gap-1"
-          title={`${t("detail.male")} ${formatPercentage(gender.male, language)}, ${t("detail.female")} ${formatPercentage(gender.female, language)}`}
-        >
-          <span
-            aria-hidden="true"
-            className="flex h-2 w-full max-w-24 overflow-hidden rounded-full bg-surface-muted"
-          >
-            <span className="bg-sky-500" style={{ width: `${gender.male}%` }} />
-            <span
-              className="bg-pink-500"
-              style={{ width: `${gender.female}%` }}
-            />
-          </span>
-          <span>
-            ♂ {formatPercentage(gender.male, language)} · ♀{" "}
-            {formatPercentage(gender.female, language)}
-          </span>
-        </span>
-      ) : (
-        <span className="flex flex-col gap-1">
-          <span
-            aria-hidden="true"
-            className="h-2 w-full max-w-24 rounded-full bg-violet-500"
-          />
-          <span>{t("detail.genderless")}</span>
-        </span>
-      )}
-    </Fact>
-  );
-}
-
-/** Gender, size, catch rate, egg steps, friendship and EV yield, as a strip on the info tab. */
+/** Two blocks: gender with catch rate and egg steps, size with friendship and EV yield. */
 export function PokemonFacts({ detail }: { detail: PokemonDetail }) {
   const { language, t } = useLanguage();
   const none = "—";
@@ -152,22 +149,40 @@ export function PokemonFacts({ detail }: { detail: PokemonDetail }) {
     .map((stat) => `+${stat.value} ${translateOptional(language, `stat.${stat.name}`) ?? stat.name}`)
     .join(" · ");
   return (
-    <div
-      className={`grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-8 ${CARD}`}
-    >
-      <GenderFact detail={detail} />
-      <Fact label={`${t("detail.height")} · ${t("detail.weight")}`}>
-        {formatHeight(detail.heightMeters, language)} ·{" "}
-        {formatWeight(detail.weightKg, language)}
-      </Fact>
-      <Fact label={t("detail.captureRate")}>{detail.captureRate ?? none}</Fact>
-      <Fact label={t("detail.hatchSteps")}>
-        {detail.hatchSteps?.toLocaleString(LOCALES[language]) ?? none}
-      </Fact>
-      <Fact label={t("detail.baseHappiness")}>
-        {detail.baseHappiness ?? none}
-      </Fact>
-      <Fact label={t("detail.evYield")}>{evYield || none}</Fact>
+    <div className="grid gap-6 sm:grid-cols-2">
+      <div className={`flex min-w-0 flex-col gap-4 ${CARD}`}>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-muted">
+            {t("detail.gender")}
+          </h3>
+          <GenderBar gender={detail.gender} />
+        </div>
+        <div className="mt-auto grid grid-cols-2 gap-4 border-t border-border/40 pt-4">
+          <Fact label={t("detail.captureRate")}>
+            {detail.captureRate ?? none}
+          </Fact>
+          <Fact label={t("detail.hatchSteps")}>
+            {detail.hatchSteps?.toLocaleString(LOCALES[language]) ?? none}
+          </Fact>
+        </div>
+      </div>
+      <div className={`flex min-w-0 flex-col gap-4 ${CARD}`}>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-muted">
+            {`${t("detail.height")} / ${t("detail.weight")}`}
+          </h3>
+          <p className="text-lg font-semibold">
+            {formatHeight(detail.heightMeters, language)} ·{" "}
+            {formatWeight(detail.weightKg, language)}
+          </p>
+        </div>
+        <div className="mt-auto grid grid-cols-2 gap-4 border-t border-border/40 pt-4">
+          <Fact label={t("detail.baseHappiness")}>
+            {detail.baseHappiness ?? none}
+          </Fact>
+          <Fact label={t("detail.evYield")}>{evYield || none}</Fact>
+        </div>
+      </div>
     </div>
   );
 }
@@ -250,6 +265,7 @@ export function PokemonDetails({
     >
       {tab === "info" && (
         <>
+          <PokemonFacts detail={detail} />
           {/* The evolution chain needs more room than the stats. */}
           <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-8">
             <Section title={t("detail.stats")}>
@@ -368,8 +384,6 @@ export function PokemonDetails({
               </ul>
             )}
           </Section>
-
-          <PokemonFacts detail={detail} />
         </>
       )}
 

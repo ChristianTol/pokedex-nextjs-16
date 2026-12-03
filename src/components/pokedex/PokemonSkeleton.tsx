@@ -40,17 +40,24 @@ function SectionSkeleton({
   );
 }
 
-/** Catch rate, egg steps, friendship and EV yield, at the bottom of the info tab. */
+/** Gender and size, each with two more facts, at the top of the info tab. */
 export function FactsSkeleton() {
   return (
-    <div
-      aria-hidden="true"
-      className={`grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-8 ${CARD}`}
-    >
-      {Array.from({ length: 4 }, (_, index) => (
-        <div key={index} className="flex flex-col gap-1">
-          <Bar className="h-5 w-24" />
-          <Bar className="h-5 w-12" />
+    <div aria-hidden="true" className="grid gap-6 sm:grid-cols-2">
+      {Array.from({ length: 2 }, (_, block) => (
+        <div key={block} className={`flex min-w-0 flex-col gap-4 ${CARD}`}>
+          <div className="flex flex-col gap-3">
+            <Bar className="h-5 w-24" />
+            <Bar className="h-9 w-full" />
+          </div>
+          <div className="mt-auto grid grid-cols-2 gap-4 border-t border-border/40 pt-4">
+            {Array.from({ length: 2 }, (_, index) => (
+              <div key={index} className="flex flex-col gap-1">
+                <Bar className="h-5 w-24" />
+                <Bar className="h-5 w-12" />
+              </div>
+            ))}
+          </div>
         </div>
       ))}
     </div>
@@ -119,6 +126,7 @@ export function DetailsSkeleton({ tab }: { tab: DetailTab }) {
       <div aria-hidden="true" className="contents">
         {tab === "info" && (
           <>
+            <FactsSkeleton />
             <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-8">
               <SectionSkeleton title={t("detail.stats")}>
                 <ul className="flex flex-col gap-2">
@@ -145,7 +153,6 @@ export function DetailsSkeleton({ tab }: { tab: DetailTab }) {
                 <Bar className="h-16 w-full" />
               </div>
             </SectionSkeleton>
-            <FactsSkeleton />
           </>
         )}
         {tab === "matchups" && (
