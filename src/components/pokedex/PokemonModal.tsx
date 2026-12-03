@@ -774,7 +774,7 @@ export function PokemonModal({
                 </>
               )}
             </div>
-            <div className="flex w-full flex-col gap-3 sm:w-60 sm:self-center lg:w-[26rem]">
+            <div className="flex w-full flex-col gap-3 sm:w-60 sm:self-center lg:w-[22rem]">
               {detail && (
                 <div className={`hidden min-w-0 sm:block ${CARD}`}>
                   <FormPicker

@@ -112,7 +112,7 @@ export function FormPicker({
                 forms.length > 3
                     ? "max-w-[18rem] flex-nowrap overflow-x-auto pb-1"
                     : "max-w-full flex-wrap"
-            } sm:max-w-[21.5rem] sm:flex-nowrap sm:overflow-x-auto sm:pb-1`}
+            } sm:max-w-[21.5rem] lg:max-w-full sm:flex-nowrap sm:overflow-x-auto sm:pb-1`}
         >
           {forms.map((form) => {
             const active = form.id === currentFormId;
@@ -142,7 +142,7 @@ export function FormPicker({
             return (
                 <li
                     key={form.id}
-                    className={`flex w-20 ${forms.length > 3 ? "shrink-0" : "sm:shrink-0"}`}
+                    className={`flex w-20 lg:w-[4.4rem] ${forms.length > 3 ? "shrink-0" : "sm:shrink-0"}`}
                 >
                   <button
                       type="button"
@@ -153,7 +153,7 @@ export function FormPicker({
                   >
                 <span
                     aria-hidden="true"
-                    className={`flex size-20 items-center justify-center overflow-hidden rounded-xl border-2 p-2 transition-colors group-focus-visible:border-dotted ${selectableCardState(active)}`}
+                    className={`flex size-20 lg:size-[4.4rem] items-center justify-center overflow-hidden rounded-xl border-2 p-2 transition-colors group-focus-visible:border-dotted ${selectableCardState(active)}`}
                 >
                   <FormSpriteImage
                       key={`${form.id}:${game ?? ""}:${shiny === true}:${showSprite}:${!active}`}
