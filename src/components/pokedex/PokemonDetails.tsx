@@ -98,7 +98,16 @@ function Section({
 function GenderBar({ gender }: { gender: PokemonDetail["gender"] }) {
   const { language, t } = useLanguage();
   if (!gender) {
-    return <p className="text-sm">{t("detail.genderless")}</p>;
+    return (
+      <div className="flex flex-col gap-1.5">
+        <div
+          className="h-2.5 rounded-full bg-violet-500"
+          role="img"
+          aria-label={t("detail.genderless")}
+        />
+        <p className="text-sm">{t("detail.genderless")}</p>
+      </div>
+    );
   }
   return (
     <div className="flex flex-col gap-1.5">
