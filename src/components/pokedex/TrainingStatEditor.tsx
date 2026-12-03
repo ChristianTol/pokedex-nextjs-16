@@ -636,6 +636,13 @@ export function TrainingStatEditor({
     const panel = panelRef.current;
     if (!chartElement || !modal || headers.length === 0 || !panel) return;
 
+    // The chart is scrolled up above the sheet, which needs room under the
+    // content. The tab usually ends soon after the chart, so on a phone only
+    // the missing room is added while the sheet is open (the sheet may cover
+    // what is left) and it is removed again afterwards.
+    const originalPaddingBottom = modal.style.paddingBottom;
+    let addedPadding = 0;
+
     let positionFrame = 0;
     let scrollFrame = 0;
     let editorFrame = 0;
@@ -682,6 +689,9 @@ export function TrainingStatEditor({
         const isMobile = window.matchMedia(TRAINING_STAT_EDITOR_MOBILE_QUERY).matches;
         if (isMobile) {
           setDesktopPosition(null);
+        } else {
+          addedPadding = 0;
+          modal.style.paddingBottom = originalPaddingBottom;
         }
 
         const modalRect = modal.getBoundingClientRect();
@@ -707,6 +717,30 @@ export function TrainingStatEditor({
           clientHeight: modal.clientHeight,
         });
         onChartScaleChange(layout.scale);
+
+        if (isMobile) {
+          // Where the chart has to be scrolled to, without the limit of the
+          // content, against how far the content scrolls by itself.
+          const wanted = trainingChartScrollTop({
+            modalTop: modalRect.top,
+            modalBottom: modalRect.bottom,
+            headerBottom: headerRect.bottom,
+            sheetTop,
+            chartTop: chartRect.top,
+            chartHeight:
+              (chartRect.height / Math.max(chartScaleRef.current, 0.01)) *
+              layout.scale,
+            scrollTop: modal.scrollTop,
+            scrollHeight: Number.POSITIVE_INFINITY,
+            clientHeight: modal.clientHeight,
+          });
+          const naturalMax =
+            modal.scrollHeight - addedPadding - modal.clientHeight;
+          addedPadding = Math.max(0, Math.ceil(wanted - naturalMax));
+          modal.style.paddingBottom = addedPadding
+            ? `${addedPadding}px`
+            : originalPaddingBottom;
+        }
 
         scrollFrame = requestAnimationFrame(() => {
           scrollFrame = 0;
@@ -770,6 +804,7 @@ export function TrainingStatEditor({
       window.removeEventListener("resize", positionChart);
       window.visualViewport?.removeEventListener("resize", positionChart);
       modal.removeEventListener("scroll", updateDesktopEditorPosition);
+      modal.style.paddingBottom = originalPaddingBottom;
       if (hasSmoothScroll) cancelTrainingModalScroll(modal);
       setDesktopPosition(null);
       onChartScaleChange(1);
