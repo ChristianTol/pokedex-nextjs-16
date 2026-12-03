@@ -15,7 +15,7 @@ export type PokemonResponse = {
     is_hidden: boolean;
     ability: { name: string };
   }[];
-  stats: { base_stat: number; stat: { name: string } }[];
+  stats: { base_stat: number; effort?: number; stat: { name: string } }[];
   /** Only used for the list of games; the moves themselves load separately. */
   moves?: PokemonMovesResponse["moves"];
   forms?: { name: string; url: string }[];
@@ -90,6 +90,9 @@ export type SpeciesResponse = {
   names: NameEntry[];
   flavor_text_entries: FlavorTextEntry[];
   gender_rate: number;
+  capture_rate?: number;
+  base_happiness?: number | null;
+  hatch_counter?: number | null;
   genera: { genus: string; language: { name: string } }[];
   evolution_chain: { url: string };
   varieties: { is_default: boolean; pokemon: { name: string; url: string } }[];

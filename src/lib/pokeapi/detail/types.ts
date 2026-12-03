@@ -146,6 +146,14 @@ export type PokemonDetail = {
   types: string[];
   heightMeters: number;
   weightKg: number;
+  /** 3 (hard) to 255 (easy); null if PokéAPI has none. */
+  captureRate: number | null;
+  /** Friendship when caught; null if PokéAPI has none. */
+  baseHappiness: number | null;
+  /** Steps until an egg hatches; null if PokéAPI has none. */
+  hatchSteps: number | null;
+  /** EVs given when defeated; only the stats that give any. */
+  evYield: PokemonStat[];
   /** The kind of Pokémon per language, e.g. "Mouse Pokémon". */
   genus: LocalizedText;
   /** Pixel sprites by PokéAPI version key (e.g. "red-blue"), where there are any. */

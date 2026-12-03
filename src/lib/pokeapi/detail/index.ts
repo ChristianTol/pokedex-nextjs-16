@@ -20,6 +20,7 @@ import {
 import type {
   PokemonGender,
   PokemonAbility,
+  PokemonStat,
   EvolutionNode,
   PokemonForm,
   PokemonFormSprites,
@@ -90,6 +91,20 @@ export function parseGender(genderRate: number): PokemonGender | null {
   if (genderRate < 0) return null;
   const female = (genderRate / 8) * 100;
   return { male: 100 - female, female };
+}
+
+/** Eggs hatch after (hatch counter + 1) cycles of 255 steps. */
+export function parseHatchSteps(
+  hatchCounter: number | null | undefined,
+): number | null {
+  return hatchCounter == null ? null : (hatchCounter + 1) * 255;
+}
+
+/** The stats that give EVs when the Pokémon is defeated, with how many. */
+export function parseEvYield(pokemon: PokemonResponse): PokemonStat[] {
+  return pokemon.stats
+    .filter((entry) => (entry.effort ?? 0) > 0)
+    .map((entry) => ({ name: entry.stat.name, value: entry.effort ?? 0 }));
 }
 
 /** The "kind of Pokémon" text per language, e.g. "Mouse Pokémon". */
@@ -393,6 +408,10 @@ export function parseDetail(
     types: currentTypes,
     heightMeters: pokemon.height / 10,
     weightKg: pokemon.weight / 10,
+    captureRate: species.capture_rate ?? null,
+    baseHappiness: species.base_happiness ?? null,
+    hatchSteps: parseHatchSteps(species.hatch_counter),
+    evYield: parseEvYield(pokemon),
     genus: parseGenera(species.genera),
     gameSprites: parseGameSprites(formPokemon),
     cry: pokemon.cries?.latest ?? pokemon.cries?.legacy ?? null,

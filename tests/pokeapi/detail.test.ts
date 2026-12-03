@@ -14,6 +14,8 @@ import {
   parseGameDescriptions,
   parseGameSprites,
   parseGender,
+  parseHatchSteps,
+  parseEvYield,
   parseGenera,
   parseShinyArtwork,
   parsePastAbilities,
@@ -43,6 +45,33 @@ const levelUp = (level: number) => ({
   min_level: level,
   item: null,
   trigger: { name: "level-up" },
+});
+
+describe("parseHatchSteps", () => {
+  it("turns hatch cycles into steps", () => {
+    expect(parseHatchSteps(20)).toBe(5355);
+    expect(parseHatchSteps(0)).toBe(255);
+  });
+
+  it("is null without a hatch counter", () => {
+    expect(parseHatchSteps(null)).toBeNull();
+    expect(parseHatchSteps(undefined)).toBeNull();
+  });
+});
+
+describe("parseEvYield", () => {
+  it("keeps only the stats that give EVs", () => {
+    const pokemon = {
+      stats: [
+        { base_stat: 78, effort: 0, stat: { name: "hp" } },
+        { base_stat: 109, effort: 3, stat: { name: "special-attack" } },
+        { base_stat: 100, stat: { name: "speed" } },
+      ],
+    } as Parameters<typeof parseEvYield>[0];
+    expect(parseEvYield(pokemon)).toEqual([
+      { name: "special-attack", value: 3 },
+    ]);
+  });
 });
 
 describe("parseGender", () => {
@@ -300,6 +329,10 @@ describe("parseDetail", () => {
       types: ["fire", "flying"],
       heightMeters: 1.7,
       weightKg: 90.5,
+      captureRate: null,
+      baseHappiness: null,
+      hatchSteps: null,
+      evYield: [],
       genus: { en: "Flame Pokémon" },
       gameSprites: {},
       cry: "latest.ogg",

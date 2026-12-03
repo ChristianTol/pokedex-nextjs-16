@@ -1,5 +1,7 @@
 import { useEffect, useReducer, useRef, useState } from "react";
 import { useLanguage } from "@/hooks/useLanguage";
+import { LOCALES } from "@/lib/i18n/languages";
+import { translateOptional } from "@/lib/i18n/messages";
 import type { PokemonMovesState } from "@/hooks/usePokemonMoves";
 import { useTypeEffectiveness } from "@/hooks/useTypeEffectiveness";
 import { pickText, type Language } from "@/lib/i18n/languages";
@@ -120,25 +122,50 @@ function GenderBar({ gender }: { gender: PokemonDetail["gender"] }) {
   );
 }
 
-/** Gender and size, for beside the title. */
+function Fact({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1">
+      <h3 className="text-sm font-semibold text-muted">{label}</h3>
+      <p className="text-sm font-semibold">{children}</p>
+    </div>
+  );
+}
+
+/** Gender, size and breeding facts, for beside the title. */
 export function PokemonFacts({ detail }: { detail: PokemonDetail }) {
   const { language, t } = useLanguage();
+  const none = "—";
+  const evYield = detail.evYield
+    .map((stat) => `+${stat.value} ${translateOptional(language, `stat.${stat.name}`) ?? stat.name}`)
+    .join(" · ");
   return (
-    <div className={`grid gap-4 sm:grid-cols-2 sm:gap-8 ${CARD}`}>
-      <div className="flex min-w-0 flex-col gap-3">
-        <h3 className="text-sm font-semibold text-muted">
-          {t("detail.gender")}
-        </h3>
-        <GenderBar gender={detail.gender} />
+    <div className={`flex flex-col gap-4 ${CARD}`}>
+      <div className="grid gap-4 sm:grid-cols-2 sm:gap-8">
+        <div className="flex min-w-0 flex-col gap-3">
+          <h3 className="text-sm font-semibold text-muted">
+            {t("detail.gender")}
+          </h3>
+          <GenderBar gender={detail.gender} />
+        </div>
+        <div className="flex min-w-0 flex-col gap-3">
+          <h3 className="text-sm font-semibold text-muted">
+            {`${t("detail.height")} / ${t("detail.weight")}`}
+          </h3>
+          <p className="text-lg font-semibold">
+            {formatHeight(detail.heightMeters, language)} ·{" "}
+            {formatWeight(detail.weightKg, language)}
+          </p>
+        </div>
       </div>
-      <div className="flex min-w-0 flex-col gap-3">
-        <h3 className="text-sm font-semibold text-muted">
-          {`${t("detail.height")} / ${t("detail.weight")}`}
-        </h3>
-        <p className="text-lg font-semibold">
-          {formatHeight(detail.heightMeters, language)} ·{" "}
-          {formatWeight(detail.weightKg, language)}
-        </p>
+      <div className="grid grid-cols-2 gap-4 border-t border-border/40 pt-4 sm:grid-cols-4 sm:gap-8">
+        <Fact label={t("detail.captureRate")}>{detail.captureRate ?? none}</Fact>
+        <Fact label={t("detail.baseHappiness")}>
+          {detail.baseHappiness ?? none}
+        </Fact>
+        <Fact label={t("detail.hatchSteps")}>
+          {detail.hatchSteps?.toLocaleString(LOCALES[language]) ?? none}
+        </Fact>
+        <Fact label={t("detail.evYield")}>{evYield || none}</Fact>
       </div>
     </div>
   );
