@@ -1,49 +1,59 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import type { DetailTab } from "@/components/pokedex/DetailTabs";
 import {
   DetailsSkeleton,
   IntroSkeleton,
 } from "@/components/pokedex/PokemonSkeleton";
 
-describe("IntroSkeleton", () => {
-  it("keeps mobile forms before the desktop facts", () => {
-    const markup = renderToStaticMarkup(createElement(IntroSkeleton));
-    const mobileForms = markup.indexOf('class="sm:hidden rounded-2xl');
-    const formsList = markup.indexOf("<ul", mobileForms);
-    const desktopFacts = markup.indexOf(
-      'class="hidden min-w-0 sm:block"',
-    );
-    const mobileFacts = markup.lastIndexOf('class="sm:hidden"');
+const details = (tab: DetailTab) =>
+  renderToStaticMarkup(createElement(DetailsSkeleton, { tab }));
 
-    expect(mobileForms).toBeGreaterThan(-1);
-    expect(mobileForms).toBeLessThan(formsList);
-    expect(formsList).toBeLessThan(desktopFacts);
-    expect(desktopFacts).toBeGreaterThan(-1);
-    expect(desktopFacts).toBeLessThan(mobileFacts);
+const titles = (markup: string) =>
+  [
+    ...markup.matchAll(
+      /<h3 class="text-sm font-semibold text-muted[^"]*">([^<]+)<\/h3>/g,
+    ),
+  ].map(([, title]) => title);
+
+describe("IntroSkeleton", () => {
+  it("only holds the forms of a phone", () => {
+    const markup = renderToStaticMarkup(createElement(IntroSkeleton));
+
+    expect(markup).toContain('class="sm:hidden rounded-2xl');
+    expect(markup).toContain("<ul");
+    expect(titles(markup)).toEqual(["Vormen"]);
+  });
+});
+
+describe("DetailsSkeleton", () => {
+  it("shows the stats, evolution and abilities on the info tab", () => {
+    expect(titles(details("info"))).toEqual([
+      "Statistieken",
+      "Evolutielijn",
+      "Abilities",
+    ]);
   });
 
-  it("stretches the stats placeholder with the evolution section", () => {
-    const markup = renderToStaticMarkup(createElement(DetailsSkeleton));
-    const sections = [...markup.matchAll(/<section class="([^"]+)"/g)];
+  it("does not stretch the stats placeholder out of line with the abilities", () => {
+    const sections = [
+      ...details("info").matchAll(/<section class="([^"]+)"/g),
+    ];
 
     expect(sections[0]?.[1]).not.toContain("lg:self-center");
     expect(sections[1]?.[1]).not.toContain("lg:self-center");
   });
 
-  it("includes a training-advice placeholder", () => {
-    const markup = renderToStaticMarkup(createElement(DetailsSkeleton));
-    const sectionTitles = [
-      ...markup.matchAll(/<h3 class="text-sm font-semibold text-muted[^\"]*">([^<]+)<\/h3>/g),
-    ].map(([, title]) => title);
+  it("shows only the section of the open tab", () => {
+    expect(titles(details("matchups"))).toEqual(["Sterktes en zwaktes"]);
+    expect(titles(details("moves"))).toEqual(["Moves"]);
+  });
 
-    expect(markup).toContain("Nature- en EV-richtlijn");
-    expect(sectionTitles.slice(-4)).toEqual([
-      "Abilities",
-      "Sterktes en zwaktes",
-      "Nature- en EV-richtlijn",
-      "Moves",
-    ]);
+  it("includes a training-advice placeholder", () => {
+    const markup = details("training");
+
+    expect(titles(markup)).toEqual(["Nature- en EV-richtlijn"]);
     expect(markup.match(/skeleton rounded-md h-44 w-full/g)).toHaveLength(2);
     expect(markup).toContain('class="skeleton rounded-md h-4 w-3/4"');
     expect(markup).toContain('class="skeleton rounded-md h-4 w-36"');

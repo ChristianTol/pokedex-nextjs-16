@@ -616,11 +616,25 @@ export function TrainingStatEditor({
     const modal = document.querySelector<HTMLElement>(
       "[data-training-modal-scroll]",
     );
-    const header = modal?.querySelector<HTMLElement>(
-      "[data-training-modal-header]",
-    );
+    const headers = modal
+      ? [
+          ...modal.querySelectorAll<HTMLElement>(
+            "[data-training-modal-header]",
+          ),
+        ]
+      : [];
+    // The header, and the tabs under it, stay over the content; blocks
+    // that are not displayed (`contents`) have no box and count as zero.
+    const header = {
+      getBoundingClientRect: () => ({
+        bottom: Math.max(
+          0,
+          ...headers.map((element) => element.getBoundingClientRect().bottom),
+        ),
+      }),
+    };
     const panel = panelRef.current;
-    if (!chartElement || !modal || !header || !panel) return;
+    if (!chartElement || !modal || headers.length === 0 || !panel) return;
 
     let positionFrame = 0;
     let scrollFrame = 0;

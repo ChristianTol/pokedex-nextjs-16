@@ -2,6 +2,8 @@
 
 /* Dark mode is class-based so a toggle can override the OS preference. */
 @custom-variant dark (&:where(.dark, .dark *));
+/* Windows tall enough to keep the details header in view above the tab content. */
+@custom-variant tall (@media (min-height: 60rem));
 
 /* Native controls (selects, scrollbars) follow the theme too. */
 :root {

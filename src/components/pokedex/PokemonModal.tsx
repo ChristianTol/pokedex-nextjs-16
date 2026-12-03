@@ -33,7 +33,8 @@ import { typeBackground } from "@/lib/pokedex/type-colors";
 import { CryButton } from "./CryButton";
 import { FavoriteButton } from "./FavoriteButton";
 import { FormPicker } from "./FormPicker";
-import { CARD, PokemonDetails, PokemonFacts } from "./PokemonDetails";
+import { DetailTabs, type DetailTab } from "./DetailTabs";
+import { CARD, PokemonDetails } from "./PokemonDetails";
 import {
   CrySkeleton,
   DetailsSkeleton,
@@ -169,6 +170,10 @@ export function PokemonModal({
   // True while the window slides after a swipe; a new swipe must wait.
   const busyRef = useRef(false);
   const { language, t } = useLanguage();
+  // The tab stays while you browse to other Pokémon; a build opens on training.
+  const [tab, setTab] = useState<DetailTab>(
+    initialTarget ? "training" : "info",
+  );
   // The chosen form belongs to one species; moving to another one resets it.
   const [formChoice, setFormChoice] = useState<{
     speciesId: number;
@@ -647,7 +652,14 @@ export function PokemonModal({
           </div>
         </div>
 
-        <div className="relative px-4 pb-6 pt-2 sm:px-8 sm:pb-8 sm:pt-6">
+        <div className="relative px-4 pb-6 pt-2 sm:px-8 sm:pb-8 sm:pt-6 tall:sm:pt-0">
+          {/* On a tall window the header and the tabs stay in view while the
+              tab scrolls; otherwise only the tabs do. `contents` lets the
+              tabs stick to the window when this block is not sticky. */}
+          <div
+            data-training-modal-header
+            className="contents tall:sm:sticky tall:sm:top-15 tall:sm:z-10 tall:sm:-mx-8 tall:sm:block tall:sm:bg-surface/50 tall:sm:px-8 tall:sm:pt-6 tall:sm:backdrop-blur-md"
+          >
           <header className="mb-6 grid grid-cols-1 items-center justify-items-center gap-6 text-center sm:grid-cols-[auto_1fr_auto] sm:justify-items-start sm:gap-x-8 sm:text-left">
             <div className="flex flex-col items-center gap-3">
             <div className="relative size-40 sm:size-48">
@@ -822,23 +834,21 @@ export function PokemonModal({
                 />
               </div>
             )}
-            {detail && (
-              <div className="hidden min-w-0 sm:block">
-                <PokemonFacts detail={shown ?? detail} />
-              </div>
-            )}
-            {detail && (
-              <div className="sm:hidden">
-                <PokemonFacts detail={shown ?? detail} />
-              </div>
-            )}
             {placeholders && <IntroSkeleton />}
+          </div>
+
+          <div
+            data-training-modal-header
+            className="sticky top-15 z-10 -mx-4 px-4 py-2 sm:-mx-8 sm:px-8 tall:sm:static tall:sm:mx-0 tall:sm:px-0 tall:sm:py-0"
+          >
+            <DetailTabs active={tab} onChange={setTab} />
+          </div>
           </div>
 
           {detail ? (
             <div
               aria-busy={loading}
-              className={`transition-opacity ${loading ? "opacity-70" : ""}`}
+              className={`pt-5 transition-opacity ${loading ? "opacity-70" : ""}`}
             >
               {failed && (
                 <div
@@ -863,7 +873,7 @@ export function PokemonModal({
                 onSetShiny={onSetShiny}
                 game={game}
                 showSprite={showSprite}
-                scrollToTraining={initialTarget !== null}
+                tab={tab}
               />
             </div>
           ) : failed ? (
@@ -878,7 +888,7 @@ export function PokemonModal({
               </button>
             </div>
           ) : (
-            <DetailsSkeleton />
+            <DetailsSkeleton tab={tab} />
           )}
         </div>
       </div>
