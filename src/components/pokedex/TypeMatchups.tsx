@@ -8,6 +8,7 @@ import {
   type Matchups,
   type Tone,
 } from "@/lib/pokedex/matchups";
+import type { MessageKey } from "@/lib/i18n/messages";
 import { POKEMON_TYPES } from "@/lib/pokedex/types";
 import { TypeIcon } from "./TypeIcon";
 
@@ -71,6 +72,26 @@ function cellTextClass(multiplier: number, tone: Tone): string {
   return "text-foreground";
 }
 
+/** What a multiplier means for this side, e.g. "Takes extra damage from". */
+function groupLabel(
+  multiplier: number,
+  side: "offense" | "defense",
+): MessageKey {
+  const strength = multiplier === 0 ? "none" : multiplier > 1 ? "strong" : "weak";
+  if (side === "offense") {
+    return strength === "strong"
+      ? "matchup.attackStrong"
+      : strength === "weak"
+        ? "matchup.attackWeak"
+        : "matchup.attackNone";
+  }
+  return strength === "strong"
+    ? "matchup.defenseWeak"
+    : strength === "weak"
+      ? "matchup.defenseResistant"
+      : "matchup.defenseImmune";
+}
+
 /**
  * The types with a different multiplier, one group per multiplier, highest first (equal
  * multipliers keep the usual type order). Types that deal or take normal
@@ -105,9 +126,12 @@ function TypeGrid({
         return (
           <section key={multiplier} className="flex flex-col gap-1.5">
             <h5
-              className={`text-sm font-bold ${cellTextClass(multiplier, tone)}`}
+              className={`flex items-baseline gap-2 text-base font-bold ${cellTextClass(multiplier, tone)}`}
             >
               {formatMultiplier(multiplier)}
+              <span className="text-sm font-medium text-foreground">
+                {t(groupLabel(multiplier, side))}
+              </span>
             </h5>
             <ul className="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2">
               {types.map(({ type }) => {
