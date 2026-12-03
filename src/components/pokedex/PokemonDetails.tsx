@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef, useState } from "react";
+import { useEffect, useReducer, useState } from "react";
 import { useLanguage } from "@/hooks/useLanguage";
 import { LOCALES } from "@/lib/i18n/languages";
 import { translateOptional } from "@/lib/i18n/messages";
@@ -17,6 +17,7 @@ import {
 import { EvolutionChain, FamilyShinyButton } from "./EvolutionChain";
 import { PokemonMoves } from "./PokemonMoves";
 import { SegmentedToggle } from "./SegmentedToggle";
+import { tabId, tabPanelId, type DetailTab } from "./DetailTabs";
 import { MAX_BASE_STAT, STAT_COLORS, STAT_LABELS } from "./stat-style";
 import { TrainingGuide } from "./TrainingGuide";
 import { TypeMatchups } from "./TypeMatchups";
@@ -73,7 +74,7 @@ function Section({
   children,
 }: {
   title: string;
-  /** Sits at the right of the title; the header keeps its height without it. */
+  /** Sits at the right of the title, under it on mobile; the header keeps its height without it. */
   action?: React.ReactNode;
   className?: string;
   children: React.ReactNode;
@@ -85,7 +86,7 @@ function Section({
       {action === undefined ? (
         <h3 className="text-sm font-semibold text-muted">{title}</h3>
       ) : (
-        <div className="flex sm:min-h-7.5 items-center justify-between gap-2">
+        <div className="flex flex-col items-start gap-2 sm:min-h-7.5 sm:flex-row sm:items-center sm:justify-between">
           <h3 className="text-sm font-semibold text-muted">{title}</h3>
           {action}
         </div>
@@ -194,7 +195,7 @@ export function PokemonDetails({
   onSetShiny,
   game,
   showSprite,
-  scrollToTraining = false,
+  tab,
 }: {
   detail: PokemonDetail;
   onSelectPokemon: (id: number, formId?: number) => void;
@@ -206,16 +207,10 @@ export function PokemonDetails({
   game: string | null;
   /** Whether game sprites or artwork are selected in the window. */
   showSprite: boolean;
-  /** Scrolls to the training advice once, when the window opens on a build. */
-  scrollToTraining?: boolean;
+  /** The tab that is open; only its sections are shown. */
+  tab: DetailTab;
 }) {
   const { language, t } = useLanguage();
-  const trainingRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (scrollToTraining) {
-      trainingRef.current?.scrollIntoView({ block: "start" });
-    }
-  }, [scrollToTraining]);
   const [abilityDescriptionMode, dispatchAbilityDescriptionMode] = useReducer(
     abilityDescriptionModeReducer,
     game,
@@ -262,127 +257,137 @@ export function PokemonDetails({
   };
 
   return (
-    <div className="flex flex-col gap-6 lg:gap-8">
-      {/* The evolution chain needs more room than the stats. */}
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-8">
-        <Section title={t("detail.stats")}>
-          <ul className="flex flex-col gap-2">
-            {detail.stats.map((stat) => (
-              <li
-                key={stat.name}
-                className="grid grid-cols-[8.5rem_2.5rem_1fr] items-center gap-2 text-sm"
-              >
-                <span className="text-muted">{statLabel(stat.name)}</span>
-                <span className="font-semibold tabular-nums">{stat.value}</span>
-                <div className="h-2 overflow-hidden rounded-full bg-border/40">
-                  <div
-                    className={`h-full rounded-full ${STAT_COLORS[stat.name] ?? "bg-accent"}`}
-                    style={{
-                      width: `${Math.min(100, (stat.value / MAX_BASE_STAT) * 100)}%`,
-                    }}
-                  />
-                </div>
-              </li>
-            ))}
-            <li className="mt-1 grid grid-cols-[8.5rem_2.5rem_1fr] items-center gap-2 border-t border-border/40 pt-2 text-sm">
-              <span className="text-muted">{t("detail.statTotal")}</span>
-              <span className="font-semibold tabular-nums">
-                {detail.stats.reduce((sum, stat) => sum + stat.value, 0)}
-              </span>
-            </li>
-          </ul>
-        </Section>
+    <div
+      role="tabpanel"
+      id={tabPanelId}
+      aria-labelledby={tabId(tab)}
+      className="flex flex-col gap-6 lg:gap-8"
+    >
+      {tab === "info" && (
+        <>
+          <PokemonFacts detail={detail} />
+          {/* The evolution chain needs more room than the stats. */}
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-8">
+            <Section title={t("detail.stats")}>
+              <ul className="flex flex-col gap-2">
+                {detail.stats.map((stat) => (
+                  <li
+                    key={stat.name}
+                    className="grid grid-cols-[8.5rem_2.5rem_1fr] items-center gap-2 text-sm"
+                  >
+                    <span className="text-muted">{statLabel(stat.name)}</span>
+                    <span className="font-semibold tabular-nums">{stat.value}</span>
+                    <div className="h-2 overflow-hidden rounded-full bg-border/40">
+                      <div
+                        className={`h-full rounded-full ${STAT_COLORS[stat.name] ?? "bg-accent"}`}
+                        style={{
+                          width: `${Math.min(100, (stat.value / MAX_BASE_STAT) * 100)}%`,
+                        }}
+                      />
+                    </div>
+                  </li>
+                ))}
+                <li className="mt-1 grid grid-cols-[8.5rem_2.5rem_1fr] items-center gap-2 border-t border-border/40 pt-2 text-sm">
+                  <span className="text-muted">{t("detail.statTotal")}</span>
+                  <span className="font-semibold tabular-nums">
+                    {detail.stats.reduce((sum, stat) => sum + stat.value, 0)}
+                  </span>
+                </li>
+              </ul>
+            </Section>
+            <Section
+              title={t("detail.evolution")}
+              action={
+                <FamilyShinyButton
+                  root={detail.evolution}
+                  formName={detail.name}
+                  currentId={detail.id}
+                  shinyIds={shinyIds}
+                  onSetShiny={onSetShiny}
+                  className="hidden sm:inline-flex"
+                />
+              }
+            >
+              <EvolutionChain
+                root={detail.evolution}
+                formName={detail.name}
+                currentId={detail.id}
+                onSelect={onSelectPokemon}
+                shinyIds={shinyIds}
+                onSetShiny={onSetShiny}
+                game={game}
+                showSprite={showSprite}
+              />
+            </Section>
+          </div>
 
-        <Section
-          title={t("detail.evolution")}
-          action={
-            <FamilyShinyButton
-              root={detail.evolution}
-              formName={detail.name}
-              currentId={detail.id}
-              shinyIds={shinyIds}
-              onSetShiny={onSetShiny}
-              className="hidden sm:inline-flex"
-            />
-          }
-        >
-          <EvolutionChain
-            root={detail.evolution}
-            formName={detail.name}
-            currentId={detail.id}
-            onSelect={onSelectPokemon}
-            shinyIds={shinyIds}
-            onSetShiny={onSetShiny}
-            game={game}
-            showSprite={showSprite}
-          />
-        </Section>
-      </div>
+          <Section
+            title={t("detail.abilities")}
+            action={
+              detail.abilities.some((ability) =>
+                pickText(ability.effectDescriptions, language),
+              ) ? (
+                <SegmentedToggle
+                  options={[t("detail.gameDescription"), t("detail.abilityEffect")]}
+                  active={showGeneralEffect ? 1 : 0}
+                  onChange={(index) => {
+                    if ((index === 1) !== showGeneralEffect) {
+                      dispatchAbilityDescriptionMode({ type: "toggle", game });
+                    }
+                  }}
+                />
+              ) : undefined
+            }
+          >
+            {detail.abilities.length === 0 ? (
+              <p className="text-sm text-muted">{t("detail.noAbilities")}</p>
+            ) : (
+              <ul className="grid grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] gap-3">
+                {detail.abilities.map((ability) => {
+                  const description = abilityDescriptionForMode(
+                    ability,
+                    game,
+                    language,
+                    showGeneralEffect,
+                  );
 
-      <Section
-        title={t("detail.abilities")}
-        action={
-          detail.abilities.some((ability) =>
-            pickText(ability.effectDescriptions, language),
-          ) ? (
-            <SegmentedToggle
-              options={[t("detail.gameDescription"), t("detail.abilityEffect")]}
-              active={showGeneralEffect ? 1 : 0}
-              onChange={(index) => {
-                if ((index === 1) !== showGeneralEffect) {
-                  dispatchAbilityDescriptionMode({ type: "toggle", game });
-                }
-              }}
-            />
-          ) : undefined
-        }
-      >
-        {detail.abilities.length === 0 ? (
-          <p className="text-sm text-muted">{t("detail.noAbilities")}</p>
-        ) : (
-          <ul className="grid grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] gap-3">
-            {detail.abilities.map((ability) => {
-              const description = abilityDescriptionForMode(
-                ability,
-                game,
-                language,
-                showGeneralEffect,
-              );
-
-              return (
-                <li
-                  key={ability.name}
-                  className={`rounded-xl bg-surface-muted/60 px-3 py-2 ${
-                    ability.hidden ? "border-l-2 border-foreground/60" : ""
-                  }`}
-                >
-                  <p className="flex items-center justify-between gap-2 font-medium">
-                    {pickText(ability.names, language) ??
-                      formatName(ability.name)}
-                    <span
-                      className={`shrink-0 rounded-full border px-2 py-0.5 text-xs ${
-                        ability.hidden
-                          ? "border-foreground/40 font-medium text-foreground"
-                          : "border-border/50 font-normal text-muted"
+                  return (
+                    <li
+                      key={ability.name}
+                      className={`rounded-xl bg-surface-muted/60 px-3 py-2 ${
+                        ability.hidden ? "border-l-2 border-foreground/60" : ""
                       }`}
                     >
-                      {t(
-                        ability.hidden
-                          ? "detail.hidden"
-                          : "detail.abilityStandard",
-                      )}
-                    </span>
-                  </p>
-                  <p className="whitespace-pre-line text-sm text-foreground/80">
-                    {description ?? t("detail.noDescription")}
-                  </p>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </Section>
+                      <p className="flex items-center justify-between gap-2 font-medium">
+                        {pickText(ability.names, language) ??
+                          formatName(ability.name)}
+                        <span
+                          className={`shrink-0 rounded-full border px-2 py-0.5 text-xs ${
+                            ability.hidden
+                              ? "border-foreground/40 font-medium text-foreground"
+                              : "border-border/50 font-normal text-muted"
+                          }`}
+                        >
+                          {t(
+                            ability.hidden
+                              ? "detail.hidden"
+                              : "detail.abilityStandard",
+                          )}
+                        </span>
+                      </p>
+                      <p className="whitespace-pre-line text-sm text-foreground/80">
+                        {description ?? t("detail.noDescription")}
+                      </p>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Section>
+        </>
+      )}
 
+      {tab === "matchups" && (
       <Section
         title={t("detail.matchups")}
         action={
@@ -402,17 +407,24 @@ export function PokemonDetails({
           }
         />
       </Section>
+      )}
 
-      <div ref={trainingRef} className="scroll-mt-4">
-        <Section title={t("detail.trainingAdvice")}>
-          <TrainingGuide detail={detail} moves={moves} game={game} />
-        </Section>
-      </div>
+      {tab === "training" && (
+      <Section title={t("detail.trainingAdvice")}>
+        <TrainingGuide detail={detail} moves={moves} game={game} />
+      </Section>
+      )}
 
+      {tab === "moves" && (
       <Section title={t("detail.moves")}>
         {/* Keyed, so the tab and opened rows start fresh for every Pokémon and form. */}
-        <PokemonMoves key={detail.pokemonId} moves={moves} />
+        <PokemonMoves
+          key={detail.pokemonId}
+          moves={moves}
+          types={detail.types}
+        />
       </Section>
+      )}
     </div>
   );
 }

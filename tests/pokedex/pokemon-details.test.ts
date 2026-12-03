@@ -7,6 +7,7 @@ import {
   PokemonDetails,
   toggleAbilityDescriptionMode,
 } from "@/components/pokedex/PokemonDetails";
+import { DETAIL_TABS } from "@/components/pokedex/DetailTabs";
 import {
   toggleTrainingValueMode,
   trainingNatureGroups,
@@ -31,22 +32,26 @@ vi.mock("@/components/pokedex/TypeMatchups", () => ({
 }));
 
 describe("PokemonDetails", () => {
+  // Every tab, one after the other, so a test can look at all the sections.
   const render = (
     detail: PokemonDetail,
     game: string | null,
     moves: PokemonMovesState = {} as PokemonMovesState,
   ) =>
-    renderToStaticMarkup(
-      createElement(PokemonDetails, {
-        detail,
-        onSelectPokemon: () => {},
-        moves,
-        shinyIds: new Set<number>(),
-        onSetShiny: () => {},
-        game,
-        showSprite: true,
-      }),
-    );
+    DETAIL_TABS.map((tab) =>
+      renderToStaticMarkup(
+        createElement(PokemonDetails, {
+          detail: Object.assign({ heightMeters: 0, weightKg: 0, evYield: [] }, detail),
+          onSelectPokemon: () => {},
+          moves,
+          shinyIds: new Set<number>(),
+          onSetShiny: () => {},
+          game,
+          showSprite: true,
+          tab,
+        }),
+      ),
+    ).join("");
 
   it("stretches the stats section to the height of the evolution section", () => {
     const detail = {
@@ -91,14 +96,13 @@ describe("PokemonDetails", () => {
     ].map(([, title]) => title);
 
     expect(markup).toContain("Nature- en EV-richtlijn");
-    expect(sectionTitles.slice(-4)).toEqual([
-      "Abilities",
+    expect(sectionTitles.slice(-3)).toEqual([
       "Sterktes en zwaktes",
       "Nature- en EV-richtlijn",
       "Moves",
     ]);
     expect(markup).toContain(
-      "Voorbeelden op basis van basisstats en beschikbare moves; niet competitief geoptimaliseerd.",
+      "Voorbeelden op basis van basisstats en beschikbare moves.",
     );
     expect(markup).toContain('aria-pressed="true"');
     expect(markup).toContain("Toon EV-waarden");

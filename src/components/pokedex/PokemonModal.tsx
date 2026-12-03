@@ -33,7 +33,8 @@ import { typeBackground } from "@/lib/pokedex/type-colors";
 import { CryButton } from "./CryButton";
 import { FavoriteButton } from "./FavoriteButton";
 import { FormPicker } from "./FormPicker";
-import { CARD, PokemonDetails, PokemonFacts } from "./PokemonDetails";
+import { DetailTabs, type DetailTab } from "./DetailTabs";
+import { CARD, PokemonDetails } from "./PokemonDetails";
 import {
   CrySkeleton,
   DetailsSkeleton,
@@ -169,6 +170,10 @@ export function PokemonModal({
   // True while the window slides after a swipe; a new swipe must wait.
   const busyRef = useRef(false);
   const { language, t } = useLanguage();
+  // The tab stays while you browse to other Pokémon; a build opens on training.
+  const [tab, setTab] = useState<DetailTab>(
+    initialTarget ? "training" : "info",
+  );
   // The chosen form belongs to one species; moving to another one resets it.
   const [formChoice, setFormChoice] = useState<{
     speciesId: number;
@@ -536,7 +541,7 @@ export function PokemonModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="pokemon-dialog-title"
-        className="relative h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-border bg-surface shadow-2xl lg:max-w-5xl"
+        className="relative h-[90vh] w-full max-w-3xl overflow-y-auto [scrollbar-gutter:stable] rounded-2xl border border-border bg-surface shadow-2xl lg:max-w-5xl"
         style={{
           background: typeBackground(shown?.types ?? initialTypes ?? []),
         }}
@@ -648,7 +653,7 @@ export function PokemonModal({
         </div>
 
         <div className="relative px-4 pb-6 pt-2 sm:px-8 sm:pb-8 sm:pt-6">
-          <header className="mb-6 grid grid-cols-1 items-center justify-items-center gap-6 text-center sm:grid-cols-[auto_1fr_auto] sm:justify-items-start sm:gap-x-8 sm:text-left">
+          <header className="mb-3 grid grid-cols-1 items-center justify-items-center gap-6 text-center sm:grid-cols-[auto_1fr_auto] sm:justify-items-start sm:gap-x-8 sm:text-left">
             <div className="flex flex-col items-center gap-3">
             <div className="relative size-40 sm:size-48">
               {/* The game sprite is only known once the details are in, so the
@@ -802,7 +807,7 @@ export function PokemonModal({
             </div>
           </header>
 
-          <div className="mb-6 grid gap-6">
+          <div className="mb-3 grid gap-6">
             {detail && (
               <div className={`sm:hidden ${CARD}`}>
                 <FormPicker
@@ -822,23 +827,20 @@ export function PokemonModal({
                 />
               </div>
             )}
-            {detail && (
-              <div className="hidden min-w-0 sm:block">
-                <PokemonFacts detail={shown ?? detail} />
-              </div>
-            )}
-            {detail && (
-              <div className="sm:hidden">
-                <PokemonFacts detail={shown ?? detail} />
-              </div>
-            )}
             {placeholders && <IntroSkeleton />}
+          </div>
+
+          <div
+            data-training-modal-header
+            className="sticky top-15 z-10 -mx-4 px-4 py-2 sm:-mx-8 sm:px-8"
+          >
+            <DetailTabs active={tab} onChange={setTab} />
           </div>
 
           {detail ? (
             <div
               aria-busy={loading}
-              className={`transition-opacity ${loading ? "opacity-70" : ""}`}
+              className={`pt-5 transition-opacity ${loading ? "opacity-70" : ""}`}
             >
               {failed && (
                 <div
@@ -863,7 +865,7 @@ export function PokemonModal({
                 onSetShiny={onSetShiny}
                 game={game}
                 showSprite={showSprite}
-                scrollToTraining={initialTarget !== null}
+                tab={tab}
               />
             </div>
           ) : failed ? (
@@ -878,7 +880,7 @@ export function PokemonModal({
               </button>
             </div>
           ) : (
-            <DetailsSkeleton />
+            <DetailsSkeleton tab={tab} />
           )}
         </div>
       </div>

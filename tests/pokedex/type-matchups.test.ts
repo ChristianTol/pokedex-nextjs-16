@@ -47,13 +47,12 @@ describe("TypeMatchups", () => {
     expect(stackedMarkup).toContain("×2/×4 = dubbel/vierdubbel");
   });
 
-  it("keeps empty categories understandable", () => {
+  it("lists types that deal or take normal damage instead of empty groups", () => {
     const markup = renderMatchups(false, { offense: {}, defense: {} });
 
-    expect(markup).toContain("Doet extra schade aan");
-    expect(markup).toContain("Doet minder schade aan");
-    expect(markup).toContain("Krijgt extra schade van");
-    expect(markup).toContain(">Geen</p>");
+    expect(markup).toContain("Normale schade");
+    expect(markup).not.toContain("Doet extra schade aan");
+    expect(markup).not.toContain("Krijgt extra schade van");
   });
 
   it("can show the damage of another source with its own explanation", () => {

@@ -1,3 +1,4 @@
+import type { DetailTab } from "./DetailTabs";
 import { useLanguage } from "@/hooks/useLanguage";
 import { CARD } from "./PokemonDetails";
 
@@ -39,22 +40,31 @@ function SectionSkeleton({
   );
 }
 
-/** Gender and size, beside the description (or below the forms on a phone). */
+/** Gender and size, each with two more facts, at the top of the info tab. */
 export function FactsSkeleton() {
-  const { t } = useLanguage();
   return (
-    <div aria-hidden="true" className="grid gap-3 lg:grid-cols-2">
-      <SectionSkeleton title={t("detail.gender")}>
-        <Bar className="h-7 w-full" />
-      </SectionSkeleton>
-      <SectionSkeleton title={`${t("detail.height")} / ${t("detail.weight")}`}>
-        <Bar className="h-7 w-full" />
-      </SectionSkeleton>
+    <div aria-hidden="true" className="grid gap-6 sm:grid-cols-2">
+      {Array.from({ length: 2 }, (_, block) => (
+        <div key={block} className={`flex min-w-0 flex-col gap-4 ${CARD}`}>
+          <div className="flex flex-col gap-3">
+            <Bar className="h-5 w-24" />
+            <Bar className="h-9 w-full" />
+          </div>
+          <div className="mt-auto grid grid-cols-2 gap-4 border-t border-border/40 pt-4">
+            {Array.from({ length: 2 }, (_, index) => (
+              <div key={index} className="flex flex-col gap-1">
+                <Bar className="h-5 w-24" />
+                <Bar className="h-5 w-12" />
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
 
-/** The kind of Pokémon and its types, under the name. */
+/** The kind of Pokémon, its types and its size, under the name. */
 export function TitleSkeleton() {
   return (
     <>
@@ -63,6 +73,7 @@ export function TitleSkeleton() {
         <div className="skeleton w-16 rounded-full" />
         <div className="skeleton w-16 rounded-full" />
       </div>
+      <Bar className="h-5 w-56" />
     </>
   );
 }
@@ -97,73 +108,73 @@ export function FormPickerSkeleton() {
   );
 }
 
-/** The description, desktop facts, and mobile forms and facts. */
+/** The forms under the header on a phone. */
 export function IntroSkeleton() {
   return (
-    <>
-      <div className={`sm:hidden ${CARD}`}>
-        <FormPickerSkeleton />
-      </div>
-      <div className="hidden min-w-0 sm:block">
-        <FactsSkeleton />
-      </div>
-      <div className="sm:hidden">
-        <FactsSkeleton />
-      </div>
-    </>
+    <div className={`sm:hidden ${CARD}`}>
+      <FormPickerSkeleton />
+    </div>
   );
 }
 
-/** Stats, evolution, abilities, matchups, training advice and moves. */
-export function DetailsSkeleton() {
+/** The sections of the open tab, while the details are loading. */
+export function DetailsSkeleton({ tab }: { tab: DetailTab }) {
   const { t } = useLanguage();
   return (
-    <div role="status" className="flex flex-col gap-6 lg:gap-8">
+    <div role="status" className="flex flex-col gap-6 pt-5 lg:gap-8">
       <span className="sr-only">{t("detail.loading")}</span>
-      <div
-        aria-hidden="true"
-        className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-8"
-      >
-        <SectionSkeleton title={t("detail.stats")}>
-          <ul className="flex flex-col gap-2">
-            {Array.from({ length: 6 }, (_, index) => (
-              <li
-                key={index}
-                className="grid grid-cols-[8.5rem_2.5rem_1fr] items-center gap-2"
-              >
-                <Bar className="h-5 w-24" />
-                <Bar className="h-5 w-8" />
-                <Bar className="h-2 w-full rounded-full" />
-              </li>
-            ))}
-          </ul>
-        </SectionSkeleton>
-        <SectionSkeleton title={t("detail.evolution")} tallHeader>
-          <Bar className="h-32 w-full" />
-        </SectionSkeleton>
-      </div>
       <div aria-hidden="true" className="contents">
-        <SectionSkeleton title={t("detail.abilities")}>
-          <div className="grid gap-3 lg:grid-cols-3">
-            <Bar className="h-16 w-full" />
-            <Bar className="h-16 w-full" />
-            <Bar className="h-16 w-full" />
-          </div>
-        </SectionSkeleton>
-        <SectionSkeleton title={t("detail.matchups")}>
-          <Bar className="h-24 w-full" />
-        </SectionSkeleton>
-        <SectionSkeleton title={t("detail.trainingAdvice")}>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Bar className="h-44 w-full" />
-            <Bar className="h-44 w-full" />
-          </div>
-          <Bar className="h-4 w-3/4" />
-          <Bar className="h-4 w-36" />
-        </SectionSkeleton>
-        <SectionSkeleton title={t("detail.moves")}>
-          <Bar className="h-48 w-full" />
-        </SectionSkeleton>
+        {tab === "info" && (
+          <>
+            <FactsSkeleton />
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-8">
+              <SectionSkeleton title={t("detail.stats")}>
+                <ul className="flex flex-col gap-2">
+                  {Array.from({ length: 6 }, (_, index) => (
+                    <li
+                      key={index}
+                      className="grid grid-cols-[8.5rem_2.5rem_1fr] items-center gap-2"
+                    >
+                      <Bar className="h-5 w-24" />
+                      <Bar className="h-5 w-8" />
+                      <Bar className="h-2 w-full rounded-full" />
+                    </li>
+                  ))}
+                </ul>
+              </SectionSkeleton>
+              <SectionSkeleton title={t("detail.evolution")} tallHeader>
+                <Bar className="h-32 w-full" />
+              </SectionSkeleton>
+            </div>
+            <SectionSkeleton title={t("detail.abilities")}>
+              <div className="grid gap-3 lg:grid-cols-3">
+                <Bar className="h-16 w-full" />
+                <Bar className="h-16 w-full" />
+                <Bar className="h-16 w-full" />
+              </div>
+            </SectionSkeleton>
+          </>
+        )}
+        {tab === "matchups" && (
+          <SectionSkeleton title={t("detail.matchups")}>
+            <Bar className="h-24 w-full" />
+          </SectionSkeleton>
+        )}
+        {tab === "training" && (
+          <SectionSkeleton title={t("detail.trainingAdvice")}>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Bar className="h-44 w-full" />
+              <Bar className="h-44 w-full" />
+            </div>
+            <Bar className="h-4 w-3/4" />
+            <Bar className="h-4 w-36" />
+          </SectionSkeleton>
+        )}
+        {tab === "moves" && (
+          <SectionSkeleton title={t("detail.moves")}>
+            <Bar className="h-48 w-full" />
+          </SectionSkeleton>
+        )}
       </div>
     </div>
   );
