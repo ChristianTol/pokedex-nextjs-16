@@ -3,6 +3,7 @@ import {
   MAX_TOTAL_EVS,
   TRAINING_NATURES,
   TRAINING_STAT_ORDER,
+  natureStatEffect,
   type TrainingNature,
   type TrainingStatValues,
 } from "@/lib/pokedex/training-advice";
@@ -145,7 +146,6 @@ export const BUILD_ADVICE_SCHEMA = {
   type: "object",
   properties: {
     role: { type: "string" },
-    nature: { type: "string", enum: [...TRAINING_NATURES] },
     evs: {
       type: "object",
       properties: Object.fromEntries(
@@ -154,19 +154,29 @@ export const BUILD_ADVICE_SCHEMA = {
       required: [...TRAINING_STAT_ORDER],
       additionalProperties: false,
     },
+    nature: { type: "string", enum: [...TRAINING_NATURES] },
     ability: { type: "string" },
     item: { type: "string" },
     moves: { type: "array", items: { type: "string" } },
     reason: { type: "string" },
   },
-  required: ["role", "nature", "evs", "ability", "item", "moves", "reason"],
+  required: ["role", "evs", "nature", "ability", "item", "moves", "reason"],
   additionalProperties: false,
 } as const;
+
+const NATURE_GUIDE = TRAINING_NATURES.map((nature) => {
+  const { increasedStat, decreasedStat } = natureStatEffect(nature);
+  return increasedStat
+    ? `${nature} (+${increasedStat}, -${decreasedStat})`
+    : `${nature} (neutral)`;
+}).join("; ");
 
 export const BUILD_ADVICE_SYSTEM_PROMPT = `You are a competitive Pokémon build advisor. You propose one build for one Pokémon in one game.
 
 Rules:
 - Choose the ability only from the given abilities, the item only from the given items, and the moves only from the given moves (use the exact slugs).
+- Nature: first decide which stats the EVs boost, then choose the nature that raises the most important of those stats and lowers a stat the build does not use (for example the unused attack stat of a special attacker). Never choose a neutral nature (hardy, docile, serious, bashful, quirky). Natures: ${NATURE_GUIDE}.
+- Speed matters: fast attackers usually want a speed-raising nature (timid, jolly, hasty, naive) or max speed EVs; bulky builds use bold, calm, impish, careful, relaxed or sassy depending on the stats they need.
 - Pick at most ${MAX_BUILD_MOVES} different moves that work together as a set. Think about the role, STAB, coverage and, where it fits, setup or support moves.
 - EVs: whole numbers per stat, at most ${MAX_EV_PER_STAT} per stat and at most ${MAX_TOTAL_EVS} in total. Give every stat a value (0 if unused).
 - Only use mechanics that exist in the given game.
