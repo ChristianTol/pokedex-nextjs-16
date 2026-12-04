@@ -70,3 +70,19 @@ PokéAPI heeft geen bulk-endpoint met stats of de legendarisch/mythisch/baby-vla
 - Bij evolutiestappen staat alleen een voorwaarde bij level, voorwerp en ruilen.
 - Move-gegevens (vermogen, nauwkeurigheid, PP) zijn de huidige waarden, niet de waarden per spel.
 - Favorieten gelden per browser, niet tussen apparaten.
+
+## AI build advisor (optional)
+
+The "AI advice" button in a Pokémon's training guide proposes a build (nature, EVs, ability, item and moves). It stays disabled until a provider is configured in `.env.local`:
+
+```bash
+# Claude (default model: Haiku; override with AI_MODEL)
+ANTHROPIC_API_KEY=sk-ant-...
+
+# or a local model through Ollama
+AI_PROVIDER=ollama
+OLLAMA_MODEL=llama3.1
+# OLLAMA_URL=http://localhost:11434
+```
+
+The key is only read on the server. The proposal is checked against the Pokémon's own abilities, items and learnable moves before it can be applied.

@@ -46,6 +46,7 @@ import {
   battleItemsForGame,
   suggestedBattleItem,
 } from "@/lib/pokedex/battle-items";
+import { AiBuildAdvisor } from "./AiBuildAdvisor";
 import { BattleItemSelect } from "./BattleItem";
 import { MoveChip } from "./MoveChip";
 import { MovePicker } from "./MovePicker";
@@ -512,6 +513,16 @@ function BuildCard({
               onChangeMoves={(savedMoves) => updateBuild({ moves: savedMoves })}
             />
           </div>
+          <AiBuildAdvisor
+            detail={detail}
+            moves={moves}
+            game={game}
+            kind={kind}
+            itemOptions={itemOptions}
+            suggestedItem={suggestedItem}
+            suggestedAbility={suggestedAbility}
+            onApply={updateBuild}
+          />
         </div>
       ) : (
         <p className="text-sm text-muted">{t("detail.noTrainingAdvice")}</p>
