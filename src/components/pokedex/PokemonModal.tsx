@@ -807,9 +807,9 @@ export function PokemonModal({
             </div>
           </header>
 
-          <div className="mb-3 grid gap-6">
+          <div className="mb-3 grid grid-cols-[minmax(0,1fr)] gap-6">
             {detail && (
-              <div className={`sm:hidden ${CARD}`}>
+              <div className={`min-w-0 sm:hidden ${CARD}`}>
                 <FormPicker
                   showShinyToggle={false}
                   speciesName={detail.speciesName}

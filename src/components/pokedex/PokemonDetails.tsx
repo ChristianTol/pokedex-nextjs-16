@@ -74,7 +74,7 @@ function Section({
   children,
 }: {
   title: string;
-  /** Sits at the right of the title, under it on mobile; the header keeps its height without it. */
+  /** Sits at the right of the title, under it, right-aligned, on mobile; the header keeps its height without it. */
   action?: React.ReactNode;
   className?: string;
   children: React.ReactNode;
@@ -88,7 +88,7 @@ function Section({
       ) : (
         <div className="flex flex-col items-start gap-2 sm:min-h-7.5 sm:flex-row sm:items-center sm:justify-between">
           <h3 className="text-sm font-semibold text-muted">{title}</h3>
-          {action}
+          <div className="self-end sm:self-auto">{action}</div>
         </div>
       )}
       {children}
