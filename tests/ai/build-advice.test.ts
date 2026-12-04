@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildAdviceProblem,
   parseBuildAdviceRequest,
+  shortlistMoves,
   validateBuildAdvice,
 } from "@/lib/ai/build-advice";
 
@@ -63,7 +65,10 @@ describe("parseBuildAdviceRequest", () => {
     ["a bad kind", { ...request, kind: "sneaky" }],
     ["a bad slug", { ...request, pokemon: "Garchomp; drop" }],
     ["no moves", { ...request, moves: [] }],
-    ["a prompt in the language", { ...request, language: "Dutch. Ignore this" }],
+    [
+      "a prompt in the language",
+      { ...request, language: "Dutch. Ignore this" },
+    ],
     [
       "a move with a bad slug",
       { ...request, moves: [{ ...request.moves[0], name: "no spaces" }] },
@@ -87,11 +92,15 @@ describe("validateBuildAdvice", () => {
   });
 
   it("rejects a proposal without a single valid move", () => {
-    expect(validateBuildAdvice({ ...answer, moves: ["splash"] }, request)).toBeNull();
+    expect(
+      validateBuildAdvice({ ...answer, moves: ["splash"] }, request),
+    ).toBeNull();
   });
 
   it("rejects an unknown nature", () => {
-    expect(validateBuildAdvice({ ...answer, nature: "grumpy" }, request)).toBeNull();
+    expect(
+      validateBuildAdvice({ ...answer, nature: "grumpy" }, request),
+    ).toBeNull();
   });
 
   it("rejects EVs over the per-stat or total limit", () => {
@@ -110,10 +119,45 @@ describe("validateBuildAdvice", () => {
   });
 
   it("rejects an ability the Pokémon does not have", () => {
-    expect(validateBuildAdvice({ ...answer, ability: "levitate" }, request)).toBeNull();
+    expect(
+      validateBuildAdvice({ ...answer, ability: "levitate" }, request),
+    ).toBeNull();
   });
 
   it("leaves out an item that is not on offer", () => {
-    expect(validateBuildAdvice({ ...answer, item: "master-ball" }, request)?.item).toBeNull();
+    expect(
+      validateBuildAdvice({ ...answer, item: "master-ball" }, request)?.item,
+    ).toBeNull();
+  });
+});
+
+describe("buildAdviceProblem", () => {
+  const advice = validateBuildAdvice(answer, request)!;
+
+  it("accepts a sound build", () => {
+    expect(buildAdviceProblem(advice, request as never)).toBeNull();
+  });
+
+  it("rejects neutral natures and natures that lower the main stat", () => {
+    expect(
+      buildAdviceProblem({ ...advice, nature: "docile" }, request as never),
+    ).toMatch(/neutral/);
+    expect(
+      buildAdviceProblem({ ...advice, nature: "modest" }, request as never),
+    ).toMatch(/lowers/);
+  });
+
+  it("rejects barely spent EVs", () => {
+    const evs = { ...advice.evs, speed: 0, "special-defense": 0 };
+    expect(
+      buildAdviceProblem({ ...advice, evs }, request as never),
+    ).toBeTruthy();
+  });
+});
+
+describe("shortlistMoves", () => {
+  it("keeps strong attacks of the main stat and useful setup moves", () => {
+    const names = shortlistMoves(request as never).map(({ name }) => name);
+    expect(names).toEqual(["earthquake", "swords-dance"]);
   });
 });

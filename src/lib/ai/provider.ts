@@ -8,12 +8,14 @@ import Anthropic from "@anthropic-ai/sdk";
  *   `ANTHROPIC_API_KEY` is set, otherwise no AI.
  * - `AI_MODEL`: the Claude model (default Haiku, the cheapest).
  * - `OLLAMA_URL` / `OLLAMA_MODEL`: a local server and model.
+ * - `OLLAMA_NUM_CTX`: context size in tokens for Ollama (default 8192).
  */
 export type AiProvider = "anthropic" | "ollama";
 
 const DEFAULT_CLAUDE_MODEL = "claude-haiku-4-5";
 const DEFAULT_OLLAMA_URL = "http://localhost:11434";
 const OLLAMA_STATUS_TIMEOUT_MS = 1500;
+const DEFAULT_OLLAMA_NUM_CTX = 8192;
 const MAX_OUTPUT_TOKENS = 2000;
 
 export function configuredProvider(
@@ -78,6 +80,11 @@ async function ollamaJson({ system, prompt, schema }: JsonRequest) {
       model: process.env.OLLAMA_MODEL,
       stream: false,
       format: schema,
+      // The default context (2048 tokens) silently cuts off long prompts.
+      options: {
+        temperature: 0.3,
+        num_ctx: Number(process.env.OLLAMA_NUM_CTX) || DEFAULT_OLLAMA_NUM_CTX,
+      },
       messages: [
         { role: "system", content: system },
         { role: "user", content: prompt },

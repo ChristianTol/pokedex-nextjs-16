@@ -16,8 +16,12 @@ describe("configuredProvider", () => {
 
   it("follows an explicit choice, and is off if that one is not configured", () => {
     const both = { ANTHROPIC_API_KEY: "key", OLLAMA_MODEL: "llama3" };
-    expect(configuredProvider({ ...both, AI_PROVIDER: "ollama" })).toBe("ollama");
-    expect(configuredProvider({ ...both, AI_PROVIDER: "anthropic" })).toBe("anthropic");
+    expect(configuredProvider({ ...both, AI_PROVIDER: "ollama" })).toBe(
+      "ollama",
+    );
+    expect(configuredProvider({ ...both, AI_PROVIDER: "anthropic" })).toBe(
+      "anthropic",
+    );
     expect(
       configuredProvider({ ANTHROPIC_API_KEY: "key", AI_PROVIDER: "ollama" }),
     ).toBeNull();
