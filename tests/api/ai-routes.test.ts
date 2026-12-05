@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as status } from "@/app/api/ai/status/route";
 import { POST as buildAdvice } from "@/app/api/ai/build-advice/route";
+import { POST as matchupAdvice } from "@/app/api/ai/matchup-advice/route";
 import {
   configuredProvider,
   generateJson,
@@ -96,5 +97,37 @@ describe("AI routes", () => {
     vi.mocked(configuredProvider).mockReturnValue("ollama");
     vi.mocked(generateJson).mockRejectedValue(new Error("down"));
     expect((await post(body)).status).toBe(502);
+  });
+});
+
+describe("matchup advice route", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  const postMatchup = (payload: unknown) =>
+    matchupAdvice(
+      new Request("http://localhost/api/ai/matchup-advice", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    );
+
+  it("answers 503 when no provider is configured", async () => {
+    vi.mocked(configuredProvider).mockReturnValue(null);
+    const response = await postMatchup({
+      members: [4],
+      opponents: [7],
+      language: "Dutch",
+    });
+    expect(response.status).toBe(503);
+    expect(generateJson).not.toHaveBeenCalled();
+  });
+
+  it("answers 400 to an invalid request without calling the model", async () => {
+    vi.mocked(configuredProvider).mockReturnValue("anthropic");
+    expect(
+      (await postMatchup({ members: [4], opponents: [], language: "Dutch" }))
+        .status,
+    ).toBe(400);
+    expect(generateJson).not.toHaveBeenCalled();
   });
 });

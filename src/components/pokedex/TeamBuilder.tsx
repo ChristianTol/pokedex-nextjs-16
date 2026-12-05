@@ -12,6 +12,7 @@ import { MAX_TEAM_SIZE } from "@/lib/pokedex/team";
 import { typeBackground } from "@/lib/pokedex/type-colors";
 import { EmptySlot } from "./EmptySlot";
 import { GameSprite } from "./GameSprite";
+import { MatchupAdvisor } from "./MatchupAdvisor";
 import { PokemonPicker } from "./PokemonPicker";
 import { TeamAdvisor } from "./TeamAdvisor";
 import { TeamAnalysis, type TeamMember } from "./TeamAnalysis";
@@ -162,6 +163,11 @@ export function TeamBuilder({ entries }: { entries: PokemonIndexEntry[] }) {
             onAdd={add}
             onReplace={replace}
             onSetTeam={setTeam}
+          />
+          <MatchupAdvisor
+            entries={entries}
+            team={team}
+            ready={loaded.length === team.length}
           />
           {loaded.length > 0 && <TeamAnalysis members={loaded} moveCoverage={moveCoverage} />}
         </section>

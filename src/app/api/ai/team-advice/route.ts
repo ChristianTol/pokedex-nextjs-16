@@ -18,37 +18,14 @@ import {
   teamFacts,
   validateFullTeam,
   validateTeamAdvice,
-  type TeamPokemon,
 } from "@/lib/ai/team-advice";
 import { configuredProvider, generateJson } from "@/lib/ai/provider";
-import { getPokemonIndex, getTypeMemberIds } from "@/lib/pokeapi/index-list";
 import { getMoveCoverages } from "@/lib/pokeapi/move-coverage";
+import { loadPool } from "@/lib/pokeapi/pool";
 import { getTypeCharts } from "@/lib/pokeapi/type-chart";
 import type { TypeRelations } from "@/lib/pokedex/matchups";
-import { STATS_INDEX } from "@/lib/pokedex/stats-data";
-import { POKEMON_TYPES } from "@/lib/pokedex/types";
 
 const MAX_RETRIES = 1;
-
-/** The Pokémon of the app with their types, base stats and name. */
-async function loadPool(): Promise<TeamPokemon[]> {
-  const index = await getPokemonIndex();
-  const known = new Set(index.map(({ id }) => id));
-  const names = new Map(index.map(({ id, name }) => [id, name]));
-  const typesById = new Map<number, string[]>();
-  await Promise.all(
-    POKEMON_TYPES.map(async (type) => {
-      for (const id of await getTypeMemberIds(type, known)) {
-        typesById.set(id, [...(typesById.get(id) ?? []), type]);
-      }
-    }),
-  );
-  return [...typesById].flatMap(([id, types]) => {
-    const stats = STATS_INDEX.get(id);
-    const name = names.get(id);
-    return stats && name ? [{ id, name, types, stats }] : [];
-  });
-}
 
 /** Advice for a team: what it lacks and which Pokémon would help. */
 export async function POST(request: Request) {
