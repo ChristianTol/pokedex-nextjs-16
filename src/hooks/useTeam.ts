@@ -6,6 +6,7 @@ import {
   addToTeam,
   parseTeam,
   removeFromTeam,
+  replaceInTeam,
   serializeTeam,
   type Team,
 } from "@/lib/pokedex/team";
@@ -32,5 +33,10 @@ export function useTeam() {
     (id: number) => store.write(removeFromTeam(store.read(), id)),
     [],
   );
-  return { team, add, remove };
+  const replace = useCallback(
+    (removeId: number, addId: number) =>
+      store.write(replaceInTeam(store.read(), removeId, addId)),
+    [],
+  );
+  return { team, add, remove, replace };
 }

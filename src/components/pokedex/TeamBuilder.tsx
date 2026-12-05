@@ -1,23 +1,24 @@
 "use client";
 
-import Image from "next/image";
 import { useMemo } from "react";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useTeam } from "@/hooks/useTeam";
 import { usePokemonDetails } from "@/hooks/usePokemonDetails";
 import { pickText } from "@/lib/i18n/languages";
 import type { PokemonIndexEntry } from "@/lib/pokeapi/index-list";
-import { artworkUrl, formatName, formatNumber } from "@/lib/pokedex/format";
+import { formatName, formatNumber } from "@/lib/pokedex/format";
 import { MAX_TEAM_SIZE } from "@/lib/pokedex/team";
 import { typeBackground } from "@/lib/pokedex/type-colors";
 import { EmptySlot } from "./EmptySlot";
+import { GameSprite } from "./GameSprite";
 import { PokemonPicker } from "./PokemonPicker";
+import { TeamAdvisor } from "./TeamAdvisor";
 import { TeamAnalysis, type TeamMember } from "./TeamAnalysis";
 import { TypeBadge } from "./TypeBadge";
 
 export function TeamBuilder({ entries }: { entries: PokemonIndexEntry[] }) {
   const { language, t } = useLanguage();
-  const { team, add, remove } = useTeam();
+  const { team, add, remove, replace } = useTeam();
   const { details, failed, retry } = usePokemonDetails(team);
   const entryById = useMemo(
     () => new Map(entries.map((entry) => [entry.id, entry])),
@@ -32,7 +33,14 @@ export function TeamBuilder({ entries }: { entries: PokemonIndexEntry[] }) {
 
   const loaded: TeamMember[] = team.flatMap((id) =>
     details[id]
-      ? [{ id, name: nameOf(id), matchups: details[id].matchups }]
+      ? [
+          {
+            id,
+            name: nameOf(id),
+            gameSprites: details[id].gameSprites,
+            matchups: details[id].matchups,
+          },
+        ]
       : [],
   );
   const loading = team.length > loaded.length && !failed;
@@ -43,7 +51,19 @@ export function TeamBuilder({ entries }: { entries: PokemonIndexEntry[] }) {
         <h2 id="team-title" className="text-2xl font-bold">
           {t("team.title")}
         </h2>
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        {full ? (
+          <p className="text-sm text-muted">{t("team.full")}</p>
+        ) : (
+          <PokemonPicker
+            entries={entries}
+            label={t("team.search")}
+            actionLabel={t("team.add")}
+            onPick={add}
+            pickedIds={team}
+            pickedLabel={t("team.inTeam")}
+          />
+        )}
+        <ul className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: MAX_TEAM_SIZE }, (_, slot) => {
             const id = team[slot];
             if (id === undefined) {
@@ -51,7 +71,7 @@ export function TeamBuilder({ entries }: { entries: PokemonIndexEntry[] }) {
                 <li key={`empty-${slot}`} className="flex">
                   <EmptySlot
                     label={t("team.emptySlot")}
-                    className="min-h-40 w-full"
+                    className="min-h-56 w-full"
                   />
                 </li>
               );
@@ -60,7 +80,7 @@ export function TeamBuilder({ entries }: { entries: PokemonIndexEntry[] }) {
             return (
               <li
                 key={id}
-                className="relative flex flex-col items-center gap-1 rounded-2xl border border-border bg-surface p-3"
+                className="relative flex flex-col items-center gap-1.5 rounded-2xl border border-border bg-surface p-5"
                 style={{
                   background: detail ? typeBackground(detail.types) : undefined,
                 }}
@@ -73,19 +93,16 @@ export function TeamBuilder({ entries }: { entries: PokemonIndexEntry[] }) {
                 >
                   ×
                 </button>
-                <Image
-                  src={detail?.artwork ?? artworkUrl(id)}
-                  alt=""
-                  width={475}
-                  height={475}
-                  sizes="96px"
-                  className="size-24 object-contain"
+                <GameSprite
+                  id={id}
+                  sprites={detail?.gameSprites}
+                  className="size-36"
                 />
                 <span className="text-xs text-muted">{formatNumber(id)}</span>
-                <span className="text-center text-sm font-semibold">
+                <span className="text-center text-lg font-semibold">
                   {nameOf(id)}
                 </span>
-                <span className="flex min-h-5 flex-wrap justify-center gap-1">
+                <span className="flex min-h-5 flex-wrap justify-center gap-2">
                   {detail?.types.map((type) => (
                     <TypeBadge key={type} type={type} />
                   ))}
@@ -95,16 +112,6 @@ export function TeamBuilder({ entries }: { entries: PokemonIndexEntry[] }) {
           })}
         </ul>
 
-        <PokemonPicker
-          entries={entries}
-          label={t("team.search")}
-          actionLabel={t("team.add")}
-          onPick={add}
-          pickedIds={team}
-          pickedLabel={t("team.inTeam")}
-          disabled={full}
-          disabledNote={t("team.full")}
-        />
       </section>
 
       {team.length === 0 ? (
@@ -131,6 +138,13 @@ export function TeamBuilder({ entries }: { entries: PokemonIndexEntry[] }) {
               {t("team.loading")}
             </p>
           )}
+          <TeamAdvisor
+            team={team}
+            ready={loaded.length === team.length}
+            full={full}
+            onAdd={add}
+            onReplace={replace}
+          />
           {loaded.length > 0 && <TeamAnalysis members={loaded} />}
         </section>
       )}

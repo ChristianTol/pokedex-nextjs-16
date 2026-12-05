@@ -86,3 +86,5 @@ OLLAMA_MODEL=llama3.1
 ```
 
 The key is only read on the server. The proposal is checked against the Pokémon's own abilities, items and learnable moves before it can be applied.
+
+The team page has an "AI team advice" button that uses the same provider. The server works out the team's weaknesses and coverage gaps from the type chart and ranks candidate Pokémon on what they add; the model only picks from those candidates and explains the choice, so it cannot suggest a Pokémon that does not exist. The advice does not depend on a game.

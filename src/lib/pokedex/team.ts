@@ -83,3 +83,9 @@ export function teamCoverageGaps(offense: readonly OffenseRow[]): string[] {
     .filter((row) => row.superEffective === 0)
     .map((row) => row.type);
 }
+
+/** Swaps one member for another, keeping the slot; no-op when it cannot. */
+export function replaceInTeam(team: Team, removeId: number, addId: number): number[] {
+  if (!team.includes(removeId) || team.includes(addId)) return [...team];
+  return team.map((member) => (member === removeId ? addId : member));
+}
