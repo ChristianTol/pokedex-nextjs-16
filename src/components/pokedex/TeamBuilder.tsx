@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { useLanguage } from "@/hooks/useLanguage";
+import { useMoveCoverage } from "@/hooks/useMoveCoverage";
 import { useTeam } from "@/hooks/useTeam";
 import { usePokemonDetails } from "@/hooks/usePokemonDetails";
 import { pickText } from "@/lib/i18n/languages";
@@ -20,6 +21,7 @@ export function TeamBuilder({ entries }: { entries: PokemonIndexEntry[] }) {
   const { language, t } = useLanguage();
   const { team, add, remove, replace, setTeam } = useTeam();
   const { details, failed, retry } = usePokemonDetails(team);
+  const moveCoverage = useMoveCoverage(team);
   const entryById = useMemo(
     () => new Map(entries.map((entry) => [entry.id, entry])),
     [entries],
@@ -38,6 +40,11 @@ export function TeamBuilder({ entries }: { entries: PokemonIndexEntry[] }) {
             id,
             name: nameOf(id),
             gameSprites: details[id].gameSprites,
+            abilities: details[id].abilities.map((ability) => ({
+              name: ability.name,
+              label:
+                pickText(ability.names, language) ?? formatName(ability.name),
+            })),
             matchups: details[id].matchups,
           },
         ]
@@ -156,7 +163,7 @@ export function TeamBuilder({ entries }: { entries: PokemonIndexEntry[] }) {
             onReplace={replace}
             onSetTeam={setTeam}
           />
-          {loaded.length > 0 && <TeamAnalysis members={loaded} />}
+          {loaded.length > 0 && <TeamAnalysis members={loaded} moveCoverage={moveCoverage} />}
         </section>
       )}
     </div>

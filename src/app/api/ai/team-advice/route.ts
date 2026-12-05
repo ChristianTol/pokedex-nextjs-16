@@ -10,6 +10,9 @@ import {
   greedyFullTeam,
   matchupsFor,
   parseTeamAdviceRequest,
+  refreshCandidate,
+  refreshFullCandidate,
+  withBattleExtras,
   teamAdvicePrompt,
   teamCandidates,
   teamFacts,
@@ -19,6 +22,7 @@ import {
 } from "@/lib/ai/team-advice";
 import { configuredProvider, generateJson } from "@/lib/ai/provider";
 import { getPokemonIndex, getTypeMemberIds } from "@/lib/pokeapi/index-list";
+import { getMoveCoverages } from "@/lib/pokeapi/move-coverage";
 import { getTypeCharts } from "@/lib/pokeapi/type-chart";
 import type { TypeRelations } from "@/lib/pokedex/matchups";
 import { STATS_INDEX } from "@/lib/pokedex/stats-data";
@@ -69,7 +73,14 @@ export async function POST(request: Request) {
       ]),
     );
     if (advice.mode === "team") {
-      const candidates = fullTeamCandidates(pool, relations);
+      const shortlist = fullTeamCandidates(pool, relations);
+      const coverages = await getMoveCoverages(shortlist.map(({ id }) => id));
+      const candidates = shortlist.map((candidate) =>
+        refreshFullCandidate(
+          withBattleExtras(candidate, coverages.get(candidate.id), relations),
+          relations,
+        ),
+      );
       const prompt = fullTeamPrompt(advice, candidates);
       for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
         const answer = await generateJson({
@@ -99,7 +110,13 @@ export async function POST(request: Request) {
     }
 
     const byId = new Map(pool.map((pokemon) => [pokemon.id, pokemon]));
-    const team = advice.members.flatMap((id) => byId.get(id) ?? []);
+    const teamCoverages = await getMoveCoverages(advice.members);
+    const team = advice.members.flatMap((id) => {
+      const pokemon = byId.get(id);
+      return pokemon
+        ? [withBattleExtras(pokemon, teamCoverages.get(id), relations)]
+        : [];
+    });
     if (team.length !== advice.members.length) {
       return NextResponse.json({ error: "Unknown Pokémon" }, { status: 400 });
     }
@@ -108,7 +125,21 @@ export async function POST(request: Request) {
       team,
       team.map((member) => matchupsFor(member, relations)),
     );
-    const candidates = teamCandidates(pool, team, facts, relations);
+    const shortlist = teamCandidates(pool, team, facts, relations);
+    const candidateCoverages = await getMoveCoverages(
+      shortlist.map(({ id }) => id),
+    );
+    const candidates = shortlist.map((candidate) =>
+      refreshCandidate(
+        withBattleExtras(
+          candidate,
+          candidateCoverages.get(candidate.id),
+          relations,
+        ),
+        facts,
+        relations,
+      ),
+    );
     const prompt = teamAdvicePrompt(advice, team, facts, candidates);
 
     let proposal = null;

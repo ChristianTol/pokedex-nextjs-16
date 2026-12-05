@@ -1,5 +1,10 @@
 import { computeMatchups, type Matchups } from "@/lib/pokedex/matchups";
 import type { TypeRelations } from "@/lib/pokedex/matchups";
+import { bestDefenseAbility, withDefenseAbility } from "@/lib/pokedex/abilities";
+import {
+  coverageFromMoveTypes,
+  withMoveCoverage,
+} from "@/lib/pokedex/move-coverage";
 import {
   MAX_TEAM_SIZE,
   teamCoverageGaps,
@@ -41,6 +46,10 @@ export type TeamPokemon = {
   name: string;
   types: string[];
   stats: IndexedPokemon;
+  /** Types of the damaging moves it can learn, when known. */
+  attackTypes?: string[];
+  /** The ability that is counted for its defense (e.g. "levitate"), when it helps. */
+  ability?: string;
 };
 
 const MAX_TEXT = 700;
@@ -86,12 +95,43 @@ const relationsOf = (
 ): TypeRelations[] =>
   types.flatMap((type) => (relations[type] ? [relations[type]] : []));
 
-/** The matchups of a Pokémon from the type chart. */
+/**
+ * The matchups of a Pokémon from the type chart. Its offense also counts the
+ * types that the damaging moves it can learn hit for extra damage, and its
+ * defense the immunities and resistances of its ability.
+ */
 export function matchupsFor(
-  pokemon: Pick<TeamPokemon, "types">,
+  pokemon: Pick<TeamPokemon, "types" | "attackTypes" | "ability">,
   relations: Record<string, TypeRelations>,
 ): Matchups {
-  return computeMatchups(relationsOf(pokemon.types, relations));
+  const own = withDefenseAbility(
+    computeMatchups(relationsOf(pokemon.types, relations)),
+    pokemon.ability,
+  );
+  return pokemon.attackTypes?.length
+    ? withMoveCoverage(
+        own,
+        coverageFromMoveTypes(pokemon.attackTypes, relations),
+      )
+    : own;
+}
+
+/**
+ * The Pokémon with what its moves and abilities add: the types of its
+ * learnable damaging moves and the one ability that helps its defense most.
+ */
+export function withBattleExtras<T extends TeamPokemon>(
+  pokemon: T,
+  extras: { types: string[]; abilities: string[] } | undefined,
+  relations: Record<string, TypeRelations>,
+): T {
+  if (!extras) return pokemon;
+  const base = computeMatchups(relationsOf(pokemon.types, relations));
+  return {
+    ...pokemon,
+    attackTypes: extras.types,
+    ability: bestDefenseAbility(base.defense, extras.abilities) ?? undefined,
+  };
 }
 
 export type TeamFacts = {
@@ -228,7 +268,7 @@ export const TEAM_ADVICE_SYSTEM_PROMPT = `You are a competitive Pokémon team ad
 Rules:
 - Base everything on the numbers in the prompt (weaknesses, coverage gaps, attackers and speed). Do not invent facts about the team.
 - "verdict": two to four sentences on how balanced the team is: its biggest weakness, what it covers well and what it lacks.
-- "suggestions": as many useful Pokémon as needed, up to ${MAX_SUGGESTIONS}, only from the given candidates (use the exact name). The goal is a team that resists every weakness and hits every type for extra damage: together the suggestions must cover as many listed weaknesses AND as many coverage gaps as possible, so pick candidates that fix different problems and avoid overlap. Also prefer ones that fit the team's missing role (for example a fast or special attacker when the team lacks one). Each "reason" is one or two sentences that name the weaknesses it resists and the gaps it covers.
+- "suggestions": as many useful Pokémon as needed, up to ${MAX_SUGGESTIONS}, only from the given candidates (use the exact name). The goal is a team that resists every weakness and hits every type for extra damage: together the suggestions must cover as many listed weaknesses AND as many coverage gaps as possible, so pick candidates that fix different problems and avoid overlap. Coverage counts the Pokémon's own types AND the damaging move types it can learn ("learns" column), so a type a candidate can learn a move of counts as covered: name the move type to teach in the reason. Abilities that grant an immunity or resistance are already counted (the "ability" shown), so do not call a Pokémon weak to a type its ability blocks. Also prefer ones that fit the team's missing role (for example a fast or special attacker when the team lacks one). Each "reason" is one or two sentences that name the weaknesses it resists and the gaps it covers.
 - "replaces": when the team is full (no free slot), the exact name of the team member to swap out for that suggestion: the weakest link, for example the member that is weak to the most team weaknesses, adds nothing the team lacks, or has the lowest total. Say in the reason why that member goes. Prefer different members for different suggestions. When the team has a free slot, use an empty string.
 - "tips": give as many short, practical tips as are useful, up to ${MAX_TIPS}: one for each weakness or coverage gap the suggestions do not fix (for example a move type to teach), plus role advice (speed, physical/special balance). Each is one sentence.
 - Write verdict, reasons and tips in the requested language. Keep Pokémon names as given.`;
@@ -251,7 +291,7 @@ export function teamAdvicePrompt(
     `Team of ${team.length}:`,
     ...team.map(
       (pokemon) =>
-        `- ${member(pokemon)} | weak to team weaknesses: ${list(facts.memberWeak?.[pokemon.id] ?? [])}`,
+        `- ${member(pokemon)} | weak to team weaknesses: ${list(facts.memberWeak?.[pokemon.id] ?? [])} | learnable attack types: ${list(pokemon.attackTypes ?? [])} | counted ability: ${pokemon.ability ?? "none"}`,
     ),
     `Free slots: ${Math.max(0, MAX_TEAM_SIZE - team.length)}`,
     "",
@@ -261,13 +301,13 @@ export function teamAdvicePrompt(
           `${type} (${weak} weak, ${resistant} resist)`,
       ),
     )}`,
-    `Types no member hits for extra damage: ${list(facts.gaps)}`,
+    `Types no member hits for extra damage (own types and learnable moves): ${list(facts.gaps)}`,
     `Attackers: ${facts.physical} physical, ${facts.special} special; ${facts.fast} fast (speed ${FAST_SPEED}+)`,
     "",
-    "Candidates (name | types | total | attacker | speed | resists | covers | also weak to):",
+    "Candidates (name | types | total | attacker | speed | resists | covers | also weak to | learns | counted ability):",
     ...candidates.map(
       (c) =>
-        `${c.name} | ${c.types.join("/")} | ${stat(c.stats.total)} | ${betterAttack(c.stats)} | ${stat(c.stats.speed)} | ${list(c.resists)} | ${list(c.covers)} | ${list(c.sharesWeakness)}`,
+        `${c.name} | ${c.types.join("/")} | ${stat(c.stats.total)} | ${betterAttack(c.stats)} | ${stat(c.stats.speed)} | ${list(c.resists)} | ${list(c.covers)} | ${list(c.sharesWeakness)} | ${list(c.attackTypes ?? [])} | ${c.ability ?? "none"}`,
     ),
   ].join("\n");
 }
@@ -478,7 +518,7 @@ export const FULL_TEAM_SYSTEM_PROMPT = `You are a competitive Pokémon team buil
 
 Rules:
 - Choose exactly ${MAX_TEAM_SIZE} different Pokémon, only from the given candidates (use the exact name).
-- The team must hit every one of the 18 types for extra damage: use each candidate's "hits" list and check that the union of your picks contains all 18 types.
+- The team must hit every one of the 18 types for extra damage: use each candidate's "hits" list (its own types plus the damaging move types it can learn, listed under "learns") and check that the union of your picks contains all 18 types. When a pick relies on a learnable move type, name that move type in its reason. A counted ability (last column) is already included in "weak to" and "resists"; mention it when it is why a pick works (for example Levitate against ground).
 - Keep the team's shared weaknesses low: never let three or more picks share a "weak to" type, and prefer picks whose "resists" cover the others' weaknesses.
 - Mix physical and special attackers and include at least one fast Pokémon (speed 100+).
 - "members": one entry per pick; each "reason" is one sentence on the role it plays and which types it hits or resists.
@@ -497,10 +537,10 @@ export function fullTeamPrompt(
     `Language: ${request.language}`,
     `All types: ${POKEMON_TYPES.join(", ")}`,
     "",
-    "Candidates (name | types | total | attacker | speed | hits | weak to | resists):",
+    "Candidates (name | types | total | attacker | speed | hits | weak to | resists | learns | counted ability):",
     ...candidates.map(
       (c) =>
-        `${c.name} | ${c.types.join("/")} | ${c.stats.total} | ${betterAttack(c.stats)} | ${c.stats.speed} | ${list(c.hits)} | ${list(c.weakTo)} | ${list(c.resists)}`,
+        `${c.name} | ${c.types.join("/")} | ${c.stats.total} | ${betterAttack(c.stats)} | ${c.stats.speed} | ${list(c.hits)} | ${list(c.weakTo)} | ${list(c.resists)} | ${list(c.attackTypes ?? [])} | ${c.ability ?? "none"}`,
     ),
   ].join("\n");
 }
@@ -562,4 +602,34 @@ export function validateFullTeam(
     .filter(Boolean)
     .slice(0, MAX_TIPS);
   return fullTeamAdvice(verdict, picks, tips, relations);
+}
+
+/** A candidate with its learnable move types: what it covers is recomputed. */
+export function refreshCandidate(
+  candidate: TeamCandidate,
+  facts: TeamFacts,
+  relations: Record<string, TypeRelations>,
+): TeamCandidate {
+  const { defense, offense } = matchupsFor(candidate, relations);
+  const weakTypes = facts.weaknesses.map(({ type }) => type);
+  return {
+    ...candidate,
+    resists: weakTypes.filter((type) => (defense[type] ?? 1) < 1),
+    covers: facts.gaps.filter((type) => (offense[type] ?? 1) > 1),
+    sharesWeakness: weakTypes.filter((type) => (defense[type] ?? 1) > 1),
+  };
+}
+
+/** A full-team candidate with its learnable move types: what it hits is recomputed. */
+export function refreshFullCandidate(
+  candidate: FullTeamCandidate,
+  relations: Record<string, TypeRelations>,
+): FullTeamCandidate {
+  const { defense, offense } = matchupsFor(candidate, relations);
+  return {
+    ...candidate,
+    hits: POKEMON_TYPES.filter((type) => (offense[type] ?? 1) > 1),
+    weakTo: POKEMON_TYPES.filter((type) => (defense[type] ?? 1) > 1),
+    resists: POKEMON_TYPES.filter((type) => (defense[type] ?? 1) < 1),
+  };
 }

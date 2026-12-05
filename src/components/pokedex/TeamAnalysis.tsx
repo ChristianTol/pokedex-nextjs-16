@@ -2,18 +2,16 @@
 
 import { useState } from "react";
 import { useLanguage } from "@/hooks/useLanguage";
+import { bestDefenseAbility, withDefenseAbility } from "@/lib/pokedex/abilities";
 import {
   formatMultiplier,
   multiplierTone,
   type Matchups,
   type Tone,
 } from "@/lib/pokedex/matchups";
-import {
-  teamCoverageGaps,
-  teamDefense,
-  teamOffense,
-  teamWeaknesses,
-} from "@/lib/pokedex/team";
+import { teamDefense, teamWeaknesses } from "@/lib/pokedex/team";
+import { POKEMON_TYPES } from "@/lib/pokedex/types";
+import type { MoveCoverage } from "@/lib/pokeapi/move-coverage";
 import { GameSprite } from "./GameSprite";
 import { TypeBadge } from "./TypeBadge";
 import type { PokemonDetail } from "@/lib/pokeapi/detail";
@@ -23,6 +21,8 @@ export type TeamMember = {
   /** Name in the reader's language. */
   name: string;
   gameSprites: PokemonDetail["gameSprites"];
+  /** The abilities it can have (slug and name in the reader's language). */
+  abilities: { name: string; label: string }[];
   matchups: Matchups;
 };
 
@@ -97,14 +97,54 @@ function Scroller({
   );
 }
 
-export function TeamAnalysis({ members }: { members: TeamMember[] }) {
+export function TeamAnalysis({
+  members,
+  moveCoverage = {},
+}: {
+  members: TeamMember[];
+  /** What the learnable moves of each member hit, by species id. */
+  moveCoverage?: Record<number, MoveCoverage>;
+}) {
   const { t } = useLanguage();
   const [onlyRisks, setOnlyRisks] = useState(false);
+  const [countMoves, setCountMoves] = useState(true);
+  const [countAbilities, setCountAbilities] = useState(true);
 
-  const defense = teamDefense(members.map((member) => member.matchups));
-  const offense = teamOffense(members.map((member) => member.matchups));
+  // With abilities counted, each member uses the ability that helps its
+  // defense most (Levitate makes it immune to ground).
+  const counted = members.map((member) => {
+    const ability = countAbilities
+      ? bestDefenseAbility(
+          member.matchups.defense,
+          member.abilities.map(({ name }) => name),
+        )
+      : null;
+    return {
+      member,
+      defense: withDefenseAbility(member.matchups, ability).defense,
+      abilityLabel:
+        member.abilities.find(({ name }) => name === ability)?.label ?? null,
+    };
+  });
+  const defenseOf = new Map(counted.map((entry) => [entry.member.id, entry]));
+  const defense = teamDefense(
+    counted.map(({ member, defense }) => ({ ...member.matchups, defense })),
+  );
+  // A member hits a type with its own types (STAB) or, when counted, with a
+  // damaging move it can learn.
+  const offense = POKEMON_TYPES.map((type) => {
+    const hitters = members.flatMap((member) => {
+      const own = (member.matchups.offense[type] ?? 1) > 1;
+      const viaMove =
+        !own && countMoves && !!moveCoverage[member.id]?.hits.includes(type);
+      return own || viaMove ? [{ member, viaMove }] : [];
+    });
+    return { type, hitters };
+  });
   const weaknesses = teamWeaknesses(defense);
-  const gaps = teamCoverageGaps(offense);
+  const gaps = offense
+    .filter((row) => row.hitters.length === 0)
+    .map((row) => row.type);
   const weakCounts = Object.fromEntries(
     defense.map((row) => [row.type, row.weak]),
   );
@@ -148,6 +188,15 @@ export function TeamAnalysis({ members }: { members: TeamMember[] }) {
           <label className="flex cursor-pointer items-center gap-2 text-sm">
             <input
               type="checkbox"
+              checked={countAbilities}
+              onChange={(event) => setCountAbilities(event.target.checked)}
+              className="size-4"
+            />
+            {t("team.countAbilities")}
+          </label>
+          <label className="flex cursor-pointer items-center gap-2 text-sm">
+            <input
+              type="checkbox"
               checked={onlyRisks}
               onChange={(event) => setOnlyRisks(event.target.checked)}
               className="size-4"
@@ -183,6 +232,11 @@ export function TeamAnalysis({ members }: { members: TeamMember[] }) {
                           className="size-12"
                         />
                         <span className="w-full truncate">{member.name}</span>
+                        {defenseOf.get(member.id)?.abilityLabel && (
+                          <span className="w-full truncate text-xs font-normal text-muted">
+                            {defenseOf.get(member.id)?.abilityLabel}
+                          </span>
+                        )}
                       </span>
                     </th>
                   ))}
@@ -213,11 +267,19 @@ export function TeamAnalysis({ members }: { members: TeamMember[] }) {
                       <TypeBadge type={row.type} compact />
                     </th>
                     {members.map((member) => {
-                      const value = member.matchups.defense[row.type] ?? 1;
+                      const value =
+                        defenseOf.get(member.id)?.defense[row.type] ?? 1;
+                      const byAbility =
+                        value !== (member.matchups.defense[row.type] ?? 1);
                       return (
                         <td
                           key={member.id}
-                          className={`${cell} ${TONE_CLASS[multiplierTone(value, "defense")]}`}
+                          title={
+                            byAbility
+                              ? defenseOf.get(member.id)?.abilityLabel ?? undefined
+                              : undefined
+                          }
+                          className={`${cell} ${TONE_CLASS[multiplierTone(value, "defense")]} ${byAbility ? "underline decoration-dotted underline-offset-4" : ""}`}
                         >
                           <Multiplier value={value} />
                         </td>
@@ -242,7 +304,18 @@ export function TeamAnalysis({ members }: { members: TeamMember[] }) {
       </section>
 
       <section className="flex flex-col gap-3 border-t border-border pt-6">
-        <h3 className="text-lg font-semibold">{t("team.offense")}</h3>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-lg font-semibold">{t("team.offense")}</h3>
+          <label className="flex cursor-pointer items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={countMoves}
+              onChange={(event) => setCountMoves(event.target.checked)}
+              className="size-4"
+            />
+            {t("team.countMoves")}
+          </label>
+        </div>
         <Scroller label={t("team.offense")}>
           <table className="w-full border-collapse text-sm">
             <caption className="sr-only">{t("team.offenseCaption")}</caption>
@@ -251,8 +324,11 @@ export function TeamAnalysis({ members }: { members: TeamMember[] }) {
                 <th scope="col" className="px-2 py-1.5 text-left font-medium">
                   {t("team.defendType")}
                 </th>
-                <th scope="col" className="px-2 py-1.5 text-center font-medium">
+                <th scope="col" className="px-2 py-1.5 text-left font-medium">
                   {t("team.strongAttackers")}
+                </th>
+                <th scope="col" className="w-16 px-2 py-1.5 text-center font-medium">
+                  <span className="sr-only">#</span>
                 </th>
               </tr>
             </thead>
@@ -265,10 +341,35 @@ export function TeamAnalysis({ members }: { members: TeamMember[] }) {
                   <th scope="row" className="px-2 py-1.5 text-left font-normal">
                     <TypeBadge type={row.type} compact />
                   </th>
+                  <td className="px-2 py-1">
+                    <ul className="flex flex-wrap items-center gap-1">
+                      {row.hitters.map(({ member, viaMove }) => (
+                        <li
+                          key={member.id}
+                          title={
+                            viaMove
+                              ? `${member.name} (${t("team.viaMove")})`
+                              : member.name
+                          }
+                          className={`rounded-md ${viaMove ? "border border-dashed border-muted" : "border border-transparent"}`}
+                        >
+                          <GameSprite
+                            id={member.id}
+                            sprites={member.gameSprites}
+                            className="size-9"
+                          />
+                          <span className="sr-only">
+                            {member.name}
+                            {viaMove ? ` (${t("team.viaMove")})` : ""}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </td>
                   <td
-                    className={`${cell} ${row.superEffective === 0 ? TONE_CLASS.bad : ""}`}
+                    className={`${cell} ${row.hitters.length === 0 ? TONE_CLASS.bad : ""}`}
                   >
-                    {row.superEffective}
+                    {row.hitters.length}
                   </td>
                 </tr>
               ))}

@@ -4,9 +4,12 @@ import { useMemo } from "react";
 import { useAiAvailable } from "@/hooks/useAiAvailable";
 import { useLanguage } from "@/hooks/useLanguage";
 import { usePokemonDetails } from "@/hooks/usePokemonDetails";
-import { useTeamAdvice } from "@/hooks/useTeamAdvice";
+import {
+  fullTeamAdviceStore,
+  teamAdviceStore,
+  useTeamAdvice,
+} from "@/hooks/useTeamAdvice";
 import { AI_LANGUAGE_NAMES } from "@/lib/ai/build-advice";
-import type { FullTeamAdvice } from "@/lib/ai/team-advice";
 import { pickText } from "@/lib/i18n/languages";
 import { formatName, formatNumber } from "@/lib/pokedex/format";
 import { typeBackground } from "@/lib/pokedex/type-colors";
@@ -45,8 +48,8 @@ export function TeamAdvisor({
 }: Props) {
   const { language, t } = useLanguage();
   const available = useAiAvailable();
-  const { advice, loading, failed, request, dismiss } = useTeamAdvice();
-  const fullTeam = useTeamAdvice<FullTeamAdvice>();
+  const { advice, loading, failed, request, dismiss } = useTeamAdvice(teamAdviceStore);
+  const fullTeam = useTeamAdvice(fullTeamAdviceStore);
 
   const suggestedIds = useMemo(
     () =>
