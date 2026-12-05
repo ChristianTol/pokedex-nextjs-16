@@ -8,13 +8,33 @@ import {
   type BuildAdviceRequest,
 } from "@/lib/ai/build-advice";
 import { pickText } from "@/lib/i18n/languages";
+import { abilityDescriptionForGame } from "@/lib/pokedex/game-detail";
 import type { PokemonDetail } from "@/lib/pokeapi/detail";
 import { formatName } from "@/lib/pokedex/format";
 import { learnableMoves } from "@/lib/pokedex/learnable-moves";
 import type { SavedBuild } from "@/lib/pokedex/saved-builds";
-import { TRAINING_STAT_ORDER } from "@/lib/pokedex/training-advice";
+import {
+  MAX_EV_PER_STAT,
+  natureStatEffect,
+} from "@/lib/pokedex/training-advice";
 import type { TrainingBuildKind } from "@/lib/pokedex/training-builds";
-import { STAT_LABELS } from "./stat-style";
+import { BattleItemChip, BattleItemDescription } from "./BattleItem";
+import { ClampedText } from "./ClampedText";
+import { MoveChip } from "./MoveChip";
+import { STAT_COLORS, STAT_LABELS } from "./stat-style";
+
+/** The usual order of the stats, as everywhere else in the app. */
+const EV_ORDER = [
+  "hp",
+  "attack",
+  "defense",
+  "special-attack",
+  "special-defense",
+  "speed",
+] as const;
+
+const LABEL_CLASS =
+  "pt-0.5 text-[11px] font-medium uppercase tracking-wide text-muted break-words";
 
 type Props = {
   detail: PokemonDetail;
@@ -108,10 +128,38 @@ export function AiBuildAdvisor({
     const entry = detail.abilities.find(({ name }) => name === slug);
     return (entry && pickText(entry.names, language)) || formatName(slug);
   };
+  const abilityDescription = (slug: string) => {
+    const entry = detail.abilities.find(({ name }) => name === slug);
+    return entry ? abilityDescriptionForGame(entry, game, language) : null;
+  };
   const statLabel = (stat: string) => {
     const key = STAT_LABELS[stat];
     return key ? t(key) : formatName(stat);
   };
+  /** A stat name with a dot in the colour the stat has everywhere else. */
+  const statName = (stat: string) => (
+    <span className="inline-flex items-center gap-1 font-medium">
+      <span
+        aria-hidden="true"
+        className={`size-2 rounded-full ${STAT_COLORS[stat] ?? "bg-accent"}`}
+      />
+      {statLabel(stat)}
+    </span>
+  );
+  const adviceMoves = advice
+    ? advice.moves.map((slug) => ({
+        slug,
+        info: moves.data
+          ? learnableMoves(moves.data).find(({ name }) => name === slug)
+          : undefined,
+      }))
+    : [];
+  const shownEvs = advice
+    ? EV_ORDER.filter((stat) => (advice.evs[stat] ?? 0) > 0)
+    : [];
+  const natureEffect = advice
+    ? natureStatEffect(advice.nature)
+    : { increasedStat: "", decreasedStat: "" };
 
   return (
     <div data-pokemon-swipe-exempt className="grid gap-2">
@@ -142,49 +190,117 @@ export function AiBuildAdvisor({
       {advice && (
         <section
           aria-label={t("ai.proposal")}
-          className="grid gap-2 rounded-lg border border-border/50 bg-surface p-3 text-sm"
+          className="grid gap-4 rounded-lg border border-border/50 bg-surface p-4 text-sm"
         >
-          <p className="font-semibold">
-            {t("ai.proposal")}
-            {advice.role ? `: ${advice.role}` : ""}
-          </p>
-          <ul className="grid gap-1 text-xs">
-            <li>
-              {t("build.nature")}: {t(`nature.${advice.nature}`)}
-            </li>
-            <li>
-              {t("detail.evs")}:{" "}
-              {TRAINING_STAT_ORDER.filter((stat) => advice.evs[stat] > 0)
-                .map((stat) => `${statLabel(stat)} ${advice.evs[stat]}`)
-                .join(", ") || "-"}
-            </li>
-            <li>
-              {t("detail.buildAbility")}: {abilityName(advice.ability)}
-            </li>
-            {advice.item && (
-              <li>
-                {t("build.item")}: {formatName(advice.item)}
-              </li>
+          <div className="grid gap-0.5">
+            <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
+              {t("ai.proposal")}
+            </p>
+            {advice.role && (
+              <p className="text-base font-semibold">{advice.role}</p>
             )}
-            <li>
-              {t("detail.suggestedMoves")}:{" "}
-              {advice.moves.map(moveName).join(", ")}
-            </li>
-          </ul>
-          {advice.reason && <p className="text-xs">{advice.reason}</p>}
-          <p className="text-[11px] text-muted">{t("ai.disclaimer")}</p>
-          <div className="flex gap-2">
+          </div>
+          <dl className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 gap-y-3 text-sm">
+            <dt className={LABEL_CLASS}>{t("build.nature")}</dt>
+            <dd className="flex flex-wrap items-center gap-2">
+              <span className="font-medium">
+                {t(`nature.${advice.nature}`)}
+              </span>
+              {natureEffect.increasedStat && (
+                <span className="rounded-full bg-surface-muted px-2 py-0.5 text-xs text-muted">
+                  <span className="text-red-600 dark:text-red-400">↑</span>{" "}
+                  {statLabel(natureEffect.increasedStat)}{" "}
+                  <span className="text-blue-700 dark:text-blue-400">↓</span>{" "}
+                  {statLabel(natureEffect.decreasedStat)}
+                </span>
+              )}
+            </dd>
+            <dt className={LABEL_CLASS}>{t("detail.evs")}</dt>
+            <dd>
+              {shownEvs.length > 0 ? (
+                <ul className="grid gap-1.5">
+                  {shownEvs.map((stat) => (
+                    <li
+                      key={stat}
+                      className="grid grid-cols-[6.5rem_minmax(0,1fr)_2rem] items-center gap-2 text-xs"
+                    >
+                      {statName(stat)}
+                      <span
+                        aria-hidden="true"
+                        className="h-1.5 overflow-hidden rounded-full bg-surface-muted"
+                      >
+                        <span
+                          className={`block h-full rounded-full ${STAT_COLORS[stat] ?? "bg-accent"}`}
+                          style={{
+                            width: `${Math.min(100, (advice.evs[stat] / MAX_EV_PER_STAT) * 100)}%`,
+                          }}
+                        />
+                      </span>
+                      <span className="text-right font-medium tabular-nums">
+                        {advice.evs[stat]}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                "-"
+              )}
+            </dd>
+            <dt className={LABEL_CLASS}>{t("detail.buildAbility")}</dt>
+            <dd className="grid gap-0.5">
+              <span className="font-medium">{abilityName(advice.ability)}</span>
+              <ClampedText text={abilityDescription(advice.ability)} />
+            </dd>
+            {advice.item && (
+              <>
+                <dt className={LABEL_CLASS}>{t("build.item")}</dt>
+                <dd className="grid gap-0.5">
+                  <BattleItemChip item={advice.item} />
+                  <BattleItemDescription item={advice.item} />
+                </dd>
+              </>
+            )}
+            <dt className={LABEL_CLASS}>{t("detail.suggestedMoves")}</dt>
+            <dd>
+              <ul className="flex flex-wrap gap-2 text-xs">
+                {adviceMoves.map(({ slug, info }) =>
+                  info ? (
+                    <MoveChip key={slug} move={info} />
+                  ) : (
+                    <li
+                      key={slug}
+                      className="rounded-full border border-border/50 bg-surface-muted px-2.5 py-1 font-medium"
+                    >
+                      {moveName(slug)}
+                    </li>
+                  ),
+                )}
+              </ul>
+            </dd>
+          </dl>
+          {advice.reason && (
+            <div className="grid gap-1 border-t border-border/50 pt-3">
+              <p className="text-sm leading-relaxed">{advice.reason}</p>
+              <p className="text-[11px] text-muted">{t("ai.disclaimer")}</p>
+            </div>
+          )}
+          {!advice.reason && (
+            <p className="border-t border-border/50 pt-3 text-[11px] text-muted">
+              {t("ai.disclaimer")}
+            </p>
+          )}
+          <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => apply(advice)}
-              className="h-8 rounded-lg bg-foreground px-3 text-sm font-medium text-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+              className="h-9 flex-1 rounded-lg bg-foreground px-4 text-sm font-semibold text-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground sm:flex-none"
             >
               {t("ai.apply")}
             </button>
             <button
               type="button"
               onClick={dismiss}
-              className="h-8 rounded-lg border border-border/50 px-3 text-sm font-medium hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+              className="h-9 rounded-lg px-3 text-sm font-medium text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
             >
               {t("ai.dismiss")}
             </button>

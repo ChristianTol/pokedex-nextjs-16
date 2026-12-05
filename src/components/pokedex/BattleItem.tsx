@@ -7,6 +7,7 @@ import { pickText } from "@/lib/i18n/languages";
 import { itemsOutsideList } from "@/lib/pokedex/battle-items";
 import { formatName } from "@/lib/pokedex/format";
 import { normalizeSearch } from "@/lib/pokedex/search";
+import { ClampedText } from "./ClampedText";
 import { ItemSprite } from "./ItemSprite";
 
 /** The localized name and description of an item slug. */
@@ -18,6 +19,13 @@ function useItemText(items: readonly string[]) {
       pickText(info[item]?.names, language) ?? formatName(item),
     description: (item: string) => pickText(info[item]?.descriptions, language),
   };
+}
+
+/** The description of a held item, in muted text. */
+export function BattleItemDescription({ item }: { item: string }) {
+  const { description } = useItemText([item]);
+  const text = description(item);
+  return <ClampedText text={text ?? null} />;
 }
 
 /** A held item with its picture. */
