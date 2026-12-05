@@ -3,6 +3,7 @@ import {
   buildAdviceProblem,
   parseBuildAdviceRequest,
   shortlistMoves,
+  speedLine,
   validateBuildAdvice,
 } from "@/lib/ai/build-advice";
 
@@ -159,5 +160,47 @@ describe("shortlistMoves", () => {
   it("keeps strong attacks of the main stat and useful setup moves", () => {
     const names = shortlistMoves(request as never).map(({ name }) => name);
     expect(names).toEqual(["earthquake", "swords-dance"]);
+  });
+});
+
+describe("speed", () => {
+  const sweeper = {
+    ...request,
+    stats: [
+      { name: "special-attack", value: 100 },
+      { name: "speed", value: 80 },
+    ],
+  };
+  const build = {
+    role: "Special sweeper",
+    nature: "modest" as const,
+    evs: { "special-attack": 252, speed: 252, hp: 4 },
+    ability: "rough-skin",
+    item: null,
+    moves: ["earthquake"],
+    reason: "",
+  };
+
+  it("gives the speed tier", () => {
+    expect(speedLine([{ name: "speed", value: 130 }])).toBe("130 (tier high)");
+    expect(speedLine([{ name: "speed", value: 80 }])).toBe("80 (tier medium)");
+    expect(speedLine([{ name: "speed", value: 45 }])).toBe("45 (tier low)");
+  });
+
+  it("allows a power nature next to speed EVs and a speed nature alike", () => {
+    expect(buildAdviceProblem(build, sweeper as never)).toBeNull();
+    expect(
+      buildAdviceProblem({ ...build, nature: "timid" }, sweeper as never),
+    ).toBeNull();
+  });
+
+  it("rejects a nature that fights the EVs", () => {
+    expect(
+      buildAdviceProblem({ ...build, nature: "quiet" }, sweeper as never),
+    ).toMatch(/lowers speed/);
+    const noSpeed = { ...build, evs: { "special-attack": 252, hp: 252 } };
+    expect(
+      buildAdviceProblem({ ...noSpeed, nature: "timid" }, sweeper as never),
+    ).toMatch(/raises speed/);
   });
 });

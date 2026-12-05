@@ -176,7 +176,7 @@ export const BUILD_ADVICE_SYSTEM_PROMPT = `You are a competitive Pokémon build 
 Rules:
 - Choose the ability only from the given abilities, the item only from the given items, and the moves only from the given moves (use the exact slugs).
 - Nature: first decide which stats the EVs boost, then choose the nature that raises the most important of those stats and lowers a stat the build does not use (for example the unused attack stat of a special attacker). Never choose a neutral nature (hardy, docile, serious, bashful, quirky). Natures: ${NATURE_GUIDE}.
-- Speed matters: fast attackers usually want a speed-raising nature (timid, jolly, hasty, naive) or max speed EVs; bulky builds use bold, calm, impish, careful, relaxed or sassy depending on the stats they need.
+- Speed: the prompt gives the speed tier. A speed-raising nature (timid, jolly, hasty, naive) with speed EVs is one good option, most of all for fast Pokémon (tier high), but it is not the default: a power nature (modest, adamant) with max attack EVs, or a bulkier spread, can be better for a medium or slow Pokémon or another role. Weigh the options for this Pokémon and vary your choice; do not always pick the same kind of build. Keep nature and EVs consistent: raise speed only when you invest in it, and never lower a stat you invest in.
 - Pick at most ${MAX_BUILD_MOVES} different moves that work together as a set. Think about the role, STAB, coverage and, where it fits, setup or support moves.
 - EVs: whole numbers per stat, at most ${MAX_EV_PER_STAT} per stat and at most ${MAX_TOTAL_EVS} in total. Spend them all, in the usual pattern 252/252/4 (or 252 in one stat and the rest spread over two). Never spread them evenly. Give every stat a value (0 if unused).
 - Moves: include one or two STAB attacks and, if useful, one coverage move. Physical attackers use physical moves, special attackers special moves.
@@ -206,6 +206,7 @@ export function buildAdvicePrompt(request: BuildAdviceRequest): string {
     `Base stats: ${stats}`,
     `Abilities: ${request.abilities.join(", ")}`,
     `Best attack stat: ${bestAttackStat(request.stats)}`,
+    `Speed: ${speedLine(request.stats)}`,
     `Items: ${request.items.join(", ") || "none available"}`,
     `Language for role and reason: ${request.language}`,
     "",
@@ -349,6 +350,17 @@ const STATUS_MOVES_WORTH_SHOWING = new Set([
 
 const MAX_MOVES_SHOWN = 60;
 
+const FAST_SPEED = 100;
+const SLOW_SPEED = 70;
+
+/** The base speed with its tier, so the model need not guess what 80 means. */
+export function speedLine(stats: BuildAdviceRequest["stats"]): string {
+  const speed = stats.find((stat) => stat.name === "speed")?.value ?? 0;
+  const tier =
+    speed >= FAST_SPEED ? "high" : speed >= SLOW_SPEED ? "medium" : "low";
+  return `${speed} (tier ${tier})`;
+}
+
 /** The better of the two attack stats, from the base stats. */
 export function bestAttackStat(
   stats: BuildAdviceRequest["stats"],
@@ -408,6 +420,14 @@ export function buildAdviceProblem(
   const { increasedStat, decreasedStat } = natureStatEffect(advice.nature);
   if (!increasedStat) {
     return `${advice.nature} is a neutral nature. Choose a nature that raises one stat and lowers another.`;
+  }
+  // Consistency, not preference: a nature may not fight against the EVs.
+  const speedEvs = advice.evs.speed ?? 0;
+  if (decreasedStat === "speed" && speedEvs >= 200) {
+    return `${advice.nature} lowers speed, but the build puts ${speedEvs} EVs in speed. Pick another nature or spend the EVs elsewhere.`;
+  }
+  if (increasedStat === "speed" && speedEvs < 100) {
+    return `${advice.nature} raises speed, but the build puts only ${speedEvs} EVs in speed. Invest in speed or pick another nature.`;
   }
   if (request.kind === "offensive") {
     const best = bestAttackStat(request.stats);
