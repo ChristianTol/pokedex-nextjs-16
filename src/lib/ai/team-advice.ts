@@ -8,12 +8,15 @@ import {
   teamWeaknesses,
 } from "@/lib/pokedex/team";
 import type { IndexedPokemon } from "@/lib/pokedex/stats-index";
+import { POKEMON_TYPES } from "@/lib/pokedex/types";
 
 /** What the client sends: the species ids of the team and the reply language. */
 export type TeamAdviceRequest = {
   members: number[];
   /** English name of the language the text is written in. */
   language: string;
+  /** "team": build a whole team from scratch instead of reviewing this one. */
+  mode?: "team";
 };
 
 /** A validated answer; every suggestion is one of the candidates. */
@@ -42,9 +45,10 @@ export type TeamPokemon = {
 
 const MAX_TEXT = 700;
 const MAX_TIP = 220;
-const MAX_SUGGESTIONS = 3;
-const MAX_TIPS = 3;
-const MAX_CANDIDATES = 24;
+const MAX_SUGGESTIONS = 6;
+const MAX_TIPS = 6;
+const MAX_CANDIDATES = 36;
+const MAX_FULL_TEAM_CANDIDATES = 48;
 const MAX_PER_TYPE_COMBINATION = 3;
 const MIN_CANDIDATE_TOTAL = 450;
 
@@ -54,9 +58,10 @@ export function parseTeamAdviceRequest(
 ): TeamAdviceRequest | null {
   if (typeof value !== "object" || value === null) return null;
   const body = value as Record<string, unknown>;
+  const teamMode = body.mode === "team";
   if (
     !Array.isArray(body.members) ||
-    body.members.length === 0 ||
+    (body.members.length === 0 && !teamMode) ||
     body.members.length > MAX_TEAM_SIZE ||
     !body.members.every((id) => Number.isInteger(id) && (id as number) > 0) ||
     new Set(body.members).size !== body.members.length
@@ -69,7 +74,10 @@ export function parseTeamAdviceRequest(
   ) {
     return null;
   }
-  return { members: body.members as number[], language: body.language };
+  const members = body.members as number[];
+  return teamMode
+    ? { members, language: body.language, mode: "team" }
+    : { members, language: body.language };
 }
 
 const relationsOf = (
@@ -220,9 +228,9 @@ export const TEAM_ADVICE_SYSTEM_PROMPT = `You are a competitive Pokémon team ad
 Rules:
 - Base everything on the numbers in the prompt (weaknesses, coverage gaps, attackers and speed). Do not invent facts about the team.
 - "verdict": two to four sentences on how balanced the team is: its biggest weakness, what it covers well and what it lacks.
-- "suggestions": up to ${MAX_SUGGESTIONS} Pokémon, only from the given candidates (use the exact name). Pick candidates that fix different problems, and prefer ones that also fit the team's missing role (for example a fast or special attacker when the team lacks one). Each "reason" is one or two sentences that name the weakness it resists or the gap it covers.
+- "suggestions": as many useful Pokémon as needed, up to ${MAX_SUGGESTIONS}, only from the given candidates (use the exact name). The goal is a team that resists every weakness and hits every type for extra damage: together the suggestions must cover as many listed weaknesses AND as many coverage gaps as possible, so pick candidates that fix different problems and avoid overlap. Also prefer ones that fit the team's missing role (for example a fast or special attacker when the team lacks one). Each "reason" is one or two sentences that name the weaknesses it resists and the gaps it covers.
 - "replaces": when the team is full (no free slot), the exact name of the team member to swap out for that suggestion: the weakest link, for example the member that is weak to the most team weaknesses, adds nothing the team lacks, or has the lowest total. Say in the reason why that member goes. Prefer different members for different suggestions. When the team has a free slot, use an empty string.
-- "tips": up to ${MAX_TIPS} short, practical tips (for example a type to watch out for, a role to fill, or a move type to add). Each is one sentence.
+- "tips": give as many short, practical tips as are useful, up to ${MAX_TIPS}: one for each weakness or coverage gap the suggestions do not fix (for example a move type to teach), plus role advice (speed, physical/special balance). Each is one sentence.
 - Write verdict, reasons and tips in the requested language. Keep Pokémon names as given.`;
 
 const stat = (value: number) => String(value);
@@ -316,4 +324,242 @@ export function validateTeamAdvice(
     .filter(Boolean)
     .slice(0, MAX_TIPS);
   return { verdict, suggestions, tips };
+}
+
+/* ---------------------------------------------------------------------- */
+/* A whole team from scratch                                               */
+/* ---------------------------------------------------------------------- */
+
+export type FullTeamMember = {
+  id: number;
+  name: string;
+  types: string[];
+  reason: string;
+};
+
+/** A validated full team; weaknesses and gaps are computed, not claimed. */
+export type FullTeamAdvice = {
+  verdict: string;
+  members: FullTeamMember[];
+  /** Types the team is weak to as a whole. */
+  weaknesses: string[];
+  /** Types no member hits for extra damage. */
+  gaps: string[];
+  tips: string[];
+};
+
+export type FullTeamCandidate = TeamPokemon & {
+  /** Types its own types hit for extra damage. */
+  hits: string[];
+  /** Types it takes extra damage from. */
+  weakTo: string[];
+  /** Types it takes less damage from, or none. */
+  resists: string[];
+};
+
+/**
+ * The Pokémon a full team is chosen from: not legendary, mythical or baby, a
+ * good base stat total, and ranked on how much they hit and resist. At most
+ * two of the same type pair so the list is varied.
+ */
+export function fullTeamCandidates(
+  pool: readonly TeamPokemon[],
+  relations: Record<string, TypeRelations>,
+): FullTeamCandidate[] {
+  const scored = pool
+    .filter(
+      (pokemon) =>
+        pokemon.stats.special === null &&
+        pokemon.stats.total >= MIN_CANDIDATE_TOTAL,
+    )
+    .map((pokemon) => {
+      const { defense, offense } = matchupsFor(pokemon, relations);
+      const candidate: FullTeamCandidate = {
+        ...pokemon,
+        hits: POKEMON_TYPES.filter((type) => (offense[type] ?? 1) > 1),
+        weakTo: POKEMON_TYPES.filter((type) => (defense[type] ?? 1) > 1),
+        resists: POKEMON_TYPES.filter((type) => (defense[type] ?? 1) < 1),
+      };
+      const score =
+        candidate.hits.length * 2 +
+        candidate.resists.length -
+        candidate.weakTo.length;
+      return { candidate, score };
+    })
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        b.candidate.stats.total - a.candidate.stats.total ||
+        a.candidate.id - b.candidate.id,
+    );
+
+  const perCombination = new Map<string, number>();
+  const chosen: FullTeamCandidate[] = [];
+  for (const { candidate } of scored) {
+    const key = [...candidate.types].sort().join("/");
+    const count = perCombination.get(key) ?? 0;
+    if (count >= 2) continue;
+    perCombination.set(key, count + 1);
+    chosen.push(candidate);
+    if (chosen.length >= MAX_FULL_TEAM_CANDIDATES) break;
+  }
+  return chosen;
+}
+
+/** The weaknesses and coverage gaps of a team, from the real type chart. */
+export function teamCoverage(
+  members: readonly TeamPokemon[],
+  relations: Record<string, TypeRelations>,
+): { weaknesses: string[]; gaps: string[] } {
+  const matchups = members.map((member) => matchupsFor(member, relations));
+  return {
+    weaknesses: teamWeaknesses(teamDefense(matchups)),
+    gaps: teamCoverageGaps(teamOffense(matchups)),
+  };
+}
+
+/**
+ * A team picked without the model: each step adds the candidate that leaves
+ * the fewest coverage gaps and team weaknesses. Used when the model's answer
+ * is not usable, so the user still gets a team that covers every type.
+ */
+export function greedyFullTeam(
+  candidates: readonly FullTeamCandidate[],
+  relations: Record<string, TypeRelations>,
+): FullTeamCandidate[] {
+  const matchups = new Map(
+    candidates.map((c) => [c.id, matchupsFor(c, relations)]),
+  );
+  const chosen: FullTeamCandidate[] = [];
+  while (chosen.length < MAX_TEAM_SIZE) {
+    let best: FullTeamCandidate | null = null;
+    let bestScore = Infinity;
+    for (const candidate of candidates) {
+      if (chosen.includes(candidate)) continue;
+      const all = [...chosen, candidate].flatMap((c) => matchups.get(c.id) ?? []);
+      const problems =
+        teamCoverageGaps(teamOffense(all)).length * 3 +
+        teamWeaknesses(teamDefense(all)).length * 2;
+      const score = problems * 10_000 - candidate.stats.total;
+      if (score < bestScore) {
+        best = candidate;
+        bestScore = score;
+      }
+    }
+    if (!best) break;
+    chosen.push(best);
+  }
+  return chosen;
+}
+
+export const FULL_TEAM_SCHEMA = {
+  type: "object",
+  properties: {
+    verdict: { type: "string" },
+    members: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          pokemon: { type: "string" },
+          reason: { type: "string" },
+        },
+        required: ["pokemon", "reason"],
+        additionalProperties: false,
+      },
+    },
+    tips: { type: "array", items: { type: "string" } },
+  },
+  required: ["verdict", "members", "tips"],
+  additionalProperties: false,
+} as const;
+
+export const FULL_TEAM_SYSTEM_PROMPT = `You are a competitive Pokémon team builder. You build one team of exactly ${MAX_TEAM_SIZE} Pokémon.
+
+Rules:
+- Choose exactly ${MAX_TEAM_SIZE} different Pokémon, only from the given candidates (use the exact name).
+- The team must hit every one of the 18 types for extra damage: use each candidate's "hits" list and check that the union of your picks contains all 18 types.
+- Keep the team's shared weaknesses low: never let three or more picks share a "weak to" type, and prefer picks whose "resists" cover the others' weaknesses.
+- Mix physical and special attackers and include at least one fast Pokémon (speed 100+).
+- "members": one entry per pick; each "reason" is one sentence on the role it plays and which types it hits or resists.
+- "verdict": two to three sentences on how the team covers all types and what its one remaining risk is.
+- "tips": up to ${MAX_TIPS} short, practical tips for playing this team (each one sentence).
+- Write verdict, reasons and tips in the requested language. Keep Pokémon names as given.`;
+
+/** The prompt for a full team: the candidates with what they hit and resist. */
+export function fullTeamPrompt(
+  request: Pick<TeamAdviceRequest, "language">,
+  candidates: readonly FullTeamCandidate[],
+): string {
+  const list = (items: readonly string[]) =>
+    items.length ? items.join(",") : "none";
+  return [
+    `Language: ${request.language}`,
+    `All types: ${POKEMON_TYPES.join(", ")}`,
+    "",
+    "Candidates (name | types | total | attacker | speed | hits | weak to | resists):",
+    ...candidates.map(
+      (c) =>
+        `${c.name} | ${c.types.join("/")} | ${c.stats.total} | ${betterAttack(c.stats)} | ${c.stats.speed} | ${list(c.hits)} | ${list(c.weakTo)} | ${list(c.resists)}`,
+    ),
+  ].join("\n");
+}
+
+type FullTeamPick = { candidate: FullTeamCandidate; reason: string };
+
+/** Wraps picks with the computed weaknesses and gaps of the whole team. */
+export function fullTeamAdvice(
+  verdict: string,
+  picks: readonly FullTeamPick[],
+  tips: string[],
+  relations: Record<string, TypeRelations>,
+): FullTeamAdvice {
+  return {
+    verdict,
+    members: picks.map(({ candidate, reason }) => ({
+      id: candidate.id,
+      name: candidate.name,
+      types: candidate.types,
+      reason,
+    })),
+    ...teamCoverage(
+      picks.map(({ candidate }) => candidate),
+      relations,
+    ),
+    tips,
+  };
+}
+
+/**
+ * Keeps a full team only when it holds exactly six different candidates; the
+ * weaknesses and gaps shown come from the type chart, not from the model.
+ */
+export function validateFullTeam(
+  value: unknown,
+  candidates: readonly FullTeamCandidate[],
+  relations: Record<string, TypeRelations>,
+): FullTeamAdvice | null {
+  if (typeof value !== "object" || value === null) return null;
+  const answer = value as Record<string, unknown>;
+  const verdict = text(answer.verdict, MAX_TEXT);
+  if (!verdict || !Array.isArray(answer.members)) return null;
+
+  const byName = new Map(candidates.map((c) => [c.name, c]));
+  const seen = new Set<string>();
+  const picks: FullTeamPick[] = [];
+  for (const entry of answer.members) {
+    const item = entry as { pokemon?: unknown; reason?: unknown };
+    const candidate =
+      typeof item?.pokemon === "string" ? byName.get(item.pokemon) : undefined;
+    if (!candidate || seen.has(candidate.name)) continue;
+    seen.add(candidate.name);
+    picks.push({ candidate, reason: text(item.reason, MAX_TEXT) });
+  }
+  if (picks.length !== MAX_TEAM_SIZE) return null;
+
+  const tips = (Array.isArray(answer.tips) ? answer.tips : [])
+    .map((tip) => text(tip, MAX_TIP))
+    .filter(Boolean)
+    .slice(0, MAX_TIPS);
+  return fullTeamAdvice(verdict, picks, tips, relations);
 }

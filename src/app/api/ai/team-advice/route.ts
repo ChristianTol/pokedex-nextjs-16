@@ -1,12 +1,19 @@
 import { NextResponse } from "next/server";
 import {
+  FULL_TEAM_SCHEMA,
+  FULL_TEAM_SYSTEM_PROMPT,
   TEAM_ADVICE_SCHEMA,
   TEAM_ADVICE_SYSTEM_PROMPT,
+  fullTeamAdvice,
+  fullTeamCandidates,
+  fullTeamPrompt,
+  greedyFullTeam,
   matchupsFor,
   parseTeamAdviceRequest,
   teamAdvicePrompt,
   teamCandidates,
   teamFacts,
+  validateFullTeam,
   validateTeamAdvice,
   type TeamPokemon,
 } from "@/lib/ai/team-advice";
@@ -61,6 +68,36 @@ export async function POST(request: Request) {
         { name: chart.name, damage_relations: chart.relations },
       ]),
     );
+    if (advice.mode === "team") {
+      const candidates = fullTeamCandidates(pool, relations);
+      const prompt = fullTeamPrompt(advice, candidates);
+      for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+        const answer = await generateJson({
+          system: FULL_TEAM_SYSTEM_PROMPT,
+          prompt:
+            attempt === 0
+              ? prompt
+              : `${prompt}\n\nYour previous answer was rejected: pick exactly six different Pokémon from the candidates, using the exact names.`,
+          schema: FULL_TEAM_SCHEMA,
+        }).catch(() => null);
+        const team = validateFullTeam(answer, candidates, relations);
+        if (team) return NextResponse.json(team);
+      }
+      // The model's answer was not usable: still give a team that covers
+      // every type, picked from the type chart alone (no text).
+      return NextResponse.json(
+        fullTeamAdvice(
+          "",
+          greedyFullTeam(candidates, relations).map((candidate) => ({
+            candidate,
+            reason: "",
+          })),
+          [],
+          relations,
+        ),
+      );
+    }
+
     const byId = new Map(pool.map((pokemon) => [pokemon.id, pokemon]));
     const team = advice.members.flatMap((id) => byId.get(id) ?? []);
     if (team.length !== advice.members.length) {

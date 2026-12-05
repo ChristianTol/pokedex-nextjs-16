@@ -18,7 +18,7 @@ import { TypeBadge } from "./TypeBadge";
 
 export function TeamBuilder({ entries }: { entries: PokemonIndexEntry[] }) {
   const { language, t } = useLanguage();
-  const { team, add, remove, replace } = useTeam();
+  const { team, add, remove, replace, setTeam } = useTeam();
   const { details, failed, retry } = usePokemonDetails(team);
   const entryById = useMemo(
     () => new Map(entries.map((entry) => [entry.id, entry])),
@@ -115,7 +115,17 @@ export function TeamBuilder({ entries }: { entries: PokemonIndexEntry[] }) {
       </section>
 
       {team.length === 0 ? (
-        <p className="text-muted">{t("team.empty")}</p>
+        <div className="flex flex-col gap-4">
+          <p className="text-muted">{t("team.empty")}</p>
+          <TeamAdvisor
+            team={team}
+            ready={false}
+            full={false}
+            onAdd={add}
+            onReplace={replace}
+            onSetTeam={setTeam}
+          />
+        </div>
       ) : (
         <section className="flex flex-col gap-4">
           {failed && (
@@ -144,6 +154,7 @@ export function TeamBuilder({ entries }: { entries: PokemonIndexEntry[] }) {
             full={full}
             onAdd={add}
             onReplace={replace}
+            onSetTeam={setTeam}
           />
           {loaded.length > 0 && <TeamAnalysis members={loaded} />}
         </section>

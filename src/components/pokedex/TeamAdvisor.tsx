@@ -6,9 +6,11 @@ import { useLanguage } from "@/hooks/useLanguage";
 import { usePokemonDetails } from "@/hooks/usePokemonDetails";
 import { useTeamAdvice } from "@/hooks/useTeamAdvice";
 import { AI_LANGUAGE_NAMES } from "@/lib/ai/build-advice";
+import type { FullTeamAdvice } from "@/lib/ai/team-advice";
 import { pickText } from "@/lib/i18n/languages";
 import { formatName, formatNumber } from "@/lib/pokedex/format";
 import { typeBackground } from "@/lib/pokedex/type-colors";
+import { FullTeamPanel } from "./FullTeamPanel";
 import { GameSprite } from "./GameSprite";
 import { TypeBadge } from "./TypeBadge";
 
@@ -21,6 +23,8 @@ type Props = {
   onAdd: (id: number) => void;
   /** Swaps a team member for a suggestion, keeping its slot. */
   onReplace: (removeId: number, addId: number) => void;
+  /** Makes these species the whole team. */
+  onSetTeam: (ids: number[]) => void;
 };
 
 const SECTION_LABEL =
@@ -31,10 +35,18 @@ const SECTION_LABEL =
  * server only suggests Pokémon it picked from its own list; nothing is added
  * to the team until the user does it.
  */
-export function TeamAdvisor({ team, ready, full, onAdd, onReplace }: Props) {
+export function TeamAdvisor({
+  team,
+  ready,
+  full,
+  onAdd,
+  onReplace,
+  onSetTeam,
+}: Props) {
   const { language, t } = useLanguage();
   const available = useAiAvailable();
   const { advice, loading, failed, request, dismiss } = useTeamAdvice();
+  const fullTeam = useTeamAdvice<FullTeamAdvice>();
 
   const suggestedIds = useMemo(
     () =>
@@ -57,8 +69,19 @@ export function TeamAdvisor({ team, ready, full, onAdd, onReplace }: Props) {
       ? t("team.adviceNeedsTeam")
       : null;
 
+  const askFullTeam = () => {
+    if (!available) return;
+    dismiss();
+    fullTeam.request({
+      members: [],
+      language: AI_LANGUAGE_NAMES[language],
+      mode: "team",
+    });
+  };
+
   const ask = () => {
     if (disabledReason) return;
+    fullTeam.dismiss();
     request({ members: [...team], language: AI_LANGUAGE_NAMES[language] });
   };
 
@@ -80,20 +103,37 @@ export function TeamAdvisor({ team, ready, full, onAdd, onReplace }: Props) {
         >
           ✨ {t("team.advice")}
         </button>
-        {loading && (
+        <button
+          type="button"
+          onClick={askFullTeam}
+          disabled={!available || loading || fullTeam.loading}
+          className="h-9 rounded-lg border border-border/50 px-4 text-sm font-medium hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          ✨ {t("team.fullTeam")}
+        </button>
+        {(loading || fullTeam.loading) && (
           <span role="status" className="text-sm text-muted">
             {t("team.adviceLoading")}
           </span>
         )}
-        {!loading && disabledReason && (
+        {!loading && !fullTeam.loading && disabledReason && (
           <span className="text-sm text-muted">{disabledReason}</span>
         )}
       </div>
 
-      {failed && (
+      {(failed || fullTeam.failed) && (
         <p role="alert" className="text-sm text-muted">
           {t("team.adviceError")}
         </p>
+      )}
+
+      {fullTeam.advice && (
+        <FullTeamPanel
+          advice={fullTeam.advice}
+          hasTeam={team.length > 0}
+          onUse={onSetTeam}
+          onDismiss={fullTeam.dismiss}
+        />
       )}
 
       {advice && (

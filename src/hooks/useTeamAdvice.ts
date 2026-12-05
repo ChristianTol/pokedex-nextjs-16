@@ -3,15 +3,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { TeamAdvice, TeamAdviceRequest } from "@/lib/ai/team-advice";
 
-export type TeamAdviceState = {
-  advice: TeamAdvice | null;
+export type TeamAdviceState<T = TeamAdvice> = {
+  advice: T | null;
   loading: boolean;
   failed: boolean;
 };
 
 /** Asks the server for advice on the team; one request at a time. */
-export function useTeamAdvice() {
-  const [state, setState] = useState<TeamAdviceState>({
+export function useTeamAdvice<T = TeamAdvice>() {
+  const [state, setState] = useState<TeamAdviceState<T>>({
     advice: null,
     loading: false,
     failed: false,
@@ -33,7 +33,7 @@ export function useTeamAdvice() {
     })
       .then((response) => {
         if (!response.ok) throw new Error(String(response.status));
-        return response.json() as Promise<TeamAdvice>;
+        return response.json() as Promise<T>;
       })
       .then((advice) => {
         if (!current.signal.aborted) {

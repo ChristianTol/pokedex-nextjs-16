@@ -38,5 +38,10 @@ export function useTeam() {
       store.write(replaceInTeam(store.read(), removeId, addId)),
     [],
   );
-  return { team, add, remove, replace };
+  const setTeam = useCallback(
+    (ids: readonly number[]) =>
+      store.write(parseTeam(serializeTeam(ids))),
+    [],
+  );
+  return { team, add, remove, replace, setTeam };
 }

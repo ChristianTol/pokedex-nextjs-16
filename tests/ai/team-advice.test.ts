@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  fullTeamCandidates,
+  greedyFullTeam,
   matchupsFor,
   parseTeamAdviceRequest,
   teamAdvicePrompt,
   teamCandidates,
   teamFacts,
+  validateFullTeam,
   validateTeamAdvice,
   type TeamPokemon,
 } from "@/lib/ai/team-advice";
@@ -238,5 +241,60 @@ describe("validateTeamAdvice replacements", () => {
       validateTeamAdvice(answer("member2"), [candidate], fullTeam.slice(0, 5))
         ?.suggestions[0].replaces,
     ).toBeNull();
+  });
+});
+
+describe("full team", () => {
+  const pool = [
+    pokemon(1, "bulbasaur", ["grass"]),
+    pokemon(4, "charmander", ["fire"]),
+    pokemon(7, "squirtle", ["water"]),
+    pokemon(2, "ivysaur", ["grass"]),
+    pokemon(5, "charmeleon", ["fire"]),
+    pokemon(8, "wartortle", ["water"]),
+    pokemon(3, "venusaur", ["grass"]),
+  ];
+  const candidates = fullTeamCandidates(pool, relations);
+
+  it("accepts a request for a full team without members", () => {
+    expect(
+      parseTeamAdviceRequest({ members: [], language: "Dutch", mode: "team" }),
+    ).toEqual({ members: [], language: "Dutch", mode: "team" });
+    expect(
+      parseTeamAdviceRequest({ members: [], language: "Dutch" }),
+    ).toBeNull();
+  });
+
+  it("keeps exactly six different candidates and computes the coverage", () => {
+    const names = candidates.slice(0, 6).map(({ name }) => name);
+    const team = validateFullTeam(
+      {
+        verdict: "Covers a lot.",
+        members: names.map((pokemon) => ({ pokemon, reason: "Fits." })),
+        tips: ["Watch out."],
+      },
+      candidates,
+      relations,
+    );
+    expect(team?.members).toHaveLength(6);
+    expect(team?.gaps).toBeDefined();
+    expect(team?.weaknesses).toBeDefined();
+    expect(
+      validateFullTeam(
+        {
+          verdict: "Too few.",
+          members: names.slice(0, 5).map((pokemon) => ({ pokemon, reason: "" })),
+          tips: [],
+        },
+        candidates,
+        relations,
+      ),
+    ).toBeNull();
+  });
+
+  it("builds a team of six different Pokémon without the model", () => {
+    const team = greedyFullTeam(candidates, relations);
+    expect(team).toHaveLength(6);
+    expect(new Set(team.map(({ id }) => id)).size).toBe(6);
   });
 });
