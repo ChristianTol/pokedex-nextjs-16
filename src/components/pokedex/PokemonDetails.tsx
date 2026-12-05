@@ -102,7 +102,8 @@ function GenderBar({ gender }: { gender: PokemonDetail["gender"] }) {
     return (
       <div className="flex flex-col gap-1.5">
         <div
-          className="h-2.5 rounded-full bg-violet-500"
+          // Between the male (sky-500) and female (pink-500) colours, but more saturated than an even mix.
+          className="h-2.5 rounded-full bg-[#9a6fd8]"
           role="img"
           aria-label={t("detail.genderless")}
         />
