@@ -65,6 +65,7 @@ export function PokedexList({ entries, types, regions }: Props) {
   const [openTarget, setOpenTarget] = useState<{
     formId: number;
     game: string;
+    buildKey?: string;
   } | null>(null);
 
   const selected = useMemo(() => {
@@ -237,7 +238,7 @@ export function PokedexList({ entries, types, regions }: Props) {
     (
       entry: PokemonIndexEntry,
       rect: DOMRect,
-      target: { formId: number; game: string } | null = null,
+      target: { formId: number; game: string; buildKey?: string } | null = null,
     ) => {
       setOriginRect(rect);
       setOpenTarget(target);
@@ -355,10 +356,11 @@ export function PokedexList({ entries, types, regions }: Props) {
                         builds={builds}
                         showGame={buildGame === ALL_BUILD_GAMES}
                         shiny={shinyIds.has(entry.id)}
-                        onSelect={(rect) =>
+                        onSelect={(rect, buildKey) =>
                           openPokemon(entry, rect, {
                             formId: builds.formId,
                             game: builds.game,
+                            buildKey,
                           })
                         }
                       />

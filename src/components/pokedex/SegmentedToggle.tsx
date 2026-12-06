@@ -16,7 +16,7 @@ export function SegmentedToggle({
     <div className="inline-flex rounded-full border border-border/50 p-0.5 text-xs">
       {options.map((label, index) => (
         <button
-          key={label}
+          key={`${index}:${label}`}
           type="button"
           aria-pressed={active === index}
           onClick={() => onChange(index)}

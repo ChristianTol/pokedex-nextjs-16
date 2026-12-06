@@ -106,7 +106,11 @@ describe("PokemonDetails", () => {
     );
     expect(markup).toContain('aria-pressed="true"');
     expect(markup).toContain("Toon EV-waarden");
-    expect(markup.match(/Berekende stats \(level 100\)/g)).toHaveLength(2);
+    // One build card at a time; the other builds are chips above it.
+    expect(markup.match(/Berekende stats \(level 100\)/g)).toHaveLength(1);
+    expect(markup).toContain('aria-label="Builds"');
+    expect(markup).toContain("Defense");
+    expect(markup).toContain("Build toevoegen");
     expect(markup.match(/type="range"/g)).toHaveLength(1);
     expect(markup).toContain('aria-label="Level"');
     expect(markup).toContain('value="100"');
@@ -116,16 +120,17 @@ describe("PokemonDetails", () => {
     expect(markup).toContain(
       "Berekend met het gekozen level en de ingestelde IV’s en EV’s.",
     );
-    expect(markup).toContain("rounded-xl border border-border/50 p-4");
-    expect(markup).toContain("Aanvallend voorbeeld");
+    expect(markup).toContain("overflow-hidden rounded-xl border border-border/50");
+    expect(markup).toContain(`<span class="truncate">Offense</span>`);
     expect(markup).toMatch(/<option value="jolly" selected="">Jolly/);
     const natureOptions = [
       ...markup.matchAll(/<select aria-label="Nature kiezen"[\s\S]*?<\/select>/g),
     ].map(([select]) =>
       [...select.matchAll(/<option value="([^"]+)"/g)].map(([, value]) => value),
     );
-    expect(natureOptions).toHaveLength(2);
-    const [offensiveNatures, defensiveNatures] = natureOptions;
+    // Only the selected build is shown; the offensive one comes first.
+    expect(natureOptions).toHaveLength(1);
+    const [offensiveNatures] = natureOptions;
     const renderedNatureGroups = [
       ...markup.matchAll(
         /(<select aria-label="Nature kiezen"[\s\S]*?<\/select>)/g,
@@ -153,22 +158,12 @@ describe("PokemonDetails", () => {
           natures: ["bashful", "docile", "hardy", "quirky", "serious"],
         },
       ],
-      [
-        {
-          label: "Verdediging",
-          natures: ["bold", "impish", "lax", "relaxed"],
-        },
-        {
-          label: "Speciale verdediging",
-          natures: ["calm", "careful", "gentle", "sassy"],
-        },
-        { label: "Snelheid", natures: ["hasty", "jolly", "naive", "timid"] },
-        {
-          label: "Neutraal: geen stat verhoogd of verlaagd",
-          natures: ["bashful", "docile", "hardy", "quirky", "serious"],
-        },
-      ],
     ]);
+    const defensiveNatures = trainingNatureGroups(
+      "defensive",
+      "nl",
+      (key: MessageKey) => translate("nl", key),
+    ).flatMap(({ natures }) => natures);
     expect(offensiveNatures).not.toContain("bold");
     expect(offensiveNatures).not.toContain("relaxed");
     expect(offensiveNatures).not.toContain("impish");
@@ -205,9 +200,9 @@ describe("PokemonDetails", () => {
     expect(markup).not.toContain("leading-tight font-semibold text-red-600");
     expect(markup).not.toContain("leading-tight font-semibold text-blue-700");
     expect(markup).not.toContain("rounded-full text-white");
-    expect(markup.match(/viewBox="0 0 240 240"/g)).toHaveLength(2);
-    expect(markup.match(/type="button" data-stat="/g)).toHaveLength(12);
-    expect(markup.match(/aria-label="IV&#x27;s en EV&#x27;s aanpassen:/g)).toHaveLength(12);
+    expect(markup.match(/viewBox="0 0 240 240"/g)).toHaveLength(1);
+    expect(markup.match(/type="button" data-stat="/g)).toHaveLength(6);
+    expect(markup.match(/aria-label="IV&#x27;s en EV&#x27;s aanpassen:/g)).toHaveLength(6);
     expect(markup).not.toContain('role="dialog"');
     expect(markup).toContain(
       '<span class="relative mx-auto block w-fit max-w-full"><span aria-hidden="true" class="absolute -left-3 top-1 size-2 rounded-full bg-orange-500"></span><span class="block min-w-0 max-w-full break-words">Aanval</span></span><span class="block font-semibold tabular-nums">359</span></button>',
@@ -235,22 +230,11 @@ describe("PokemonDetails", () => {
       { stat: "special-attack", label: "Speciale aanval" },
     ];
     expect(calculatedStatLabels.slice(0, 6).map(({ stat, label }) => ({ stat, label }))).toEqual(expectedEvStatOrder);
-    expect(calculatedStatLabels.slice(6, 12).map(({ stat, label }) => ({ stat, label }))).toEqual(expectedEvStatOrder);
     expect(calculatedStatLabels.map(({ value }) => value)).toEqual([
       "302", "359", "196", "328", "196", "140",
-      "364", "296", "284", "236", "197", "140",
     ]);
-    expect(calculatedStatLabels).toHaveLength(12);
+    expect(calculatedStatLabels).toHaveLength(6);
     expect(markup).not.toContain("grid w-full grid-cols-2 gap-x-3 gap-y-1.5");
-    expect(markup).toContain("Verdedigend voorbeeld");
-    expect(markup).toMatch(/<option value="impish" selected="">Impish/);
-    expect(markup).toContain("Impish (↑ Verdediging, ↓ Speciale aanval)");
-    expect(markup).toContain(
-      '<span class="relative mx-auto block w-fit max-w-full"><span aria-hidden="true" class="absolute -left-3 top-1 size-2 rounded-full bg-yellow-500"></span><span class="block min-w-0 max-w-full break-words">Verdediging</span><span aria-hidden="true" class="absolute left-full top-0 ml-1 font-bold leading-none text-red-600 dark:text-red-400">↑</span></span><span class="block font-semibold tabular-nums text-foreground">284</span></button>',
-    );
-    expect(markup).toContain(
-      '<span class="relative mx-auto block w-fit max-w-full"><span aria-hidden="true" class="absolute -left-3 top-1 size-2 rounded-full bg-green-500"></span><span class="block min-w-0 max-w-full break-words">Speciale verdediging</span></span><span class="block font-semibold tabular-nums">197</span></button>',
-    );
     expect(markup).toContain("Over deze voorbeelden");
     expect(markup).not.toContain("Gebalanceerd alternatief");
     expect(markup).not.toContain("128 Verdediging");
@@ -403,10 +387,10 @@ describe("PokemonDetails", () => {
 
     const markup = render(detail, "sword-shield");
 
-    expect(markup).toContain("Aanvallend voorbeeld");
+    expect(markup).toContain(`<span class="truncate">Offense</span>`);
     expect(markup).toMatch(/<option value="jolly" selected="">Jolly/);
-    expect(markup).toContain("Verdedigend voorbeeld");
-    expect(markup).toContain("Geen toepasbare nature- of EV-richtlijn beschikbaar.");
+    // The defensive build stays in the inventory, without advice to show yet.
+    expect(markup).toContain("Defense");
   });
 
   it("explains when traditional EV advice is unavailable for the selected game", () => {

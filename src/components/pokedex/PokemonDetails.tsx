@@ -197,6 +197,7 @@ export function PokemonDetails({
   game,
   showSprite,
   tab,
+  initialBuildKey,
 }: {
   detail: PokemonDetail;
   onSelectPokemon: (id: number, formId?: number) => void;
@@ -210,6 +211,8 @@ export function PokemonDetails({
   showSprite: boolean;
   /** The tab that is open; only its sections are shown. */
   tab: DetailTab;
+  /** The build the training tab opens on. */
+  initialBuildKey?: string | null;
 }) {
   const { language, t } = useLanguage();
   const [abilityDescriptionMode, dispatchAbilityDescriptionMode] = useReducer(
@@ -413,7 +416,12 @@ export function PokemonDetails({
 
       {tab === "training" && (
       <Section title={t("detail.trainingAdvice")}>
-        <TrainingGuide detail={detail} moves={moves} game={game} />
+        <TrainingGuide
+          detail={detail}
+          moves={moves}
+          game={game}
+          initialBuildKey={initialBuildKey}
+        />
       </Section>
       )}
 

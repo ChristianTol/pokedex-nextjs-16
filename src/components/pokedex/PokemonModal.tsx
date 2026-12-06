@@ -72,7 +72,7 @@ type Props = {
    * Opens on this form and game and scrolls to the training advice, as when a
    * build card is opened. Only read when the window opens.
    */
-  initialTarget?: { formId: number; game: string } | null;
+  initialTarget?: { formId: number; game: string; buildKey?: string } | null;
 };
 
 const OPEN_MS = 340;
@@ -866,6 +866,7 @@ export function PokemonModal({
                 game={game}
                 showSprite={showSprite}
                 tab={tab}
+                initialBuildKey={initialTarget?.buildKey ?? null}
               />
             </div>
           ) : failed ? (

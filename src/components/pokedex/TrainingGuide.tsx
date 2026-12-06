@@ -1,5 +1,6 @@
 import {
   useCallback,
+  useId,
   useState,
   type MouseEvent,
   type ReactNode,
@@ -31,8 +32,12 @@ import {
 import { learnableMoves } from "@/lib/pokedex/learnable-moves";
 import {
   adviceWithBuild,
+  buildInventory,
+  DEFAULT_BUILD_LEVEL,
   makeBuildKey,
   MAX_BUILD_MOVES,
+  newBuildSlot,
+  type BuildEntry,
   resolveBuild,
   suggestedBuildValues,
   type BuildValues,
@@ -48,6 +53,13 @@ import {
 } from "@/lib/pokedex/battle-items";
 import { AiBuildAdvisor } from "./AiBuildAdvisor";
 import { BattleItemSelect } from "./BattleItem";
+import {
+  BuildActions,
+  BuildInventory,
+  BuildNameEditor,
+  KIND_ICON,
+} from "./BuildInventory";
+import { ClampedText } from "./ClampedText";
 import { MoveChip } from "./MoveChip";
 import { MovePicker } from "./MovePicker";
 import { STAT_ACCENT_COLORS, STAT_COLORS, STAT_LABELS } from "./stat-style";
@@ -105,22 +117,44 @@ export function toggleTrainingValueMode(
   return mode === "evs" ? "ivs" : "stats";
 }
 
-/** The same quiet reset link as the moves have, for the other build fields. */
-function ResetLink({
-  onClick,
-  children,
+const SELECT_CLASS =
+  "h-9 w-full min-w-0 rounded-lg border border-border/50 bg-surface px-2 text-sm font-medium text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground";
+
+/** A field's label with a small reset icon that shows once it differs from the suggestion. */
+function FieldHeader({
+  label,
+  htmlFor,
+  resetLabel,
+  onReset,
 }: {
-  onClick: () => void;
-  children: ReactNode;
+  label: string;
+  htmlFor?: string;
+  resetLabel: string;
+  onReset?: () => void;
 }) {
+  const className =
+    "text-[11px] font-medium uppercase tracking-wide text-muted";
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="justify-self-start text-xs font-medium text-muted underline underline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent"
-    >
-      {children}
-    </button>
+    <div className="flex min-h-6 items-center justify-between gap-2">
+      {htmlFor ? (
+        <label htmlFor={htmlFor} className={className}>
+          {label}
+        </label>
+      ) : (
+        <p className={className}>{label}</p>
+      )}
+      {onReset && (
+        <button
+          type="button"
+          onClick={onReset}
+          aria-label={resetLabel}
+          title={resetLabel}
+          className="inline-flex size-6 items-center justify-center rounded-md text-sm text-muted hover:bg-surface hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent"
+        >
+          <span aria-hidden="true">↺</span>
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -213,15 +247,6 @@ function BuildMoves({
             }
           />
         )}
-        {savedMoves && (
-          <button
-            type="button"
-            onClick={() => onChangeMoves(undefined)}
-            className="text-xs font-medium text-muted underline underline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent"
-          >
-            {t("detail.resetMoves")}
-          </button>
-        )}
       </div>
     </div>
   );
@@ -229,28 +254,32 @@ function BuildMoves({
 
 function BuildCard({
   title,
+  actions,
   icon,
   advice: recommended,
   detail,
   moves,
   game,
   kind,
+  buildKey,
   showCalculatedStats,
   valueMode,
   onToggleValues,
-  level,
 }: {
-  title: string;
+  /** The build's name; an input while it is being renamed. */
+  title: ReactNode;
+  actions?: ReactNode;
   icon: string;
   advice: TrainingAdvice | null;
   detail: PokemonDetail;
   moves: PokemonMovesState;
   game: string | null;
   kind: TrainingBuildKind;
+  /** Where this build is stored; null while no game is chosen. */
+  buildKey: string | null;
   showCalculatedStats: boolean;
   valueMode: TrainingValueMode;
   onToggleValues: () => void;
-  level: number;
 }) {
   const { language, t } = useLanguage();
   const statLabel = (name: string) => {
@@ -259,20 +288,23 @@ function BuildCard({
   };
   const natureGroups = trainingNatureGroups(kind, language, t);
   const { builds, save } = useSavedBuilds();
-  const buildKey = game
-    ? makeBuildKey(detail.id, detail.pokemonId, game, kind)
-    : null;
+  const fieldId = useId();
   const suggested: BuildValues | null = recommended
     ? suggestedBuildValues(recommended)
     : null;
   // Saved fields win; every other field follows the suggestion.
   const current =
     suggested && buildKey ? resolveBuild(builds[buildKey], suggested) : null;
+  // The level is part of the build; without a game nothing is stored, so it stays local.
+  const [localLevel, setLocalLevel] = useState(DEFAULT_BUILD_LEVEL);
+  const level = current ? current.level : localLevel;
   const evValues = current?.evs ?? {};
   const ivValues = current?.ivs ?? {};
   const updateBuild = (change: SavedBuild) => {
     if (suggested && buildKey) save(buildKey, change, suggested);
   };
+  const changeLevel = (value: number) =>
+    buildKey ? updateBuild({ level: value }) : setLocalLevel(value);
   const [editingStat, setEditingStat] = useState<string | null>(null);
   const [editingChart, setEditingChart] = useState<HTMLElement | null>(null);
   const [chartScale, setChartScale] = useState(1);
@@ -351,9 +383,10 @@ function BuildCard({
     updateBuild({ nature: undefined, evs: undefined, ivs: undefined });
 
   return (
-    <div className="flex min-w-0 flex-col gap-4 rounded-xl border border-border/50 p-4">
+    <div className="flex min-w-0 flex-col gap-4 p-4">
       <AiBuildAdvisor
         title={title}
+        actions={actions}
         icon={icon}
         detail={detail}
         moves={moves}
@@ -367,14 +400,23 @@ function BuildCard({
         onPendingChange={setPending}
       />
       {advice ? (
-        <div className="flex flex-col gap-3">
-          {/* Ability, item and nature: the build in one glance. */}
-          <div className="flex flex-col gap-3">
+        // Fields on the left and the chart on the right once there is room.
+        <div className="grid min-w-0 gap-5 @2xl:grid-cols-2 @2xl:items-start">
+          <div className="flex min-w-0 flex-col gap-3">
             {detail.abilities.length > 0 && (
               <div className="grid min-w-0 gap-1">
-              <label className="grid gap-1 text-[11px] font-medium uppercase tracking-wide text-muted">
-                {t("detail.buildAbility")}
+                <FieldHeader
+                  label={t("detail.buildAbility")}
+                  htmlFor={`${fieldId}-ability`}
+                  resetLabel={t("detail.resetAbility")}
+                  onReset={
+                    ability !== suggestedAbility
+                      ? () => updateBuild({ ability: undefined })
+                      : undefined
+                  }
+                />
                 <select
+                  id={`${fieldId}-ability`}
                   value={ability ?? ""}
                   onChange={(event) =>
                     updateBuild({
@@ -384,7 +426,7 @@ function BuildCard({
                           : event.target.value,
                     })
                   }
-                  className="h-9 w-full min-w-0 rounded-lg border border-border/50 bg-surface px-2 text-sm font-medium normal-case tracking-normal text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+                  className={SELECT_CLASS}
                 >
                   {detail.abilities.map((entry) => (
                     <option key={entry.name} value={entry.name}>
@@ -394,24 +436,20 @@ function BuildCard({
                     </option>
                   ))}
                 </select>
-                {abilityDescription && (
-                  <span className="text-xs font-normal normal-case tracking-normal">
-                    {abilityDescription}
-                  </span>
-                )}
-              </label>
-              {ability !== suggestedAbility && (
-                <ResetLink onClick={() => updateBuild({ ability: undefined })}>
-                  {t("detail.resetAbility")}
-                </ResetLink>
-              )}
+                <ClampedText text={abilityDescription} />
               </div>
             )}
             {item && itemOptions.length > 0 && (
               <div className="grid min-w-0 gap-1">
-                <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
-                  {t("build.item")}
-                </p>
+                <FieldHeader
+                  label={t("build.item")}
+                  resetLabel={t("detail.resetItem")}
+                  onReset={
+                    item !== suggestedItem
+                      ? () => updateBuild({ item: undefined })
+                      : undefined
+                  }
+                />
                 <BattleItemSelect
                   items={itemOptions}
                   suggested={suggestedItem}
@@ -423,23 +461,27 @@ function BuildCard({
                     })
                   }
                 />
-                {item !== suggestedItem && (
-                  <ResetLink onClick={() => updateBuild({ item: undefined })}>
-                    {t("detail.resetItem")}
-                  </ResetLink>
-                )}
               </div>
             )}
             <div className="grid gap-1">
-            <label className="grid gap-1 text-[11px] font-medium uppercase tracking-wide text-muted">
-              {t("build.nature")}
+              <FieldHeader
+                label={t("build.nature")}
+                htmlFor={`${fieldId}-nature`}
+                resetLabel={t("detail.resetNature")}
+                onReset={
+                  advice.nature !== recommended?.nature
+                    ? () => updateBuild({ nature: undefined })
+                    : undefined
+                }
+              />
               <select
                 aria-label={t("detail.chooseNature")}
+                id={`${fieldId}-nature`}
                 value={advice.nature}
                 onChange={(event) =>
                   updateBuild({ nature: event.target.value as TrainingNature })
                 }
-                className="h-9 w-full min-w-0 rounded-lg border border-border/50 bg-surface px-2 text-sm font-medium normal-case tracking-normal text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+                className={SELECT_CLASS}
               >
                 {natureGroups.map(({ stat, natures }) => (
                   <optgroup
@@ -460,15 +502,70 @@ function BuildCard({
                   </optgroup>
                 ))}
               </select>
-            </label>
-            {advice.nature !== recommended?.nature && (
-              <ResetLink onClick={() => updateBuild({ nature: undefined })}>
-                {t("detail.resetNature")}
-              </ResetLink>
-            )}
+            </div>
+            <div className="grid gap-1">
+              <FieldHeader
+                label={t("detail.suggestedMoves")}
+                resetLabel={t("detail.resetMoves")}
+                onReset={
+                  current?.moves
+                    ? () => updateBuild({ moves: undefined })
+                    : undefined
+                }
+              />
+              <BuildMoves
+                advice={advice}
+                detail={detail}
+                moves={moves}
+                game={game}
+                kind={kind}
+                savedMoves={current?.moves}
+                onChangeMoves={(savedMoves) =>
+                  updateBuild({ moves: savedMoves })
+                }
+              />
             </div>
           </div>
-          <div>
+          <div className="min-w-0">
+            <label className="mb-2 grid w-full gap-1 text-sm font-medium">
+              <span className="flex items-center justify-between">
+                <span>{t("detail.calculatedLevel")}</span>
+                <span className="flex items-center gap-1">
+                  <output aria-live="polite" className="tabular-nums">
+                    {level}
+                  </output>
+                  {level !== DEFAULT_BUILD_LEVEL && (
+                    <button
+                      type="button"
+                      onClick={() => changeLevel(DEFAULT_BUILD_LEVEL)}
+                      aria-label={t("detail.resetLevel")}
+                      title={t("detail.resetLevel")}
+                      className="inline-flex size-6 items-center justify-center rounded-md text-sm text-muted hover:bg-surface hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent"
+                    >
+                      <span aria-hidden="true">↺</span>
+                    </button>
+                  )}
+                </span>
+              </span>
+              <span
+                data-pokemon-swipe-exempt
+                className="relative block h-10 w-full touch-none"
+              >
+                <TrainingRangeInput
+                  min={1}
+                  max={100}
+                  value={level}
+                  ariaLabel={t("detail.calculatedLevel")}
+                  onChange={changeLevel}
+                  className="absolute inset-0 z-0 m-0 h-full w-full accent-[#047857] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#047857] dark:accent-[#6ee7b7] dark:focus-visible:outline-[#6ee7b7]"
+                />
+                <TrainingLevelStops
+                  level={level}
+                  onSelectLevel={changeLevel}
+                  levelLabel={t("detail.calculatedLevel")}
+                />
+              </span>
+            </label>
             <p className="mb-1 text-center text-xs font-medium text-muted">
               {valueMode === "ivs"
                 ? t("detail.ivSpread")
@@ -545,20 +642,6 @@ function BuildCard({
               />
             )}
           </div>
-          <div>
-            <p className="mb-2 text-[11px] font-medium uppercase tracking-wide text-muted">
-              {t("detail.suggestedMoves")}
-            </p>
-            <BuildMoves
-              advice={advice}
-              detail={detail}
-              moves={moves}
-              game={game}
-              kind={kind}
-              savedMoves={current?.moves}
-              onChangeMoves={(savedMoves) => updateBuild({ moves: savedMoves })}
-            />
-          </div>
         </div>
       ) : (
         <p className="text-sm text-muted">{t("detail.noTrainingAdvice")}</p>
@@ -630,85 +713,117 @@ export function TrainingGuide({
   detail,
   moves,
   game,
+  initialBuildKey = null,
 }: {
   detail: PokemonDetail;
   moves: PokemonMovesState;
   game: string | null;
+  /** The build to open on, as when a build card is opened. */
+  initialBuildKey?: string | null;
 }) {
   const { t } = useLanguage();
   const [valueMode, setValueMode] = useState<TrainingValueMode>("stats");
-  const [level, setLevel] = useState(100);
   const showCalculatedStats = valueMode === "stats";
   const toggleValues = () =>
     setValueMode((current) => toggleTrainingValueMode(current));
   const offensive = trainingAdviceForStats(detail.stats, game);
   const defensive = defensiveTrainingAdviceForStats(detail.stats, game);
+  const { builds, save, remove } = useSavedBuilds();
+  const [chosenKey, setChosenKey] = useState<string | null>(
+    initialBuildKey,
+  );
+  const [renamingKey, setRenamingKey] = useState<string | null>(null);
+  // Without a game nothing can be stored, so only the two suggestions show.
+  const entries: BuildEntry[] = game
+    ? buildInventory(builds, detail.id, detail.pokemonId, game)
+    : [
+        { key: "offensive", kind: "offensive", slot: "" },
+        { key: "defensive", kind: "defensive", slot: "" },
+      ];
+  const selected =
+    entries.find((entry) => entry.key === chosenKey) ?? entries[0];
+  const nameOf = (entry: BuildEntry) =>
+    entry.build?.name ??
+    t(entry.kind === "offensive" ? "build.offense" : "build.defense");
+  const create = (name: string, kind: TrainingBuildKind) => {
+    if (!game) return;
+    const key = makeBuildKey(
+      detail.id,
+      detail.pokemonId,
+      game,
+      kind,
+      newBuildSlot(),
+    );
+    const count = entries.filter((entry) => entry.kind === kind).length + 1;
+    save(key, { name: name || `${nameOf({ key: "", kind, slot: "" })} ${count}` }, null);
+    setChosenKey(key);
+    setRenamingKey(null);
+  };
+  const rename = (key: string, name: string) => {
+    save(key, { name: name || undefined }, null);
+    setRenamingKey(null);
+  };
+  const deleteBuild = (key: string) => {
+    remove(key);
+    setChosenKey(null);
+    setRenamingKey(null);
+  };
 
   if (!offensive && !defensive) {
     return <p className="text-sm text-muted">{t("detail.noTrainingAdvice")}</p>;
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="@container flex flex-col gap-4">
       <p className="text-sm text-muted">{t("detail.trainingAdviceSummary")}</p>
-      <div className="flex flex-col items-start gap-3">
-        <>
-          <label className="grid w-full max-w-xs gap-1 text-sm font-medium">
-            <span className="flex items-center justify-between">
-              <span>{t("detail.calculatedLevel")}</span>
-              <output aria-live="polite" className="tabular-nums">
-                {level}
-              </output>
-            </span>
-            <span
-              data-pokemon-swipe-exempt
-              className="relative block h-10 w-full touch-none"
-            >
-              <TrainingRangeInput
-                min={1}
-                max={100}
-                value={level}
-                ariaLabel={t("detail.calculatedLevel")}
-                onChange={setLevel}
-                className="absolute inset-0 z-0 m-0 h-full w-full accent-[#047857] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#047857] dark:accent-[#6ee7b7] dark:focus-visible:outline-[#6ee7b7]"
-              />
-              <TrainingLevelStops
-                level={level}
-                onSelectLevel={setLevel}
-                levelLabel={t("detail.calculatedLevel")}
-              />
-            </span>
-          </label>
-        </>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="overflow-hidden rounded-xl border border-border/50">
+        <div className="border-b border-border/50 bg-surface-muted/40 p-3">
+          <BuildInventory
+            entries={entries}
+            selectedKey={selected.key}
+            nameOf={nameOf}
+            editable={!!game}
+            onSelect={(key) => {
+              setChosenKey(key);
+              setRenamingKey(null);
+            }}
+            onCreate={create}
+          />
+        </div>
         <BuildCard
-          key={`${detail.pokemonId}:${detail.name}:${game ?? "no-game"}:offensive`}
-          title={t("detail.offensiveExample")}
-          icon="⚔️"
-          advice={offensive}
+          key={`${detail.pokemonId}:${detail.name}:${game ?? "no-game"}:${selected.key}`}
+          title={
+            renamingKey === selected.key ? (
+              <BuildNameEditor
+                initial={selected.build?.name ?? ""}
+                required={!!selected.slot}
+                onSave={(name) => rename(selected.key, name)}
+                onCancel={() => setRenamingKey(null)}
+              />
+            ) : (
+              nameOf(selected)
+            )
+          }
+          actions={
+            game && renamingKey !== selected.key ? (
+              <BuildActions
+                canDelete={!!selected.slot}
+                name={nameOf(selected)}
+                onRename={() => setRenamingKey(selected.key)}
+                onDelete={() => deleteBuild(selected.key)}
+              />
+            ) : undefined
+          }
+          icon={KIND_ICON[selected.kind]}
+          advice={selected.kind === "offensive" ? offensive : defensive}
           detail={detail}
           moves={moves}
           game={game}
-          kind="offensive"
+          kind={selected.kind}
+          buildKey={game ? selected.key : null}
           showCalculatedStats={showCalculatedStats}
           valueMode={valueMode}
           onToggleValues={toggleValues}
-          level={level}
-        />
-        <BuildCard
-          key={`${detail.pokemonId}:${detail.name}:${game ?? "no-game"}:defensive`}
-          title={t("detail.defensiveExample")}
-          icon="🛡️"
-          advice={defensive}
-          detail={detail}
-          moves={moves}
-          game={game}
-          kind="defensive"
-          showCalculatedStats={showCalculatedStats}
-          valueMode={valueMode}
-          onToggleValues={toggleValues}
-          level={level}
         />
       </div>
       <details className="text-xs text-muted">
