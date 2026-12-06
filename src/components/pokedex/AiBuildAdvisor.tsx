@@ -4,6 +4,7 @@ import { useLanguage } from "@/hooks/useLanguage";
 import type { PokemonMovesState } from "@/hooks/usePokemonMoves";
 import {
   AI_LANGUAGE_NAMES,
+  adviceMovesOf,
   type BuildAdvice,
   type BuildAdviceRequest,
 } from "@/lib/ai/build-advice";
@@ -81,20 +82,7 @@ export function AiBuildAdvisor({
       stats: detail.stats.map(({ name, value }) => ({ name, value })),
       abilities: detail.abilities.map(({ name }) => name),
       items: itemOptions,
-      moves: learnableMoves(moves.data, { eggMoves: false }).flatMap((move) =>
-        move.damageClass
-          ? [
-              {
-                name: move.name,
-                type: move.type,
-                damageClass: move.damageClass,
-                power: move.power,
-                accuracy: move.accuracy,
-                priority: move.priority,
-              },
-            ]
-          : [],
-      ),
+      moves: adviceMovesOf(learnableMoves(moves.data, { eggMoves: false })),
       game,
       kind,
       language: AI_LANGUAGE_NAMES[language],

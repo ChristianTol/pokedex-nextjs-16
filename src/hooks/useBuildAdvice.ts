@@ -20,7 +20,9 @@ export function useBuildAdvice() {
 
   useEffect(() => () => controller.current?.abort(), []);
 
-  const request = useCallback((body: BuildAdviceRequest) => {
+  /** `onResult` is called with the proposal once it has arrived. */
+  const request = useCallback(
+    (body: BuildAdviceRequest, onResult?: (advice: BuildAdvice) => void) => {
     controller.current?.abort();
     const current = new AbortController();
     controller.current = current;
@@ -38,6 +40,7 @@ export function useBuildAdvice() {
       .then((advice) => {
         if (!current.signal.aborted) {
           setState({ advice, loading: false, failed: false });
+          onResult?.(advice);
         }
       })
       .catch(() => {
@@ -45,7 +48,9 @@ export function useBuildAdvice() {
           setState({ advice: null, loading: false, failed: true });
         }
       });
-  }, []);
+    },
+    [],
+  );
 
   const dismiss = useCallback(() => {
     controller.current?.abort();

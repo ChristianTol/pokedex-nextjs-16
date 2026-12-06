@@ -34,6 +34,33 @@ export type BuildAdviceMove = {
   priority: number;
 };
 
+/** The moves of a Pokémon as the advisor wants them; moves without a damage class are left out. */
+export function adviceMovesOf(
+  moves: readonly {
+    name: string;
+    type: string;
+    damageClass: string | null;
+    power: number | null;
+    accuracy: number | null;
+    priority: number;
+  }[],
+): BuildAdviceMove[] {
+  return moves.flatMap((move) =>
+    move.damageClass
+      ? [
+          {
+            name: move.name,
+            type: move.type,
+            damageClass: move.damageClass,
+            power: move.power,
+            accuracy: move.accuracy,
+            priority: move.priority,
+          },
+        ]
+      : [],
+  );
+}
+
 /** A validated proposal; every slug is one of the request's options. */
 export type BuildAdvice = {
   role: string;
