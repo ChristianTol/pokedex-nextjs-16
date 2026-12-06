@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { useAiAvailable } from "@/hooks/useAiAvailable";
 import { useLanguage } from "@/hooks/useLanguage";
+import { AdviceProgress } from "./AdviceProgress";
 import { useMatchupAdvice } from "@/hooks/useMatchupAdvice";
 import { usePokemonDetails } from "@/hooks/usePokemonDetails";
 import { AI_LANGUAGE_NAMES } from "@/lib/ai/build-advice";
@@ -15,7 +16,11 @@ import { pickText } from "@/lib/i18n/languages";
 import type { PokemonIndexEntry } from "@/lib/pokeapi/index-list";
 import { formatName } from "@/lib/pokedex/format";
 import { MAX_TEAM_SIZE } from "@/lib/pokedex/team";
-import { memberIds, type SavedTeam, type TeamMatchup } from "@/lib/pokedex/teams";
+import {
+  memberIds,
+  type SavedTeam,
+  type TeamMatchup,
+} from "@/lib/pokedex/teams";
 import { typeBackground } from "@/lib/pokedex/type-colors";
 import { GameSprite } from "./GameSprite";
 import { PokemonPicker } from "./PokemonPicker";
@@ -68,17 +73,17 @@ export function MatchupAdvisor({
 }: Props) {
   const { language, t } = useLanguage();
   const available = useAiAvailable();
-  const { advice, loading, failed, request, dismiss } = useMatchupAdvice({
+  const { advice, loading, failed, step, request, dismiss } = useMatchupAdvice({
     advice: matchup?.advice ?? null,
     onChange: onAdviceChange,
   });
   const opponents = useMemo(() => matchup?.opponents ?? [], [matchup]);
   const opponentTeams = otherTeams.filter((other) => other.members.length > 0);
 
-  const ids = useMemo(() => [...new Set([...team, ...opponents])], [
-    team,
-    opponents,
-  ]);
+  const ids = useMemo(
+    () => [...new Set([...team, ...opponents])],
+    [team, opponents],
+  );
   const { details } = usePokemonDetails(ids);
   const entryById = useMemo(
     () => new Map(entries.map((entry) => [entry.id, entry])),
@@ -130,9 +135,7 @@ export function MatchupAdvisor({
           entries={entries}
           label={t("matchup.search")}
           actionLabel={t("matchup.add")}
-          onPick={(id) =>
-            change([...opponents, id], matchup?.opponentName)
-          }
+          onPick={(id) => change([...opponents, id], matchup?.opponentName)}
           pickedIds={opponents}
           pickedLabel={t("matchup.picked")}
         />
@@ -224,9 +227,7 @@ export function MatchupAdvisor({
           </button>
         )}
         {loading && (
-          <span role="status" className="text-sm text-muted">
-            {t("matchup.loading")}
-          </span>
+          <AdviceProgress step={step} kind="matchup" start="matchup.loading" />
         )}
         {!loading && disabledReason && (
           <span className="text-sm text-muted">{disabledReason}</span>
@@ -315,12 +316,7 @@ type CardProps = {
   spritesOf: (id: number) => Parameters<typeof GameSprite>[0]["sprites"];
 };
 
-function OpponentCard({
-  opponent,
-  unanswered,
-  nameOf,
-  spritesOf,
-}: CardProps) {
+function OpponentCard({ opponent, unanswered, nameOf, spritesOf }: CardProps) {
   const { t } = useLanguage();
   const speedLabel: Record<Duel["speed"], string> = {
     faster: t("matchup.faster"),

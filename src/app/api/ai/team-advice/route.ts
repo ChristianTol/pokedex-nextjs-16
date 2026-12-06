@@ -19,6 +19,7 @@ import {
   validateFullTeam,
   validateTeamAdvice,
 } from "@/lib/ai/team-advice";
+import { AdviceError, adviceResponse } from "@/lib/ai/progress";
 import { configuredProvider, generateJson } from "@/lib/ai/provider";
 import { getMoveCoverages } from "@/lib/pokeapi/move-coverage";
 import { loadPool } from "@/lib/pokeapi/pool";
@@ -41,7 +42,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
 
-  try {
+  return adviceResponse(request, async (step) => {
+    step("prepare");
     const [pool, charts] = await Promise.all([loadPool(), getTypeCharts()]);
     const relations: Record<string, TypeRelations> = Object.fromEntries(
       charts.map(({ chart }) => [
@@ -60,6 +62,7 @@ export async function POST(request: Request) {
       );
       const prompt = fullTeamPrompt(advice, candidates);
       for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+        step(attempt === 0 ? "generate" : "retry");
         const answer = await generateJson({
           system: FULL_TEAM_SYSTEM_PROMPT,
           prompt:
@@ -68,13 +71,14 @@ export async function POST(request: Request) {
               : `${prompt}\n\nYour previous answer was rejected: pick exactly six different Pokémon from the candidates, using the exact names.`,
           schema: FULL_TEAM_SCHEMA,
         }).catch(() => null);
+        step("check");
         const team = validateFullTeam(answer, candidates, relations);
-        if (team) return NextResponse.json(team);
+        if (team) return team;
       }
       // The model's answer was not usable: still give a team that covers
       // every type, picked from the type chart alone (no text).
-      return NextResponse.json(
-        fullTeamAdvice(
+      step("fallback");
+      return fullTeamAdvice(
           "",
           greedyFullTeam(candidates, relations).map((candidate) => ({
             candidate,
@@ -82,8 +86,7 @@ export async function POST(request: Request) {
           })),
           [],
           relations,
-        ),
-      );
+        );
     }
 
     const byId = new Map(pool.map((pokemon) => [pokemon.id, pokemon]));
@@ -95,7 +98,7 @@ export async function POST(request: Request) {
         : [];
     });
     if (team.length !== advice.members.length) {
-      return NextResponse.json({ error: "Unknown Pokémon" }, { status: 400 });
+      throw new AdviceError(400, "Unknown Pokémon");
     }
 
     const facts = teamFacts(
@@ -121,6 +124,7 @@ export async function POST(request: Request) {
 
     let proposal = null;
     for (let attempt = 0; attempt <= MAX_RETRIES && !proposal; attempt++) {
+      step(attempt === 0 ? "generate" : "retry");
       const answer = await generateJson({
         system: TEAM_ADVICE_SYSTEM_PROMPT,
         prompt:
@@ -129,19 +133,12 @@ export async function POST(request: Request) {
             : `${prompt}\n\nYour previous answer was rejected: suggest Pokémon only from the candidates, using the exact names.`,
         schema: TEAM_ADVICE_SCHEMA,
       });
+      step("check");
       proposal = validateTeamAdvice(answer, candidates, team);
     }
     if (!proposal) {
-      return NextResponse.json(
-        { error: "The answer was not valid team advice" },
-        { status: 502 },
-      );
+      throw new AdviceError(502, "The answer was not valid team advice");
     }
-    return NextResponse.json(proposal);
-  } catch {
-    return NextResponse.json(
-      { error: "Could not get advice" },
-      { status: 502 },
-    );
-  }
+    return proposal;
+  });
 }

@@ -131,3 +131,27 @@ describe("matchup advice route", () => {
     expect(generateJson).not.toHaveBeenCalled();
   });
 });
+
+describe("advice progress stream", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("reports the steps and then the answer to a client that asks for it", async () => {
+    vi.mocked(configuredProvider).mockReturnValue("anthropic");
+    vi.mocked(generateJson).mockResolvedValue({ nature: "timid" });
+    const response = await buildAdvice(
+      new Request("http://localhost/api/ai/build-advice", {
+        method: "POST",
+        headers: { Accept: "application/x-ndjson" },
+        body: JSON.stringify(body),
+      }),
+    );
+    const events = (await response.text())
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line));
+    expect(events[0]).toEqual({ step: "generate" });
+    expect(events).toContainEqual({ step: "check" });
+    expect(events).toContainEqual({ step: "retry" });
+    expect(events.at(-1)).toEqual({ error: 502 });
+  });
+});

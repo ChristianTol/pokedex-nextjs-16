@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useAiAvailable } from "@/hooks/useAiAvailable";
 import { useBattleItems } from "@/hooks/useBattleItems";
+import { AdviceProgress } from "./AdviceProgress";
 import { useBuildAdvice } from "@/hooks/useBuildAdvice";
 import { useLanguage } from "@/hooks/useLanguage";
 import { usePokemonDetail } from "@/hooks/usePokemonDetail";
@@ -81,7 +82,11 @@ const ROW =
 export function TeamBuildEditor({ id, name, build, onChange, onClose }: Props) {
   const { language, t } = useLanguage();
   const { detail, failed, retry } = usePokemonDetail(id, null);
-  const moves = usePokemonMoves(id, detail?.pokemonId ?? null, build?.game ?? null);
+  const moves = usePokemonMoves(
+    id,
+    detail?.pokemonId ?? null,
+    build?.game ?? null,
+  );
   const game = moves.data?.game ?? null;
   const items = battleItemsForGame(game, detail?.name);
   const itemInfo = useBattleItems(
@@ -187,10 +192,7 @@ export function TeamBuildEditor({ id, name, build, onChange, onClose }: Props) {
         </h3>
         <div className="flex flex-wrap items-center gap-2">
           <SegmentedToggle
-            options={[
-              `⚔️ ${t("build.offense")}`,
-              `🛡️ ${t("build.defense")}`,
-            ]}
+            options={[`⚔️ ${t("build.offense")}`, `🛡️ ${t("build.defense")}`]}
             active={kind === "offensive" ? 0 : 1}
             onChange={(index) =>
               setKind(index === 0 ? "offensive" : "defensive")
@@ -236,9 +238,7 @@ export function TeamBuildEditor({ id, name, build, onChange, onClose }: Props) {
       </div>
 
       {ai.loading && (
-        <p role="status" className="text-sm text-muted">
-          {t("ai.loading")}
-        </p>
+        <AdviceProgress step={ai.step} kind="build" start="ai.loading" />
       )}
       {ai.failed && (
         <p role="alert" className="text-sm text-muted">
@@ -333,12 +333,15 @@ export function TeamBuildEditor({ id, name, build, onChange, onClose }: Props) {
                 {t("detail.buildAbility")}
                 <select
                   value={ability ?? ""}
-                  onChange={(event) => onChange({ ability: event.target.value })}
+                  onChange={(event) =>
+                    onChange({ ability: event.target.value })
+                  }
                   className={SELECT}
                 >
                   {detail.abilities.map((entry) => (
                     <option key={entry.name} value={entry.name}>
-                      {pickText(entry.names, language) ?? formatName(entry.name)}
+                      {pickText(entry.names, language) ??
+                        formatName(entry.name)}
                       {entry.hidden ? ` (${t("detail.hidden")})` : ""}
                     </option>
                   ))}

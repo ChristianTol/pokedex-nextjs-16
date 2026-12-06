@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { AdviceProgress } from "./AdviceProgress";
 import { useAiAvailable } from "@/hooks/useAiAvailable";
 import { useLanguage } from "@/hooks/useLanguage";
 import { usePokemonDetails } from "@/hooks/usePokemonDetails";
@@ -48,7 +49,8 @@ export function TeamAdvisor({
 }: Props) {
   const { language, t } = useLanguage();
   const available = useAiAvailable();
-  const { advice, loading, failed, request, dismiss } = useTeamAdvice(teamAdviceStore);
+  const { advice, loading, failed, step, request, dismiss } =
+    useTeamAdvice(teamAdviceStore);
   const fullTeam = useTeamAdvice(fullTeamAdviceStore);
 
   const suggestedIds = useMemo(
@@ -115,9 +117,11 @@ export function TeamAdvisor({
           ✨ {t("team.fullTeam")}
         </button>
         {(loading || fullTeam.loading) && (
-          <span role="status" className="text-sm text-muted">
-            {t("team.adviceLoading")}
-          </span>
+          <AdviceProgress
+            step={loading ? step : fullTeam.step}
+            kind={loading ? "team" : "fullTeam"}
+            start="team.adviceLoading"
+          />
         )}
         {!loading && !fullTeam.loading && disabledReason && (
           <span className="text-sm text-muted">{disabledReason}</span>

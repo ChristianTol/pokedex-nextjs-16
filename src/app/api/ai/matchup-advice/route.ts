@@ -8,6 +8,7 @@ import {
   parseMatchupAdviceRequest,
   validateMatchupAdvice,
 } from "@/lib/ai/matchup-advice";
+import { AdviceError, adviceResponse } from "@/lib/ai/progress";
 import { configuredProvider, generateJson } from "@/lib/ai/provider";
 import { withBattleExtras } from "@/lib/ai/team-advice";
 import { getMoveCoverages } from "@/lib/pokeapi/move-coverage";
@@ -33,7 +34,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
 
-  try {
+  return adviceResponse(request, async (step) => {
+    step("prepare");
     const [pool, charts, coverages] = await Promise.all([
       loadPool(),
       getTypeCharts(),
@@ -59,12 +61,13 @@ export async function POST(request: Request) {
       members.length !== body.members.length ||
       opponents.length !== body.opponents.length
     ) {
-      return NextResponse.json({ error: "Unknown Pokémon" }, { status: 400 });
+      throw new AdviceError(400, "Unknown Pokémon");
     }
 
     const facts = matchupFacts(members, opponents, relations);
     const prompt = matchupAdvicePrompt(body, members, facts);
     for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+      step(attempt === 0 ? "generate" : "retry");
       const answer = await generateJson({
         system: MATCHUP_ADVICE_SYSTEM_PROMPT,
         prompt:
@@ -73,15 +76,12 @@ export async function POST(request: Request) {
             : `${prompt}\n\nYour previous answer was rejected: give a verdict and one pick per opponent, choosing only from the first three Pokémon listed for it, using the exact names.`,
         schema: MATCHUP_ADVICE_SCHEMA,
       }).catch(() => null);
+      step("check");
       const advice = validateMatchupAdvice(answer, members, facts);
-      if (advice) return NextResponse.json(advice);
+      if (advice) return advice;
     }
     // No usable text: the computed duels are still worth showing.
-    return NextResponse.json(buildMatchupAdvice(facts, members));
-  } catch {
-    return NextResponse.json(
-      { error: "Could not get advice" },
-      { status: 502 },
-    );
-  }
+    step("fallback");
+    return buildMatchupAdvice(facts, members);
+  });
 }

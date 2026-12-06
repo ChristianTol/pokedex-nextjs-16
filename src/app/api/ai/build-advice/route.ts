@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { AdviceError, adviceResponse } from "@/lib/ai/progress";
 import {
   BUILD_ADVICE_SCHEMA,
   BUILD_ADVICE_SYSTEM_PROMPT,
@@ -26,12 +27,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
 
-  try {
+  return adviceResponse(request, async (step) => {
     const prompt = buildAdvicePrompt(advice);
     let proposal = null;
     let feedback = "";
     // A weak model sometimes breaks a rule: tell it what was wrong and retry.
     for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+      step(attempt === 0 ? "generate" : "retry");
       const answer = await generateJson({
         system: BUILD_ADVICE_SYSTEM_PROMPT,
         prompt: feedback
@@ -41,6 +43,7 @@ Your previous answer was rejected: ${feedback}`
           : prompt,
         schema: BUILD_ADVICE_SCHEMA,
       });
+      step("check");
       const candidate = validateBuildAdvice(answer, advice);
       if (!candidate) {
         feedback =
@@ -53,16 +56,8 @@ Your previous answer was rejected: ${feedback}`
       feedback = problem;
     }
     if (!proposal) {
-      return NextResponse.json(
-        { error: "The answer was not a valid build" },
-        { status: 502 },
-      );
+      throw new AdviceError(502, "The answer was not a valid build");
     }
-    return NextResponse.json(proposal);
-  } catch {
-    return NextResponse.json(
-      { error: "Could not get advice" },
-      { status: 502 },
-    );
-  }
+    return proposal;
+  });
 }

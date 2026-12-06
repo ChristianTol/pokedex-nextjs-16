@@ -7,6 +7,8 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { fetchAdvice } from "@/lib/ai/advice-client";
+import type { AdviceStep } from "@/lib/ai/progress";
 import type {
   FullTeamAdvice,
   TeamAdvice,
@@ -14,9 +16,7 @@ import type {
 } from "@/lib/ai/team-advice";
 import { createPersistedStore } from "@/lib/persisted-store";
 
-export type AdviceStore<T> = ReturnType<
-  typeof createPersistedStore<T | null>
->;
+export type AdviceStore<T> = ReturnType<typeof createPersistedStore<T | null>>;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
@@ -84,7 +84,11 @@ export function useTeamAdvice<T>(store: AdviceStore<T>) {
     store.read,
     () => store.empty,
   );
-  const [status, setStatus] = useState({ loading: false, failed: false });
+  const [status, setStatus] = useState<{
+    loading: boolean;
+    failed: boolean;
+    step: AdviceStep | null;
+  }>({ loading: false, failed: false, step: null });
   const controller = useRef<AbortController | null>(null);
 
   useEffect(() => () => controller.current?.abort(), []);
@@ -95,25 +99,18 @@ export function useTeamAdvice<T>(store: AdviceStore<T>) {
       const current = new AbortController();
       controller.current = current;
       store.write(null);
-      setStatus({ loading: true, failed: false });
-      fetch("/api/ai/team-advice", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-        signal: current.signal,
+      setStatus({ loading: true, failed: false, step: null });
+      fetchAdvice<T>("/api/ai/team-advice", body, current.signal, (step) => {
+        if (!current.signal.aborted) setStatus((state) => ({ ...state, step }));
       })
-        .then((response) => {
-          if (!response.ok) throw new Error(String(response.status));
-          return response.json() as Promise<T>;
-        })
         .then((result) => {
           if (current.signal.aborted) return;
           store.write(result);
-          setStatus({ loading: false, failed: false });
+          setStatus({ loading: false, failed: false, step: null });
         })
         .catch(() => {
           if (!current.signal.aborted) {
-            setStatus({ loading: false, failed: true });
+            setStatus({ loading: false, failed: true, step: null });
           }
         });
     },
@@ -123,7 +120,7 @@ export function useTeamAdvice<T>(store: AdviceStore<T>) {
   const dismiss = useCallback(() => {
     controller.current?.abort();
     store.write(null);
-    setStatus({ loading: false, failed: false });
+    setStatus({ loading: false, failed: false, step: null });
   }, [store]);
 
   return { advice, ...status, request, dismiss };

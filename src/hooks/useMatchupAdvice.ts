@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { fetchAdvice } from "@/lib/ai/advice-client";
+import type { AdviceStep } from "@/lib/ai/progress";
 import type {
   MatchupAdvice,
   MatchupAdviceRequest,
@@ -30,7 +32,11 @@ export function useMatchupAdvice(saved?: Saved) {
     else setLocal(next);
   }, []);
 
-  const [status, setStatus] = useState({ loading: false, failed: false });
+  const [status, setStatus] = useState<{
+    loading: boolean;
+    failed: boolean;
+    step: AdviceStep | null;
+  }>({ loading: false, failed: false, step: null });
   const controller = useRef<AbortController | null>(null);
 
   useEffect(() => () => controller.current?.abort(), []);
@@ -41,25 +47,24 @@ export function useMatchupAdvice(saved?: Saved) {
       const current = new AbortController();
       controller.current = current;
       setAdvice(null);
-      setStatus({ loading: true, failed: false });
-      fetch("/api/ai/matchup-advice", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-        signal: current.signal,
-      })
-        .then((response) => {
-          if (!response.ok) throw new Error(String(response.status));
-          return response.json() as Promise<MatchupAdvice>;
-        })
+      setStatus({ loading: true, failed: false, step: null });
+      fetchAdvice<MatchupAdvice>(
+        "/api/ai/matchup-advice",
+        body,
+        current.signal,
+        (step) => {
+          if (!current.signal.aborted)
+            setStatus((state) => ({ ...state, step }));
+        },
+      )
         .then((result) => {
           if (current.signal.aborted) return;
           setAdvice(result);
-          setStatus({ loading: false, failed: false });
+          setStatus({ loading: false, failed: false, step: null });
         })
         .catch(() => {
           if (!current.signal.aborted) {
-            setStatus({ loading: false, failed: true });
+            setStatus({ loading: false, failed: true, step: null });
           }
         });
     },
@@ -69,7 +74,7 @@ export function useMatchupAdvice(saved?: Saved) {
   const dismiss = useCallback(() => {
     controller.current?.abort();
     setAdvice(null);
-    setStatus({ loading: false, failed: false });
+    setStatus({ loading: false, failed: false, step: null });
   }, [setAdvice]);
 
   return { advice, ...status, request, dismiss };

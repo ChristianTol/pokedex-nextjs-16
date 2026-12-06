@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { AdviceProgress } from "./AdviceProgress";
 import { useAiAvailable } from "@/hooks/useAiAvailable";
 import { useBuildAdvice } from "@/hooks/useBuildAdvice";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -55,7 +56,7 @@ export function AiBuildAdvisor({
 }: Props) {
   const { language, t } = useLanguage();
   const available = useAiAvailable();
-  const { loading, failed, request, dismiss } = useBuildAdvice();
+  const { loading, failed, step, request, dismiss } = useBuildAdvice();
   const [proposal, setProposal] = useState<{
     advice: BuildAdvice;
     previous: SavedBuild | undefined;
@@ -141,9 +142,12 @@ export function AiBuildAdvisor({
         </button>
       </div>
       {loading && (
-        <p role="status" className="text-xs text-muted">
-          {t("ai.loading")}
-        </p>
+        <AdviceProgress
+          step={step}
+          kind="build"
+          start="ai.loading"
+          className="text-xs text-muted"
+        />
       )}
       {failed && (
         <p role="alert" className="text-xs text-muted">
