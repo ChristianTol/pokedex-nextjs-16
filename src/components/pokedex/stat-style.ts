@@ -32,3 +32,15 @@ export const STAT_ACCENT_COLORS: Record<string, string> = {
   "special-defense": "#22c55e",
   speed: "#ec4899",
 };
+
+/** Arrow next to a stat that a nature raises (red) or lowers (blue), as in the games. */
+export const NATURE_ARROW_CLASS = {
+  up: "text-red-600 dark:text-red-400",
+  down: "text-blue-700 dark:text-blue-400",
+} as const;
+
+/** A stat that went up or down compared with a build without investment. */
+export const STAT_DELTA_CLASS = {
+  up: "text-emerald-600 dark:text-emerald-400",
+  down: "text-amber-600 dark:text-amber-400",
+} as const;

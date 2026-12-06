@@ -1,27 +1,42 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useAiAvailable } from "@/hooks/useAiAvailable";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useMatchupAdvice } from "@/hooks/useMatchupAdvice";
 import { usePokemonDetails } from "@/hooks/usePokemonDetails";
 import { AI_LANGUAGE_NAMES } from "@/lib/ai/build-advice";
-import type { Duel, OpponentMatchup } from "@/lib/ai/matchup-advice";
+import type {
+  Duel,
+  MatchupAdvice,
+  OpponentMatchup,
+} from "@/lib/ai/matchup-advice";
 import { pickText } from "@/lib/i18n/languages";
 import type { PokemonIndexEntry } from "@/lib/pokeapi/index-list";
 import { formatName } from "@/lib/pokedex/format";
 import { MAX_TEAM_SIZE } from "@/lib/pokedex/team";
+import { memberIds, type SavedTeam, type TeamMatchup } from "@/lib/pokedex/teams";
 import { typeBackground } from "@/lib/pokedex/type-colors";
 import { GameSprite } from "./GameSprite";
 import { PokemonPicker } from "./PokemonPicker";
 import { TypeBadge } from "./TypeBadge";
+import { VersusView } from "./VersusView";
 
 type Props = {
   entries: readonly PokemonIndexEntry[];
+  teamName: string;
   /** Species ids of the team. */
   team: readonly number[];
   /** All team data has loaded. */
   ready: boolean;
+  /** The saved matchup of the team, if there is one. */
+  matchup: TeamMatchup | undefined;
+  /** The team or the opponents changed since the analysis. */
+  outdated: boolean;
+  /** The user's other teams, to take the opponents from. */
+  otherTeams: readonly SavedTeam[];
+  onOpponentsChange: (opponents: number[], opponentName?: string) => void;
+  onAdviceChange: (advice: MatchupAdvice | null) => void;
 };
 
 const SECTION_LABEL =
@@ -37,13 +52,28 @@ const THREAT_CLASS = "text-red-300";
 /**
  * Compares the team with an opponent's Pokémon and says who to send in
  * against each. The duels are computed on the server from the type chart;
- * the AI only explains them, and nothing changes in the team.
+ * the AI only explains them, and nothing changes in the team. The opponents
+ * and the analysis are saved with the team.
  */
-export function MatchupAdvisor({ entries, team, ready }: Props) {
+export function MatchupAdvisor({
+  entries,
+  teamName,
+  team,
+  ready,
+  matchup,
+  outdated,
+  otherTeams,
+  onOpponentsChange,
+  onAdviceChange,
+}: Props) {
   const { language, t } = useLanguage();
   const available = useAiAvailable();
-  const { advice, loading, failed, request, dismiss } = useMatchupAdvice();
-  const [opponents, setOpponents] = useState<number[]>([]);
+  const { advice, loading, failed, request, dismiss } = useMatchupAdvice({
+    advice: matchup?.advice ?? null,
+    onChange: onAdviceChange,
+  });
+  const opponents = useMemo(() => matchup?.opponents ?? [], [matchup]);
+  const opponentTeams = otherTeams.filter((other) => other.members.length > 0);
 
   const ids = useMemo(() => [...new Set([...team, ...opponents])], [
     team,
@@ -78,9 +108,9 @@ export function MatchupAdvisor({ entries, team, ready }: Props) {
   };
 
   // A new set of opponents makes the old analysis outdated.
-  const change = (next: number[]) => {
+  const change = (next: number[], name?: string) => {
     dismiss();
-    setOpponents(next);
+    onOpponentsChange(next, name);
   };
 
   return (
@@ -100,10 +130,35 @@ export function MatchupAdvisor({ entries, team, ready }: Props) {
           entries={entries}
           label={t("matchup.search")}
           actionLabel={t("matchup.add")}
-          onPick={(id) => change([...opponents, id])}
+          onPick={(id) =>
+            change([...opponents, id], matchup?.opponentName)
+          }
           pickedIds={opponents}
           pickedLabel={t("matchup.picked")}
         />
+      )}
+
+      {opponentTeams.length > 0 && !full && (
+        <label className="grid max-w-xs gap-1 text-sm">
+          <span className={SECTION_LABEL}>{t("matchup.source")}</span>
+          <select
+            value=""
+            onChange={(event) => {
+              const other = opponentTeams.find(
+                (candidate) => candidate.id === event.target.value,
+              );
+              if (other) change(memberIds(other), other.name);
+            }}
+            className="h-9 rounded-lg border border-border/50 bg-surface px-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+          >
+            <option value="">{t("matchup.sourceNone")}</option>
+            {opponentTeams.map((other) => (
+              <option key={other.id} value={other.id}>
+                {other.name}
+              </option>
+            ))}
+          </select>
+        </label>
       )}
 
       {opponents.length > 0 && (
@@ -121,7 +176,12 @@ export function MatchupAdvisor({ entries, team, ready }: Props) {
               <span className="font-medium">{nameOf(id)}</span>
               <button
                 type="button"
-                onClick={() => change(opponents.filter((other) => other !== id))}
+                onClick={() =>
+                  change(
+                    opponents.filter((other) => other !== id),
+                    matchup?.opponentName,
+                  )
+                }
                 aria-label={`${nameOf(id)} ${t("matchup.remove")}`}
                 className="ml-1 flex size-6 items-center justify-center rounded-full leading-none hover:bg-border focus-visible:outline-2 focus-visible:outline-selected"
               >
@@ -132,6 +192,19 @@ export function MatchupAdvisor({ entries, team, ready }: Props) {
         </ul>
       )}
 
+      {opponents.length > 0 && (
+        <VersusView
+          teamName={teamName}
+          members={team}
+          opponentName={matchup?.opponentName ?? t("matchup.opponent")}
+          opponents={opponents}
+          details={details}
+          nameOf={nameOf}
+          leadId={outdated ? undefined : advice?.lead.id}
+          unanswered={outdated ? undefined : advice?.unanswered}
+        />
+      )}
+
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
@@ -139,8 +212,17 @@ export function MatchupAdvisor({ entries, team, ready }: Props) {
           disabled={!!disabledReason || loading}
           className={BUTTON}
         >
-          ✨ {t("matchup.analyze")}
+          ✨ {advice ? t("matchup.reanalyze") : t("matchup.analyze")}
         </button>
+        {opponents.length > 0 && (
+          <button
+            type="button"
+            onClick={() => change([])}
+            className="h-9 rounded-lg px-3 text-sm font-medium text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+          >
+            {t("matchup.clear")}
+          </button>
+        )}
         {loading && (
           <span role="status" className="text-sm text-muted">
             {t("matchup.loading")}
@@ -154,6 +236,12 @@ export function MatchupAdvisor({ entries, team, ready }: Props) {
       {failed && (
         <p role="alert" className="text-sm text-muted">
           {t("matchup.error")}
+        </p>
+      )}
+
+      {advice && outdated && (
+        <p role="status" className="text-sm text-muted">
+          {t("matchup.outdated")}
         </p>
       )}
 
