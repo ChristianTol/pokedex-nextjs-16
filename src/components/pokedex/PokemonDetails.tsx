@@ -305,6 +305,7 @@ export function PokemonDetails({
                   currentId={detail.id}
                   shinyIds={shinyIds}
                   onSetShiny={onSetShiny}
+                  game={game}
                   className="hidden sm:inline-flex"
                 />
               }

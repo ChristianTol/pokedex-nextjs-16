@@ -298,10 +298,11 @@ function useFamilyRoot(
   familyRoot: EvolutionNode,
   formName: string,
   currentId: number,
+  game: string | null,
 ) {
   return useMemo(
-    () => evolutionForForm(familyRoot, formName, currentId),
-    [familyRoot, formName, currentId],
+    () => evolutionForForm(familyRoot, formName, currentId, game),
+    [familyRoot, formName, currentId, game],
   );
 }
 
@@ -315,16 +316,17 @@ export function FamilyShinyButton({
   currentId,
   shinyIds,
   onSetShiny,
+  game,
   className,
 }: Pick<
   Props,
-  "root" | "formName" | "currentId" | "shinyIds" | "onSetShiny"
+  "root" | "formName" | "currentId" | "shinyIds" | "onSetShiny" | "game"
 > & {
   /** Where and when the button is shown (its display); the window uses two. */
   className: string;
 }) {
   const { t } = useLanguage();
-  const root = useFamilyRoot(familyRoot, formName, currentId);
+  const root = useFamilyRoot(familyRoot, formName, currentId, game);
   if (root.evolvesTo.length === 0) return null;
   const family = evolutionIds(root);
   const allShiny = family.every((id) => shinyIds.has(id));
@@ -354,7 +356,7 @@ export function EvolutionChain({
   game,
   showSprite,
 }: Props) {
-  const root = useFamilyRoot(familyRoot, formName, currentId);
+  const root = useFamilyRoot(familyRoot, formName, currentId, game);
   const spriteIds = useMemo(() => evolutionSpriteIds(root), [root]);
   const { sprites } = usePokemonEvolutionSprites(spriteIds);
   return (
@@ -367,6 +369,7 @@ export function EvolutionChain({
         currentId={currentId}
         shinyIds={shinyIds}
         onSetShiny={onSetShiny}
+        game={game}
         className="inline-flex self-start sm:hidden"
       />
       <div className="overflow-x-auto pb-1">

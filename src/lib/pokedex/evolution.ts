@@ -270,13 +270,26 @@ export function evolutionForForm(
   root: EvolutionNode,
   formName: string,
   currentId: number,
+  game: string | null = null,
 ): EvolutionNode {
   const region = regionOf(formName);
   const formIdOf = (node: EvolutionNode, slug: string | undefined) =>
     slug && regionOf(slug) ? node.varieties?.[slug] : undefined;
+  // A step PokéAPI only knows from newer games does not exist yet in `game`
+  // (Basculin to Basculegion is from Legends: Arceus).
+  const gameIndex = game ? releaseIndex(game) : null;
+  const existsInGame = (child: EvolutionNode) =>
+    gameIndex === null ||
+    child.methods.length === 0 ||
+    child.methods.some(
+      (method) => method.game === null || releaseIndex(method.game) <= gameIndex,
+    );
 
   const visit = (node: EvolutionNode, incoming?: string): EvolutionNode => {
-    let branches = node.evolvesTo.map((child) => {
+    const reachable = node.evolvesTo.filter(
+      (child) => existsInGame(child) || evolutionIds(child).includes(currentId),
+    );
+    let branches = reachable.map((child) => {
       const matching = child.methods.filter(
         (method) => methodRegion(method) === region,
       );
@@ -292,6 +305,19 @@ export function evolutionForForm(
         evolved: methods.find((m) => regionOf(m.evolvedForm))?.evolvedForm,
       };
     });
+
+    // A step that asks for a regional form (Galarian Mr. Mime to Mr. Rime) is
+    // out of reach for a Pokémon of this stage or later in another form.
+    if (evolutionIds(node).includes(currentId)) {
+      branches = branches.filter(
+        (branch) =>
+          branch.holdsCurrent ||
+          branch.child.methods.some((method) => {
+            const needed = regionOf(method.requiredForm);
+            return needed === null || needed === region;
+          }),
+      );
+    }
 
     if (!branches.every((branch) => branch.forThisForm)) {
       const holding = branches.filter((branch) => branch.holdsCurrent);
