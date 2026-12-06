@@ -296,6 +296,41 @@ function BuildCard({
   const calculatedStats = advice
     ? trainingStatsForAdviceAtLevel(detail.stats, advice, level, ivValues)
     : null;
+  // While an AI build awaits keep or decline, the chart shows what it changed.
+  const [pending, setPending] = useState<{
+    previous: SavedBuild | undefined;
+  } | null>(null);
+  const previousBuild =
+    pending && suggested ? resolveBuild(pending.previous, suggested) : null;
+  const previousAdvice =
+    previousBuild && recommended
+      ? adviceWithBuild(recommended, {
+          nature: previousBuild.nature,
+          evs: previousBuild.evs,
+        })
+      : null;
+  const previousStats = previousAdvice
+    ? trainingStatsForAdviceAtLevel(
+        detail.stats,
+        previousAdvice,
+        level,
+        previousBuild?.ivs ?? {},
+      )
+    : null;
+  const statDelta = (stat: string): number | undefined => {
+    if (!previousAdvice || valueMode === "ivs") return undefined;
+    if (valueMode === "evs") {
+      return (
+        (advice?.evs.find((ev) => ev.stat === stat)?.value ?? 0) -
+        (previousAdvice.evs.find((ev) => ev.stat === stat)?.value ?? 0)
+      );
+    }
+    const now = calculatedStats?.[stat];
+    const before = previousStats?.[stat];
+    return typeof now === "number" && typeof before === "number"
+      ? now - before
+      : undefined;
+  };
   const itemOptions = battleItemsForGame(game, detail.name);
   const suggestedItem = advice
     ? suggestedBattleItem(advice, detail, kind, game)
@@ -317,10 +352,20 @@ function BuildCard({
 
   return (
     <div className="flex min-w-0 flex-col gap-4 rounded-xl border border-border/50 p-4">
-      <h4 className="flex items-center gap-2 font-semibold">
-        <span aria-hidden="true">{icon}</span>
-        {title}
-      </h4>
+      <AiBuildAdvisor
+        title={title}
+        icon={icon}
+        detail={detail}
+        moves={moves}
+        game={game}
+        kind={kind}
+        itemOptions={itemOptions}
+        suggestedItem={suggestedItem}
+        suggestedAbility={suggestedAbility}
+        saved={buildKey ? builds[buildKey] : undefined}
+        onApply={updateBuild}
+        onPendingChange={setPending}
+      />
       {advice ? (
         <div className="flex flex-col gap-3">
           {/* Ability, item and nature: the build in one glance. */}
@@ -467,6 +512,7 @@ function BuildCard({
                     : showCalculatedStats
                       ? (calculatedStats?.[stat] ?? t("detail.unavailableStat"))
                       : undefined,
+                delta: statDelta(stat),
                 color: STAT_COLORS[stat] ?? "bg-accent",
               }))}
             />
@@ -513,16 +559,6 @@ function BuildCard({
               onChangeMoves={(savedMoves) => updateBuild({ moves: savedMoves })}
             />
           </div>
-          <AiBuildAdvisor
-            detail={detail}
-            moves={moves}
-            game={game}
-            kind={kind}
-            itemOptions={itemOptions}
-            suggestedItem={suggestedItem}
-            suggestedAbility={suggestedAbility}
-            onApply={updateBuild}
-          />
         </div>
       ) : (
         <p className="text-sm text-muted">{t("detail.noTrainingAdvice")}</p>

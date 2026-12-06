@@ -5,6 +5,8 @@ type EvRadarStat = {
   label: string;
   value: number;
   displayValue?: string | number;
+  /** Change compared with before, shown next to the value: green up, red down. */
+  delta?: number;
   /** Value that reaches the outer ring of this axis; defaults to the EV maximum. */
   maxValue?: number;
   color: string;
@@ -274,6 +276,14 @@ export function EvRadarChart({
               </span>
               <span className={`block font-semibold tabular-nums${effect ? " text-foreground" : ""}`}>
                 {stat.displayValue ?? stat.value}
+                {!!stat.delta && (
+                  <span
+                    data-ev-delta={stat.delta}
+                    className={`ml-1 text-[11px] ${stat.delta > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}
+                  >
+                    {stat.delta > 0 ? `+${stat.delta}` : stat.delta}
+                  </span>
+                )}
               </span>
             </>
           );
