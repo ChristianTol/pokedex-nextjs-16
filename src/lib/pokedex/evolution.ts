@@ -276,19 +276,27 @@ export function evolutionForForm(
   const formIdOf = (node: EvolutionNode, slug: string | undefined) =>
     slug && regionOf(slug) ? node.varieties?.[slug] : undefined;
   // A step PokéAPI only knows from newer games does not exist yet in `game`
-  // (Basculin to Basculegion is from Legends: Arceus).
-  const gameIndex = game ? releaseIndex(game) : null;
+  // (Basculin to Basculegion is from Legends: Arceus). An expansion counts as
+  // its main game: Archaludon is from The Indigo Disk, but is there in Scarlet/Violet.
+  const gameIndex = game ? releaseIndex(descriptionGame(game)) : null;
   const existsInGame = (child: EvolutionNode) =>
     gameIndex === null ||
     child.methods.length === 0 ||
     child.methods.some(
-      (method) => method.game === null || releaseIndex(method.game) <= gameIndex,
+      (method) =>
+        method.game === null ||
+        releaseIndex(descriptionGame(method.game)) <= gameIndex,
     );
 
   const visit = (node: EvolutionNode, incoming?: string): EvolutionNode => {
-    const reachable = node.evolvesTo.filter(
-      (child) => existsInGame(child) || evolutionIds(child).includes(currentId),
-    );
+    // A Gigantamax Pokémon is a battle form of the stage itself; it does not evolve.
+    const gigantamax = /-gmax$/.test(formName) && node.id === currentId;
+    const reachable = gigantamax
+      ? []
+      : node.evolvesTo.filter(
+          (child) =>
+            existsInGame(child) || evolutionIds(child).includes(currentId),
+        );
     let branches = reachable.map((child) => {
       const matching = child.methods.filter(
         (method) => methodRegion(method) === region,
