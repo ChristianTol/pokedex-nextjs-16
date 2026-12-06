@@ -307,17 +307,16 @@ export function evolutionForForm(
     });
 
     // A step that asks for a regional form (Galarian Mr. Mime to Mr. Rime) is
-    // out of reach for a Pokémon of this stage or later in another form.
-    if (evolutionIds(node).includes(currentId)) {
-      branches = branches.filter(
-        (branch) =>
-          branch.holdsCurrent ||
-          branch.child.methods.some((method) => {
-            const needed = regionOf(method.requiredForm);
-            return needed === null || needed === region;
-          }),
-      );
-    }
+    // out of reach for any Pokémon of the family in another form, the first
+    // stage included (Zigzagoon: no Obstagoon, only Galarian Zigzagoon has it).
+    branches = branches.filter(
+      (branch) =>
+        branch.holdsCurrent ||
+        branch.child.methods.some((method) => {
+          const needed = regionOf(method.requiredForm);
+          return needed === null || needed === region;
+        }),
+    );
 
     if (!branches.every((branch) => branch.forThisForm)) {
       const holding = branches.filter((branch) => branch.holdsCurrent);
