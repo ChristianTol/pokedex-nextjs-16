@@ -2,9 +2,49 @@ import type { PokemonMoves, MoveInfo } from "@/lib/pokeapi/moves";
 import type { PokemonStat } from "@/lib/pokeapi/detail";
 import { gameGeneration } from "./games";
 import { learnableMoves } from "./learnable-moves";
-import type { TrainingAdvice } from "./training-advice";
+import {
+  defensiveTrainingAdviceForStats,
+  speedTrainingAdviceForStats,
+  trainingAdviceForStats,
+  type TrainingAdvice,
+} from "./training-advice";
 
-export type TrainingBuildKind = "offensive" | "defensive";
+export type TrainingBuildKind = "offensive" | "defensive" | "speed";
+
+/** What the AI is asked for; a speed build is either offensive or defensive. */
+export type BuildAdviceKind =
+  | "offensive"
+  | "defensive"
+  | "speed-offensive"
+  | "speed-defensive";
+
+export const TRAINING_BUILD_KINDS: readonly TrainingBuildKind[] = [
+  "offensive",
+  "defensive",
+  "speed",
+];
+
+/** The suggested nature and EVs of a kind of build. */
+export function trainingAdviceForKind(
+  kind: TrainingBuildKind,
+  stats: PokemonStat[],
+  game: string | null,
+): TrainingAdvice | null {
+  if (kind === "offensive") return trainingAdviceForStats(stats, game);
+  if (kind === "defensive") return defensiveTrainingAdviceForStats(stats, game);
+  return speedTrainingAdviceForStats(stats, game);
+}
+
+/**
+ * Whether a build plays offensively or defensively. Offense and defense are
+ * that by name; a speed build follows where its suggestion put the EVs.
+ */
+export function buildFocus(
+  kind: TrainingBuildKind,
+  advice: Pick<TrainingAdvice, "focus"> | null,
+): "offensive" | "defensive" {
+  return kind === "speed" ? (advice?.focus ?? "offensive") : kind;
+}
 
 const SUPPORT_MOVE_ORDER = [
   "recover",
@@ -29,7 +69,7 @@ const SUPPORT_MOVE_ORDER = [
 export function preferredDamageClass(
   advice: TrainingAdvice,
   stats: PokemonStat[],
-  kind: TrainingBuildKind,
+  kind: "offensive" | "defensive",
 ): MoveInfo["damageClass"] {
   const offensiveEv = advice.evs
     .filter(({ stat }) => stat === "attack" || stat === "special-attack")
@@ -103,8 +143,9 @@ export function suggestedMovesForBuild(
   types: readonly string[],
   moves: PokemonMoves | null,
   game: string | null,
-  kind: TrainingBuildKind,
+  buildKind: TrainingBuildKind,
 ): MoveInfo[] {
+  const kind = buildFocus(buildKind, advice);
   if (
     !game ||
     !moves ||

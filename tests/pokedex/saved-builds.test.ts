@@ -9,6 +9,8 @@ import {
   withoutBuild,
   ALL_BUILD_GAMES,
   buildsOfSpecies,
+  buildInventory,
+  newBuildSlot,
   resolveBuildGame,
   gamesWithBuilds,
   parseBuildKey,
@@ -157,11 +159,16 @@ describe("withBuildChange", () => {
 
 describe("resolveBuild", () => {
   it("follows the suggestion for fields that are not saved", () => {
-    expect(resolveBuild(undefined, timid)).toEqual({ ...timid, moves: undefined });
+    expect(resolveBuild(undefined, timid)).toEqual({
+      ...timid,
+      moves: undefined,
+      level: 100,
+    });
     expect(resolveBuild({ nature: "modest", moves: ["surf"] }, timid)).toEqual({
       ...timid,
       nature: "modest",
       moves: ["surf"],
+      level: 100,
     });
   });
 });
@@ -185,14 +192,29 @@ describe("parseBuildKey", () => {
       formId: 10100,
       game: "sword-shield",
       kind: "defensive",
+      slot: "",
     });
+  });
+
+  it("reads the id of an extra build", () => {
+    expect(parseBuildKey("25:25:sword-shield:offensive:lx3k9a")).toEqual({
+      speciesId: 25,
+      formId: 25,
+      game: "sword-shield",
+      kind: "offensive",
+      slot: "lx3k9a",
+    });
+    expect(makeBuildKey(25, 25, "sword-shield", "offensive", "lx3k9a")).toBe(
+      "25:25:sword-shield:offensive:lx3k9a",
+    );
   });
 
   it("rejects malformed keys", () => {
     expect(parseBuildKey("25:sword-shield:offensive")).toBeNull();
     expect(parseBuildKey("25:25:sword-shield:balanced")).toBeNull();
     expect(parseBuildKey("a:25:sword-shield:offensive")).toBeNull();
-    expect(parseBuildKey("25:25:sword-shield:offensive:x")).toBeNull();
+    expect(parseBuildKey("25:25:sword-shield:offensive:X!")).toBeNull();
+    expect(parseBuildKey("25:25:sword-shield:offensive:a:b")).toBeNull();
   });
 });
 
@@ -250,12 +272,35 @@ describe("build list helpers", () => {
       {
         formId: 25,
         game: "sword-shield",
-        offensive: { nature: "modest" },
-        defensive: { nature: "bold" },
+        entries: [
+          {
+            key: "25:25:sword-shield:offensive",
+            kind: "offensive",
+            slot: "",
+            build: { nature: "modest" },
+          },
+          {
+            key: "25:25:sword-shield:defensive",
+            kind: "defensive",
+            slot: "",
+            build: { nature: "bold" },
+          },
+        ],
       },
     ]);
     expect(buildsOfSpecies(builds, 26, "sword-shield")).toEqual([
-      { formId: 10100, game: "sword-shield", defensive: { moves: ["surf"] } },
+      {
+        formId: 10100,
+        game: "sword-shield",
+        entries: [
+          {
+            key: "26:10100:sword-shield:defensive",
+            kind: "defensive",
+            slot: "",
+            build: { moves: ["surf"] },
+          },
+        ],
+      },
     ]);
     expect(buildsOfSpecies(builds, 25, "legends-arceus")).toEqual([]);
   });
@@ -299,5 +344,102 @@ describe("saved item", () => {
   it("drops a build with a malformed item", () => {
     const raw = JSON.stringify({ v: 1, builds: { [key]: { item: "Choice Specs!" } } });
     expect(parseSavedBuilds(raw)).toEqual({});
+  });
+});
+
+describe("extra builds", () => {
+  const extra = {
+    "25:25:sword-shield:offensive:aaaaaaaaab": { name: "Sweeper" },
+    "25:25:sword-shield:defensive:aaaaaaaaaa": { name: "Wall" },
+    "25:25:sword-shield:offensive:aaaaaaaaac": { name: "Lead" },
+    "25:25:scarlet-violet:offensive:aaaaaaaaaa": { name: "Other game" },
+    "25:10100:sword-shield:offensive:aaaaaaaaaa": { name: "Other form" },
+  };
+
+  it("keeps the name and the id through the stored format", () => {
+    expect(parseSavedBuilds(serializeSavedBuilds(extra))).toEqual(extra);
+  });
+
+  it("trims and shortens a name, and drops one that is not text", () => {
+    const parse = (name: unknown) =>
+      parseSavedBuilds(
+        JSON.stringify({
+          v: 1,
+          builds: { "25:25:sword-shield:offensive:abc": { nature: "timid", name } },
+        }),
+      )["25:25:sword-shield:offensive:abc"];
+    expect(parse("  Tank  ")?.name).toBe("Tank");
+    expect(parse("x".repeat(80))?.name).toHaveLength(30);
+    expect(parse("   ")).toEqual({ nature: "timid" });
+    expect(parse(5)).toBeUndefined();
+  });
+
+  it("lists the default builds first, then the extra ones in the order made", () => {
+    const entries = buildInventory(extra, 25, 25, "sword-shield");
+    expect(entries.map(({ key }) => key)).toEqual([
+      "25:25:sword-shield:offensive",
+      "25:25:sword-shield:defensive",
+      "25:25:sword-shield:speed",
+      "25:25:sword-shield:defensive:aaaaaaaaaa",
+      "25:25:sword-shield:offensive:aaaaaaaaab",
+      "25:25:sword-shield:offensive:aaaaaaaaac",
+    ]);
+    expect(entries[0].build).toBeUndefined();
+    expect(entries[4].build).toEqual({ name: "Sweeper" });
+  });
+
+  it("shows only the default builds for a game without extra builds", () => {
+    expect(
+      buildInventory(extra, 25, 25, "legends-arceus").map(({ key }) => key),
+    ).toEqual([
+      "25:25:legends-arceus:offensive",
+      "25:25:legends-arceus:defensive",
+      "25:25:legends-arceus:speed",
+    ]);
+  });
+
+  it("keeps an extra build when everything else is reset", () => {
+    const key = "25:25:sword-shield:offensive:aaaaaaaaab";
+    const next = withBuildChange(
+      { [key]: { name: "Sweeper", nature: "timid" } },
+      key,
+      { nature: undefined },
+      timid,
+    );
+    expect(next[key]).toEqual({ name: "Sweeper" });
+  });
+
+  it("makes ids that sort after earlier ones and pass the key check", () => {
+    const first = newBuildSlot();
+    expect(parseBuildKey(makeBuildKey(25, 25, "x", "offensive", first))).not.toBeNull();
+  });
+});
+
+describe("build level", () => {
+  const key = "25:25:sword-shield:offensive";
+  const parse = (level: unknown) =>
+    parseSavedBuilds(
+      JSON.stringify({ v: 1, builds: { [key]: { nature: "timid", level } } }),
+    )[key];
+
+  it("is saved with the build and read back", () => {
+    const builds = withBuildChange({}, key, { level: 50 }, timid);
+    expect(builds[key]).toEqual({ level: 50 });
+    expect(resolveBuild(builds[key], timid).level).toBe(50);
+    expect(parseSavedBuilds(serializeSavedBuilds(builds))).toEqual(builds);
+  });
+
+  it("is not stored at level 100, so the entry disappears", () => {
+    const builds = withBuildChange({ [key]: { level: 50 } }, key, { level: 100 }, timid);
+    expect(builds).toEqual({});
+    expect(resolveBuild(undefined, timid).level).toBe(100);
+  });
+
+  it("drops a build with a level outside 1 to 100 or that is not whole", () => {
+    expect(parse(0)).toBeUndefined();
+    expect(parse(101)).toBeUndefined();
+    expect(parse(50.5)).toBeUndefined();
+    expect(parse("50")).toBeUndefined();
+    expect(parse(1)).toEqual({ nature: "timid", level: 1 });
   });
 });

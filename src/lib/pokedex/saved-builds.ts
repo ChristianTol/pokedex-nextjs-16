@@ -11,7 +11,10 @@ import {
   type TrainingStatValues,
 } from "./training-advice";
 import { releaseIndex } from "./games";
-import type { TrainingBuildKind } from "./training-builds";
+import {
+  TRAINING_BUILD_KINDS,
+  type TrainingBuildKind,
+} from "./training-builds";
 
 /** The nature, EV spread and IVs of a build; the suggestion has all three. */
 export type BuildValues = {
@@ -29,7 +32,15 @@ export type SavedBuild = Partial<BuildValues> & {
   item?: string;
   /** PokéAPI ability slug; absent follows the first regular ability. */
   ability?: string;
+  /** The user's name for a build; absent for a default build with its own name. */
+  name?: string;
+  /** The level the stats are calculated at; absent is level 100. */
+  level?: number;
 };
+
+export const DEFAULT_BUILD_LEVEL = 100;
+
+export const MAX_BUILD_NAME_LENGTH = 30;
 
 /**
  * Builds by key. Only the fields that differ from the suggestion are stored,
@@ -51,30 +62,44 @@ export type BuildKeyParts = {
   formId: number;
   game: string;
   kind: TrainingBuildKind;
+  /** "" for the default build of a kind; extra builds have an id. */
+  slot: string;
 };
 
 /**
- * "25:25:scarlet-violet:offensive": one build per species, form, game and
- * kind. The species is in the key so the list can filter on it without
- * knowing which species a form belongs to.
+ * "25:25:scarlet-violet:offensive": the default build per species, form, game
+ * and kind. An extra build adds an id ("…:offensive:lx3k9a"). The species is
+ * in the key so the list can filter on it without knowing which species a
+ * form belongs to.
  */
 export function makeBuildKey(
   speciesId: number,
   formId: number,
   game: string,
   kind: TrainingBuildKind,
+  slot = "",
 ): string {
-  return `${speciesId}:${formId}:${game}:${kind}`;
+  const key = `${speciesId}:${formId}:${game}:${kind}`;
+  return slot ? `${key}:${slot}` : key;
 }
 
-const KIND_PATTERN = /^(offensive|defensive)$/;
-const GAME_PATTERN = /^[a-z0-9-]+$/;
+/** A new id for an extra build; later ones sort after earlier ones. */
+export function newBuildSlot(): string {
+  return (
+    Date.now().toString(36) + Math.floor(Math.random() * 36 ** 2).toString(36)
+  ).padEnd(10, "0");
+}
+
+const KIND_PATTERN = /^(offensive|defensive|speed)$/;
+const SLOT_PATTERN = /^[a-z0-9]{1,12}$/;
+const GAME_PATTERN =/^[a-z0-9-]+$/;
 const ID_PATTERN = /^\d{1,6}$/;
 
 export function parseBuildKey(key: string): BuildKeyParts | null {
-  const [species, form, game, kind, ...rest] = key.split(":");
+  const [species, form, game, kind, slot = "", ...rest] = key.split(":");
   if (
     rest.length > 0 ||
+    (key.split(":").length === 5 && !SLOT_PATTERN.test(slot)) ||
     !ID_PATTERN.test(species ?? "") ||
     !ID_PATTERN.test(form ?? "") ||
     !GAME_PATTERN.test(game ?? "") ||
@@ -87,6 +112,7 @@ export function parseBuildKey(key: string): BuildKeyParts | null {
     formId: Number(form),
     game,
     kind: kind as TrainingBuildKind,
+    slot,
   };
 }
 
@@ -138,7 +164,7 @@ function parseMoves(value: unknown): string[] | null {
 /** A broken field costs the whole build, like a broken EV spread. */
 function parseBuild(value: unknown): SavedBuild | null {
   if (typeof value !== "object" || value === null) return null;
-  const { nature, evs, ivs, moves, item, ability } = value as Record<
+  const { nature, evs, ivs, moves, item, ability, name, level } = value as Record<
     string,
     unknown
   >;
@@ -169,6 +195,17 @@ function parseBuild(value: unknown): SavedBuild | null {
   if (ability !== undefined) {
     if (typeof ability !== "string" || !ITEM_PATTERN.test(ability)) return null;
     build.ability = ability;
+  }
+  if (level !== undefined) {
+    if (!Number.isInteger(level) || (level as number) < 1 || (level as number) > 100) {
+      return null;
+    }
+    build.level = level as number;
+  }
+  if (name !== undefined) {
+    if (typeof name !== "string") return null;
+    const trimmed = name.trim().slice(0, MAX_BUILD_NAME_LENGTH);
+    if (trimmed) build.name = trimmed;
   }
   return Object.keys(build).length > 0 ? build : null;
 }
@@ -215,7 +252,8 @@ function sameValues(a: TrainingStatValues, b: TrainingStatValues) {
 export function resolveBuild(
   saved: SavedBuild | undefined,
   suggested: BuildValues,
-): BuildValues & Pick<SavedBuild, "moves" | "item" | "ability"> {
+): BuildValues &
+  Pick<SavedBuild, "moves" | "item" | "ability"> & { level: number } {
   return {
     nature: saved?.nature ?? suggested.nature,
     evs: saved?.evs ?? suggested.evs,
@@ -223,6 +261,7 @@ export function resolveBuild(
     moves: saved?.moves,
     item: saved?.item,
     ability: saved?.ability,
+    level: saved?.level ?? DEFAULT_BUILD_LEVEL,
   };
 }
 
@@ -243,6 +282,7 @@ export function withBuildChange(
     if (merged.evs && sameValues(merged.evs, suggested.evs)) delete merged.evs;
     if (merged.ivs && sameValues(merged.ivs, suggested.ivs)) delete merged.ivs;
   }
+  if (merged.level === DEFAULT_BUILD_LEVEL) delete merged.level;
   for (const field of Object.keys(merged) as (keyof SavedBuild)[]) {
     if (merged[field] === undefined) delete merged[field];
   }
@@ -321,16 +361,67 @@ export function speciesWithBuilds(
   );
 }
 
+/** One build of a form in a game, with the key it is stored under. */
+export type BuildEntry = {
+  key: string;
+  kind: TrainingBuildKind;
+  /** "" for the default build of the kind. */
+  slot: string;
+  /** Absent for a default build that has nothing saved. */
+  build?: SavedBuild;
+};
+
 export type SpeciesBuilds = {
   formId: number;
   game: string;
-  offensive?: SavedBuild;
-  defensive?: SavedBuild;
+  /** Default offense, defense and speed first, then the extra builds as made. */
+  entries: BuildEntry[];
 };
+
+const KIND_ORDER: Record<TrainingBuildKind, number> = {
+  offensive: 0,
+  defensive: 1,
+  speed: 2,
+};
+
+function compareEntries(a: BuildEntry, b: BuildEntry) {
+  if (!a.slot !== !b.slot) return a.slot ? 1 : -1;
+  if (!a.slot) return KIND_ORDER[a.kind] - KIND_ORDER[b.kind];
+  return a.slot.length - b.slot.length || (a.slot < b.slot ? -1 : 1);
+}
+
+/**
+ * The builds of one form in one game: the default offense and defense build
+ * (whether saved or not) and every extra build.
+ */
+export function buildInventory(
+  builds: SavedBuilds,
+  speciesId: number,
+  formId: number,
+  game: string,
+): BuildEntry[] {
+  const entries = new Map<string, BuildEntry>();
+  for (const kind of TRAINING_BUILD_KINDS) {
+    const key = makeBuildKey(speciesId, formId, game, kind);
+    entries.set(key, { key, kind, slot: "", build: builds[key] });
+  }
+  for (const [key, build] of Object.entries(builds)) {
+    const parts = parseBuildKey(key);
+    if (
+      parts?.slot &&
+      parts.speciesId === speciesId &&
+      parts.formId === formId &&
+      parts.game === game
+    ) {
+      entries.set(key, { key, kind: parts.kind, slot: parts.slot, build });
+    }
+  }
+  return [...entries.values()].sort(compareEntries);
+}
 
 /**
  * The saved builds of a species in a game, one item per form. For "all" there
- * is an item per form and game, newest game first.
+ * is an item per form and game, newest game first. Only saved builds are in it.
  */
 export function buildsOfSpecies(
   builds: SavedBuilds,
@@ -344,10 +435,15 @@ export function buildsOfSpecies(
       continue;
     }
     const id = `${parts.formId}:${parts.game}`;
-    const item = items.get(id) ?? { formId: parts.formId, game: parts.game };
-    item[parts.kind] = build;
+    const item = items.get(id) ?? {
+      formId: parts.formId,
+      game: parts.game,
+      entries: [],
+    };
+    item.entries.push({ key, kind: parts.kind, slot: parts.slot, build });
     items.set(id, item);
   }
+  for (const item of items.values()) item.entries.sort(compareEntries);
   return [...items.values()].sort(
     (a, b) => a.formId - b.formId || releaseIndex(b.game) - releaseIndex(a.game),
   );

@@ -9,7 +9,14 @@ import {
 } from "@/lib/pokedex/training-advice";
 import type { Language } from "@/lib/i18n/languages";
 import { MAX_BUILD_MOVES } from "@/lib/pokedex/saved-builds";
-import type { TrainingBuildKind } from "@/lib/pokedex/training-builds";
+import type { BuildAdviceKind } from "@/lib/pokedex/training-builds";
+
+const ADVICE_KINDS: readonly BuildAdviceKind[] = [
+  "offensive",
+  "defensive",
+  "speed-offensive",
+  "speed-defensive",
+];
 
 /** What the AI may choose from: the build advisor never invents options. */
 export type BuildAdviceRequest = {
@@ -20,7 +27,7 @@ export type BuildAdviceRequest = {
   items: string[];
   moves: BuildAdviceMove[];
   game: string;
-  kind: TrainingBuildKind;
+  kind: BuildAdviceKind;
   /** English name of the language the explanation is written in. */
   language: string;
 };
@@ -108,7 +115,8 @@ export function parseBuildAdviceRequest(
   const items = slugList(body.items, 100);
   if (!types || !abilities || !items) return null;
   if (!isSlug(body.pokemon) || !isSlug(body.game)) return null;
-  if (body.kind !== "offensive" && body.kind !== "defensive") return null;
+  const kind = ADVICE_KINDS.find((option) => option === body.kind);
+  if (!kind) return null;
   if (
     typeof body.language !== "string" ||
     !/^[A-Za-z ]{2,30}$/.test(body.language)
@@ -163,7 +171,7 @@ export function parseBuildAdviceRequest(
     items,
     moves: moves as BuildAdviceMove[],
     game: body.game,
-    kind: body.kind,
+    kind,
     language: body.language,
   };
 }
@@ -203,12 +211,23 @@ export const BUILD_ADVICE_SYSTEM_PROMPT = `You are a competitive Pokémon build 
 Rules:
 - Choose the ability only from the given abilities, the item only from the given items, and the moves only from the given moves (use the exact slugs).
 - Nature: first decide which stats the EVs boost, then choose the nature that raises the most important of those stats and lowers a stat the build does not use (for example the unused attack stat of a special attacker). Never choose a neutral nature (hardy, docile, serious, bashful, quirky). Natures: ${NATURE_GUIDE}.
-- Speed: the prompt gives the speed tier. A speed-raising nature (timid, jolly, hasty, naive) with speed EVs is one good option, most of all for fast Pokémon (tier high), but it is not the default: a power nature (modest, adamant) with max attack EVs, or a bulkier spread, can be better for a medium or slow Pokémon or another role. Weigh the options for this Pokémon and vary your choice; do not always pick the same kind of build. Keep nature and EVs consistent: raise speed only when you invest in it, and never lower a stat you invest in.
+- Speed: the prompt gives the speed tier and the kind of build wanted. Only a speed build (speed-offensive or speed-defensive) uses a speed-raising nature, and then only jolly (best attack stat is attack) or timid (best attack stat is special-attack), with 252 speed EVs. Every other build (offensive, defensive) never uses a speed-raising nature (timid, jolly, hasty, naive): it raises the stat its EVs invest in. Weigh the options for this Pokémon and vary your choice. Keep nature and EVs consistent: never lower a stat you invest in.
 - Pick at most ${MAX_BUILD_MOVES} different moves that work together as a set. Think about the role, STAB, coverage and, where it fits, setup or support moves.
 - EVs: whole numbers per stat, at most ${MAX_EV_PER_STAT} per stat and at most ${MAX_TOTAL_EVS} in total. Spend them all, in the usual pattern 252/252/4 (or 252 in one stat and the rest spread over two). Never spread them evenly. Give every stat a value (0 if unused).
 - Moves: include one or two STAB attacks and, if useful, one coverage move. Physical attackers use physical moves, special attackers special moves.
 - Only use mechanics that exist in the given game.
 - "role" is a short label of at most five words. "reason" is two to four sentences on why these choices fit together. Write both in the requested language.`;
+
+const KIND_BRIEF: Record<BuildAdviceKind, string> = {
+  offensive:
+    "an offensive build (EVs mainly in the best attack stat; no speed-raising nature)",
+  defensive:
+    "a defensive build (EVs mainly in hp and a defense stat; no speed-raising nature)",
+  "speed-offensive":
+    "a speed build with an offensive focus: jolly or timid, 252 speed EVs, the rest in the best attack stat",
+  "speed-defensive":
+    "a speed build with a defensive focus: jolly or timid, 252 speed EVs, the rest in hp and defense",
+};
 
 const formatMove = (move: BuildAdviceMove) =>
   [
@@ -229,7 +248,7 @@ export function buildAdvicePrompt(request: BuildAdviceRequest): string {
   return [
     `Pokémon: ${request.pokemon} (${request.types.join("/")})`,
     `Game: ${request.game}`,
-    `Wanted: a ${request.kind} build`,
+    `Wanted: ${KIND_BRIEF[request.kind]}`,
     `Base stats: ${stats}`,
     `Abilities: ${request.abilities.join(", ")}`,
     `Best attack stat: ${bestAttackStat(request.stats)}`,
@@ -453,19 +472,42 @@ export function buildAdviceProblem(
   if (decreasedStat === "speed" && speedEvs >= 200) {
     return `${advice.nature} lowers speed, but the build puts ${speedEvs} EVs in speed. Pick another nature or spend the EVs elsewhere.`;
   }
-  if (increasedStat === "speed" && speedEvs < 100) {
-    return `${advice.nature} raises speed, but the build puts only ${speedEvs} EVs in speed. Invest in speed or pick another nature.`;
-  }
-  if (request.kind === "offensive") {
-    const best = bestAttackStat(request.stats);
-    if (decreasedStat === best) {
-      return `${advice.nature} lowers ${best}, the main attack stat. Choose a nature that does not lower it.`;
+  const best = bestAttackStat(request.stats);
+  if (request.kind === "speed-offensive" || request.kind === "speed-defensive") {
+    const wanted = best === "attack" ? "jolly" : "timid";
+    if (advice.nature !== wanted) {
+      return `A speed build uses ${wanted} here (the best attack stat is ${best}), not ${advice.nature}.`;
     }
-    if ((advice.evs[best] ?? 0) < 200) {
-      return `An offensive build should put at least 200 EVs in ${best}.`;
+    if (speedEvs < 200) {
+      return `A speed build should put at least 200 EVs in speed, not ${speedEvs}.`;
     }
-  } else if ((advice.evs.hp ?? 0) < 100) {
-    return "A defensive build should put at least 100 EVs in hp.";
+    if (request.kind === "speed-offensive") {
+      if ((advice.evs[best] ?? 0) < 200) {
+        return `An offensive speed build should put at least 200 EVs in ${best}.`;
+      }
+    } else {
+      const bulk =
+        (advice.evs.hp ?? 0) +
+        (advice.evs.defense ?? 0) +
+        (advice.evs["special-defense"] ?? 0);
+      if (bulk < 200) {
+        return `A defensive speed build should put at least 200 EVs in hp, defense and special-defense together, not ${bulk}.`;
+      }
+    }
+  } else {
+    if (increasedStat === "speed") {
+      return `${advice.nature} raises speed, which only a speed build does. Choose a nature that raises a stat the build invests in.`;
+    }
+    if (request.kind === "offensive") {
+      if (decreasedStat === best) {
+        return `${advice.nature} lowers ${best}, the main attack stat. Choose a nature that does not lower it.`;
+      }
+      if ((advice.evs[best] ?? 0) < 200) {
+        return `An offensive build should put at least 200 EVs in ${best}.`;
+      }
+    } else if ((advice.evs.hp ?? 0) < 100) {
+      return "A defensive build should put at least 100 EVs in hp.";
+    }
   }
   const total = Object.values(advice.evs).reduce(
     (sum, ev) => sum + (ev ?? 0),

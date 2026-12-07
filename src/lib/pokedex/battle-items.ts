@@ -4,6 +4,7 @@ import { formItem as tiedItem } from "./form-items";
 import { gameGeneration } from "./games";
 import type { TrainingAdvice } from "./training-advice";
 import {
+  buildFocus,
   preferredDamageClass,
   type TrainingBuildKind,
 } from "./training-builds";
@@ -71,7 +72,7 @@ export type BuildPokemon = Pick<
  */
 const SPECIES_ITEMS: Record<
   string,
-  Partial<Record<TrainingBuildKind, string>>
+  Partial<Record<"offensive" | "defensive", string>>
 > = {
   "flutter-mane": { offensive: "covert-cloak" },
   ditto: { offensive: "choice-scarf" },
@@ -219,9 +220,10 @@ const hasAbility = (pokemon: BuildPokemon, ...names: string[]) =>
 export function suggestedBattleItem(
   advice: TrainingAdvice,
   pokemon: BuildPokemon,
-  kind: TrainingBuildKind,
+  buildKind: TrainingBuildKind,
   game: string | null,
 ): string | null {
+  const kind = buildFocus(buildKind, advice);
   const available = battleItemsForGame(game, pokemon.name);
   const specific = [
     formItem(pokemon.name, game),

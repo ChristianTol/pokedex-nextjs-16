@@ -136,7 +136,18 @@ describe("buildAdviceProblem", () => {
   const advice = validateBuildAdvice(answer, request)!;
 
   it("accepts a sound build", () => {
-    expect(buildAdviceProblem(advice, request as never)).toBeNull();
+    expect(
+      buildAdviceProblem({ ...advice, nature: "adamant" }, request as never),
+    ).toBeNull();
+  });
+
+  it("keeps speed natures for the speed build", () => {
+    expect(buildAdviceProblem(advice, request as never)).toMatch(
+      /only a speed build/,
+    );
+    expect(
+      buildAdviceProblem(advice, { ...request, kind: "defensive" } as never),
+    ).toMatch(/only a speed build/);
   });
 
   it("rejects neutral natures and natures that lower the main stat", () => {
@@ -187,11 +198,54 @@ describe("speed", () => {
     expect(speedLine([{ name: "speed", value: 45 }])).toBe("45 (tier low)");
   });
 
-  it("allows a power nature next to speed EVs and a speed nature alike", () => {
+  it("allows a power nature next to speed EVs, but not a speed nature", () => {
     expect(buildAdviceProblem(build, sweeper as never)).toBeNull();
     expect(
       buildAdviceProblem({ ...build, nature: "timid" }, sweeper as never),
-    ).toBeNull();
+    ).toMatch(/only a speed build/);
+  });
+
+  it("asks a speed build for jolly or timid, matching the best attack stat", () => {
+    const speedOffense = { ...sweeper, kind: "speed-offensive" };
+    const timid = { ...build, nature: "timid" as const };
+    expect(buildAdviceProblem(timid, speedOffense as never)).toBeNull();
+    expect(buildAdviceProblem(build, speedOffense as never)).toMatch(
+      /uses timid/,
+    );
+    expect(
+      buildAdviceProblem(
+        { ...timid, nature: "jolly" },
+        speedOffense as never,
+      ),
+    ).toMatch(/uses timid/);
+  });
+
+  it("asks a speed build for speed EVs and the focus it was asked for", () => {
+    const timid = { ...build, nature: "timid" as const };
+    const slow = { ...timid, evs: { "special-attack": 252, hp: 252 } };
+    expect(
+      buildAdviceProblem(slow, { ...sweeper, kind: "speed-offensive" } as never),
+    ).toMatch(/at least 200 EVs in speed/);
+
+    const bulky = {
+      ...timid,
+      evs: { speed: 252, hp: 252, "special-defense": 4 },
+    };
+    const speedDefense = { ...sweeper, kind: "speed-defensive" };
+    expect(buildAdviceProblem(bulky, speedDefense as never)).toBeNull();
+    expect(buildAdviceProblem(timid, speedDefense as never)).toMatch(
+      /hp, defense and special-defense/,
+    );
+    expect(
+      buildAdviceProblem(bulky, { ...sweeper, kind: "speed-offensive" } as never),
+    ).toMatch(/at least 200 EVs in special-attack/);
+  });
+
+  it("accepts the speed kinds in a request", () => {
+    for (const kind of ["speed-offensive", "speed-defensive"]) {
+      expect(parseBuildAdviceRequest({ ...request, kind })?.kind).toBe(kind);
+    }
+    expect(parseBuildAdviceRequest({ ...request, kind: "speed" })).toBeNull();
   });
 
   it("rejects a nature that fights the EVs", () => {

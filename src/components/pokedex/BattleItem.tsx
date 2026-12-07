@@ -215,7 +215,7 @@ export function BattleItemSelect({
         )}
       </div>
       {description(value) && (
-        <p className="text-xs text-muted">{description(value)}</p>
+        <ClampedText text={description(value)} />
       )}
     </div>
   );

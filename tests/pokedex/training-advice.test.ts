@@ -10,6 +10,7 @@ import {
   TRAINING_NATURES,
   trainingEvsFromAdvice,
   trainingEvsWithStatValue,
+  speedTrainingAdviceForStats,
   trainingAdviceForStats,
   trainingStatsForAdviceAtLevel,
   totalTrainingEvs,
@@ -29,15 +30,15 @@ const stats = (
 ];
 
 describe("trainingAdviceForStats", () => {
-  it("recommends a fast physical example with a valid 252/252/4 spread", () => {
+  it("recommends Adamant, not a speed nature, for a fast physical attacker", () => {
     expect(trainingAdviceForStats(stats(130, 60, 100), "sword-shield")).toEqual({
-      nature: "jolly",
-      increasedStat: "speed",
+      nature: "adamant",
+      increasedStat: "attack",
       decreasedStat: "special-attack",
       evs: [
         { stat: "attack", value: 252 },
-        { stat: "speed", value: 252 },
-        { stat: "hp", value: 4 },
+        { stat: "hp", value: 252 },
+        { stat: "speed", value: 4 },
       ],
     });
   });
@@ -55,9 +56,9 @@ describe("trainingAdviceForStats", () => {
     });
   });
 
-  it("recommends fast and slower special examples", () => {
+  it("recommends Modest for special attackers whatever their speed", () => {
     expect(trainingAdviceForStats(stats(60, 130, 100), "scarlet-violet")?.nature).toBe(
-      "timid",
+      "modest",
     );
     expect(trainingAdviceForStats(stats(60, 130, 50), "legends-za")?.nature).toBe(
       "modest",
@@ -99,7 +100,7 @@ describe("trainingAdviceForStats", () => {
 
 describe("level100StatsForTrainingAdvice", () => {
   it("calculates level-100 stats using 31 IVs, EVs, nature, and game rounding", () => {
-    const advice = trainingAdviceForStats(stats(130, 60, 100), "sword-shield");
+    const advice = speedTrainingAdviceForStats(stats(130, 60, 100), "sword-shield");
     expect(advice).not.toBeNull();
 
     expect(level100StatsForTrainingAdvice(stats(130, 60, 100), advice!)).toEqual({
@@ -154,7 +155,7 @@ describe("level100StatsForTrainingAdvice", () => {
 });
 
 describe("trainingStatsForAdviceAtLevel", () => {
-  const advice = trainingAdviceForStats(stats(130, 60, 100), "sword-shield");
+  const advice = speedTrainingAdviceForStats(stats(130, 60, 100), "sword-shield");
 
   it.each([
     [1, { hp: 12, attack: 8, defense: 6, "special-attack": 5, "special-defense": 6, speed: 7 }],
@@ -229,7 +230,7 @@ describe("trainingStatsForAdviceAtLevel", () => {
 
 describe("training EV editor limits", () => {
   it("converts an advice spread to all six stats and resets to that recommendation", () => {
-    const recommended = trainingAdviceForStats(stats(130, 60, 100), "sword-shield");
+    const recommended = speedTrainingAdviceForStats(stats(130, 60, 100), "sword-shield");
     expect(recommended).not.toBeNull();
     const evs = trainingEvsFromAdvice(recommended!);
     expect(evs).toEqual({
@@ -445,5 +446,81 @@ describe("natures", () => {
         expect(translate(language, `nature.${nature}`)).toBeTruthy();
       }
     }
+  });
+});
+
+describe("speedTrainingAdviceForStats", () => {
+  const base = (
+    [hp, attack, defense, specialAttack, specialDefense, speed]: number[],
+  ): PokemonStat[] => [
+    { name: "hp", value: hp },
+    { name: "attack", value: attack },
+    { name: "defense", value: defense },
+    { name: "special-attack", value: specialAttack },
+    { name: "special-defense", value: specialDefense },
+    { name: "speed", value: speed },
+  ];
+
+  it("suggests jolly with attack EVs for a fast physical attacker", () => {
+    expect(
+      speedTrainingAdviceForStats(base([108, 130, 95, 80, 85, 102]), "sword-shield"),
+    ).toEqual({
+      nature: "jolly",
+      increasedStat: "speed",
+      decreasedStat: "special-attack",
+      focus: "offensive",
+      evs: [
+        { stat: "speed", value: 252 },
+        { stat: "attack", value: 252 },
+        { stat: "hp", value: 4 },
+      ],
+    });
+  });
+
+  it("suggests timid with special attack EVs for a fast special attacker", () => {
+    const advice = speedTrainingAdviceForStats(
+      base([70, 60, 65, 130, 70, 110]),
+      "scarlet-violet",
+    );
+    expect(advice?.nature).toBe("timid");
+    expect(advice?.decreasedStat).toBe("attack");
+    expect(advice?.focus).toBe("offensive");
+    expect(advice?.evs).toContainEqual({ stat: "special-attack", value: 252 });
+  });
+
+  it("puts the rest into bulk for a Pokémon that is bulkier than it hits", () => {
+    const advice = speedTrainingAdviceForStats(
+      base([95, 60, 115, 40, 105, 50]),
+      "sword-shield",
+    );
+    expect(advice).toMatchObject({
+      nature: "jolly",
+      increasedStat: "speed",
+      focus: "defensive",
+      evs: [
+        { stat: "speed", value: 252 },
+        { stat: "hp", value: 252 },
+        { stat: "defense", value: 4 },
+      ],
+    });
+  });
+
+  it("never wastes HP EVs on a 1 HP Pokémon", () => {
+    const advice = speedTrainingAdviceForStats(
+      base([1, 5, 200, 5, 200, 40]),
+      "sword-shield",
+    );
+    expect(advice?.focus).toBe("defensive");
+    expect(advice?.evs.some(({ stat }) => stat === "hp")).toBe(false);
+  });
+
+  it("stays within the EV limits and has no suggestion without EV training", () => {
+    const advice = speedTrainingAdviceForStats(
+      base([108, 130, 95, 80, 85, 102]),
+      "sword-shield",
+    );
+    expect(totalTrainingEvs(trainingEvsFromAdvice(advice!))).toBe(508);
+    expect(speedTrainingAdviceForStats(base([1, 1, 1, 1, 1, 1]), "legends-arceus")).toBeNull();
+    expect(speedTrainingAdviceForStats(base([1, 1, 1, 1, 1, 1]).slice(1), "sword-shield")).toBeNull();
   });
 });

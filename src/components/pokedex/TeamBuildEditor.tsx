@@ -42,7 +42,7 @@ import {
   trainingEvsWithStatValue,
   type TrainingNature,
 } from "@/lib/pokedex/training-advice";
-import type { TrainingBuildKind } from "@/lib/pokedex/training-builds";
+import type { BuildAdviceKind } from "@/lib/pokedex/training-builds";
 import { MoveChip } from "./MoveChip";
 import { MovePicker } from "./MovePicker";
 import { SegmentedToggle } from "./SegmentedToggle";
@@ -62,6 +62,17 @@ type Props = {
   onChange: (change: TeamBuild) => void;
   onClose: () => void;
 };
+
+const ADVICE_KIND_OPTIONS: {
+  kind: BuildAdviceKind;
+  icon: string;
+  label: MessageKey[];
+}[] = [
+  { kind: "offensive", icon: "⚔️", label: ["build.offense"] },
+  { kind: "defensive", icon: "🛡️", label: ["build.defense"] },
+  { kind: "speed-offensive", icon: "⚡", label: ["build.speed", "build.offense"] },
+  { kind: "speed-defensive", icon: "⚡", label: ["build.speed", "build.defense"] },
+];
 
 const LABEL =
   "grid min-w-0 gap-1 text-[11px] font-medium uppercase tracking-wide text-muted";
@@ -103,7 +114,7 @@ export function TeamBuildEditor({ id, name, build, onChange, onClose }: Props) {
   // The AI build is applied at once; the old build is kept to go back to.
   const available = useAiAvailable();
   const ai = useBuildAdvice();
-  const [kind, setKind] = useState<TrainingBuildKind>("offensive");
+  const [kind, setKind] = useState<BuildAdviceKind>("offensive");
   const [proposal, setProposal] = useState<{
     advice: BuildAdvice;
     previous: TeamBuild | undefined;
@@ -192,11 +203,11 @@ export function TeamBuildEditor({ id, name, build, onChange, onClose }: Props) {
         </h3>
         <div className="flex flex-wrap items-center gap-2">
           <SegmentedToggle
-            options={[`⚔️ ${t("build.offense")}`, `🛡️ ${t("build.defense")}`]}
-            active={kind === "offensive" ? 0 : 1}
-            onChange={(index) =>
-              setKind(index === 0 ? "offensive" : "defensive")
-            }
+            options={ADVICE_KIND_OPTIONS.map(
+              ({ icon, label }) => `${icon} ${label.map((key) => t(key)).join(" + ")}`,
+            )}
+            active={ADVICE_KIND_OPTIONS.findIndex((option) => option.kind === kind)}
+            onChange={(index) => setKind(ADVICE_KIND_OPTIONS[index].kind)}
             compact
           />
           <button

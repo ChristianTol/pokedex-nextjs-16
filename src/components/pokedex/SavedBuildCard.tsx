@@ -15,22 +15,22 @@ import {
   adviceWithBuild,
   resolveBuild,
   suggestedBuildValues,
+  type BuildEntry,
   type SpeciesBuilds,
 } from "@/lib/pokedex/saved-builds";
 import {
-  defensiveTrainingAdviceForStats,
   natureStatEffect,
   RADAR_CHART_STAT_CEILING,
-  trainingAdviceForStats,
   trainingStatsForAdviceAtLevel,
   TRAINING_STAT_ORDER,
 } from "@/lib/pokedex/training-advice";
 import {
   suggestedMovesForBuild,
-  type TrainingBuildKind,
+  trainingAdviceForKind,
 } from "@/lib/pokedex/training-builds";
 import { typeBackground } from "@/lib/pokedex/type-colors";
 import { BattleItemChip } from "./BattleItem";
+import { KIND_LABEL } from "./BuildInventory";
 import { EvRadarChart } from "./EvRadarChart";
 import { MoveChip } from "./MoveChip";
 import { SegmentedToggle } from "./SegmentedToggle";
@@ -41,8 +41,6 @@ import {
 } from "./TrainingGuide";
 import { TypeBadge } from "./TypeBadge";
 
-const KINDS: TrainingBuildKind[] = ["offensive", "defensive"];
-const BUILD_LEVEL = 100;
 /** How far (px) a finger must move sideways on the chart to switch builds. */
 const SWIPE_DISTANCE = 50;
 /** A swipe must be this many times more sideways than vertical. */
@@ -55,8 +53,8 @@ type Props = {
   /** Names the game on the card, for a list that spans several games. */
   showGame?: boolean;
   shiny: boolean;
-  /** Receives the card's position, so the detail window can grow out of it. */
-  onSelect: (rect: DOMRect) => void;
+  /** Receives the card's position, so the detail window can grow out of it, and the build shown. */
+  onSelect: (rect: DOMRect, buildKey: string) => void;
 };
 
 /**
@@ -77,9 +75,12 @@ export function SavedBuildCard({
   const { detail } = usePokemonDetail(speciesId, builds.formId);
   const moves = usePokemonMoves(speciesId, builds.formId, game);
   const wrapperRef = useRef<HTMLDivElement>(null);
-  const savedKinds = KINDS.filter((kind) => builds[kind]);
-  const [chosen, setChosen] = useState<TrainingBuildKind | null>(null);
-  const kind = chosen && builds[chosen] ? chosen : savedKinds[0];
+  const { entries } = builds;
+  const [chosen, setChosen] = useState<string | null>(null);
+  const entry = entries.find(({ key }) => key === chosen) ?? entries[0];
+  const kind = entry.kind;
+  const entryName = (item: BuildEntry) =>
+    item.build?.name ?? t(KIND_LABEL[item.kind]);
 
   // A sideways swipe on the chart switches between the saved builds.
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
@@ -92,7 +93,7 @@ export function SavedBuildCard({
   const endSwipe = (event: PointerEvent<HTMLDivElement>) => {
     const start = swipeStart.current;
     swipeStart.current = null;
-    if (!start || savedKinds.length < 2) return;
+    if (!start || entries.length < 2) return;
     const dx = event.clientX - start.x;
     const dy = event.clientY - start.y;
     if (
@@ -103,8 +104,8 @@ export function SavedBuildCard({
     }
     swiped.current = true;
     // Swiping left goes to the next build, swiping right to the previous one.
-    const target = savedKinds[savedKinds.indexOf(kind) + (dx < 0 ? 1 : -1)];
-    if (target) setChosen(target);
+    const target = entries[entries.indexOf(entry) + (dx < 0 ? 1 : -1)];
+    if (target) setChosen(target.key);
   };
   const statLabel = (name: string) => {
     const key = STAT_LABELS[name];
@@ -112,13 +113,10 @@ export function SavedBuildCard({
   };
 
   const recommended = detail
-    ? kind === "offensive"
-      ? trainingAdviceForStats(detail.stats, game)
-      : defensiveTrainingAdviceForStats(detail.stats, game)
+    ? trainingAdviceForKind(kind, detail.stats, game)
     : null;
   const resolved =
-    recommended &&
-    resolveBuild(builds[kind], suggestedBuildValues(recommended));
+    recommended && resolveBuild(entry.build, suggestedBuildValues(recommended));
   const advice =
     recommended && resolved ? adviceWithBuild(recommended, resolved) : null;
   const calculated =
@@ -126,7 +124,7 @@ export function SavedBuildCard({
       ? trainingStatsForAdviceAtLevel(
           detail.stats,
           advice,
-          BUILD_LEVEL,
+          resolved.level,
           resolved.ivs,
         )
       : null;
@@ -191,7 +189,7 @@ export function SavedBuildCard({
           aria-label={name}
           onClick={() => {
             if (wrapperRef.current) {
-              onSelect(wrapperRef.current.getBoundingClientRect());
+              onSelect(wrapperRef.current.getBoundingClientRect(), entry.key);
             }
           }}
           className="absolute inset-0 z-10 cursor-pointer rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-selected"
@@ -219,20 +217,19 @@ export function SavedBuildCard({
               <p className="truncate text-xs text-muted">{formName}</p>
             )}
           </div>
-          <div className="shrink-0 self-start">
-            {/* Above the stretched card button, so it can be clicked. */}
-            <div className="relative z-20">
-              <SegmentedToggle
-                compact
-                options={savedKinds.map((savedKind) =>
-                  t(`build.${savedKind === "offensive" ? "offense" : "defense"}`),
-                )}
-                active={savedKinds.indexOf(kind)}
-                onChange={(index) => setChosen(savedKinds[index])}
-              />
-            </div>
-          </div>
         </div>
+        {entries.length > 1 && (
+          // Above the stretched card button, so it can be clicked.
+          <div className="relative z-20 flex min-w-0">
+            <SegmentedToggle
+              compact
+              scrollable
+              options={entries.map(entryName)}
+              active={entries.indexOf(entry)}
+              onChange={(index) => setChosen(entries[index].key)}
+            />
+          </div>
+        )}
         {detail && (
           <div className="flex min-h-6 flex-wrap gap-2">
             {detail.types.map((type) => (
@@ -285,9 +282,15 @@ export function SavedBuildCard({
                   {advice.increasedStat && (
                     <span className="text-xs text-muted">
                       <span className="text-red-600 dark:text-red-400">↑</span>{" "}
-                      {statLabel(natureStatEffect(resolved.nature).increasedStat)}{" "}
-                      <span className="text-blue-700 dark:text-blue-400">↓</span>{" "}
-                      {statLabel(natureStatEffect(resolved.nature).decreasedStat)}
+                      {statLabel(
+                        natureStatEffect(resolved.nature).increasedStat,
+                      )}{" "}
+                      <span className="text-blue-700 dark:text-blue-400">
+                        ↓
+                      </span>{" "}
+                      {statLabel(
+                        natureStatEffect(resolved.nature).decreasedStat,
+                      )}
                     </span>
                   )}
                 </dd>
@@ -314,7 +317,7 @@ export function SavedBuildCard({
                   : valueMode === "stats"
                     ? t("detail.level100Stats").replace(
                         "{level}",
-                        String(BUILD_LEVEL),
+                        String(resolved.level),
                       )
                     : t("detail.evs")}
               </p>

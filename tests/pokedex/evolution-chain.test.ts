@@ -33,7 +33,8 @@ const root: EvolutionNode = {
       name: "ninetales",
       formId: regionalFormId,
       names: {},
-      methods: [],
+      // A step needs a way to evolve, or the chain leaves it out.
+      methods: [{ game: null, isDefault: true, trigger: "use-item" }],
       evolvesTo: [],
     },
   ],

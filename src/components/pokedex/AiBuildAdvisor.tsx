@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AdviceProgress } from "./AdviceProgress";
 import { useAiAvailable } from "@/hooks/useAiAvailable";
 import { useBuildAdvice } from "@/hooks/useBuildAdvice";
@@ -12,11 +12,20 @@ import {
 } from "@/lib/ai/build-advice";
 import type { PokemonDetail } from "@/lib/pokeapi/detail";
 import { learnableMoves } from "@/lib/pokedex/learnable-moves";
-import type { SavedBuild } from "@/lib/pokedex/saved-builds";
-import type { TrainingBuildKind } from "@/lib/pokedex/training-builds";
+import {
+  MAX_BUILD_NAME_LENGTH,
+  type SavedBuild,
+} from "@/lib/pokedex/saved-builds";
+import type {
+  BuildAdviceKind,
+  TrainingBuildKind,
+} from "@/lib/pokedex/training-builds";
 
 type Props = {
-  title: string;
+  /** The build's name; an input while it is being renamed. */
+  title: ReactNode;
+  /** Small buttons (rename, delete) next to the advice button. */
+  actions?: ReactNode;
   icon: string;
   detail: PokemonDetail;
   moves: PokemonMovesState;
@@ -42,6 +51,7 @@ type Props = {
  */
 export function AiBuildAdvisor({
   title,
+  actions,
   icon,
   detail,
   moves,
@@ -73,7 +83,7 @@ export function AiBuildAdvisor({
       ? t("ai.needsMoves")
       : null;
 
-  const ask = () => {
+  const ask = (adviceKind: BuildAdviceKind) => {
     if (!game || !moves.data || moves.data.game !== game || disabledReason) {
       return;
     }
@@ -85,7 +95,7 @@ export function AiBuildAdvisor({
       items: itemOptions,
       moves: adviceMovesOf(learnableMoves(moves.data, { eggMoves: false })),
       game,
-      kind,
+      kind: adviceKind,
       language: AI_LANGUAGE_NAMES[language],
     };
     request(body, (advice) => {
@@ -106,10 +116,16 @@ export function AiBuildAdvisor({
     });
   };
 
-  const keep = () => {
+  const close = () => {
     setProposal(null);
     onPendingChange?.(null);
     dismiss();
+  };
+  // Keeping the advice also takes over the name the AI gave the build.
+  const keep = () => {
+    const name = proposal?.advice.role.trim().slice(0, MAX_BUILD_NAME_LENGTH);
+    if (name) onApply({ name });
+    close();
   };
   const decline = () => {
     if (proposal) {
@@ -121,25 +137,45 @@ export function AiBuildAdvisor({
         item: proposal.previous?.item,
       });
     }
-    keep();
+    close();
   };
 
   return (
     <div data-pokemon-swipe-exempt className="grid gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="flex items-center gap-2 font-semibold">
-          <span aria-hidden="true">{icon}</span>
-          {title}
-        </h4>
-        <button
-          type="button"
-          onClick={ask}
-          disabled={!!disabledReason || loading || !!proposal}
-          title={disabledReason ?? undefined}
-          className="h-8 rounded-lg border border-border/50 px-3 text-sm font-medium hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          ✨ {t("ai.advice")}
-        </button>
+        {typeof title === "string" ? (
+          <h4 className="flex min-w-0 items-center gap-2 font-semibold">
+            <span aria-hidden="true">{icon}</span>
+            <span className="truncate">{title}</span>
+          </h4>
+        ) : (
+          title
+        )}
+        <div className="flex items-center gap-1">
+          {actions}
+          {/* A speed build is either offensive or defensive: one button each. */}
+          {(kind === "speed"
+            ? ([
+                ["speed-offensive", "build.offense"],
+                ["speed-defensive", "build.defense"],
+              ] as const)
+            : ([[kind, null]] as const)
+          ).map(([adviceKind, focusLabel]) => (
+            <button
+              key={adviceKind}
+              type="button"
+              onClick={() => ask(adviceKind)}
+              disabled={!!disabledReason || loading || !!proposal}
+              title={disabledReason ?? undefined}
+              className="h-8 rounded-lg border border-border/50 px-3 text-sm font-medium hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              ✨{" "}
+              {focusLabel
+                ? `${t("build.speed")} + ${t(focusLabel)}`
+                : t("ai.advice")}
+            </button>
+          ))}
+        </div>
       </div>
       {loading && (
         <AdviceProgress
