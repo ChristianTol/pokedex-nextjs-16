@@ -26,9 +26,7 @@ import {
   trainingStatsForAdviceAtLevel,
   TRAINING_STAT_ORDER,
 } from "@/lib/pokedex/training-advice";
-import {
-  suggestedMovesForBuild,
-} from "@/lib/pokedex/training-builds";
+import { suggestedMovesForBuild } from "@/lib/pokedex/training-builds";
 import { typeBackground } from "@/lib/pokedex/type-colors";
 import { BattleItemChip } from "./BattleItem";
 import { EvRadarChart } from "./EvRadarChart";
@@ -119,8 +117,7 @@ export function SavedBuildCard({
       : defensiveTrainingAdviceForStats(detail.stats, game)
     : null;
   const resolved =
-    recommended &&
-    resolveBuild(entry.build, suggestedBuildValues(recommended));
+    recommended && resolveBuild(entry.build, suggestedBuildValues(recommended));
   const advice =
     recommended && resolved ? adviceWithBuild(recommended, resolved) : null;
   const calculated =
@@ -221,18 +218,19 @@ export function SavedBuildCard({
               <p className="truncate text-xs text-muted">{formName}</p>
             )}
           </div>
-          <div className="shrink-0 self-start">
-            {/* Above the stretched card button, so it can be clicked. */}
-            <div className="relative z-20">
-              <SegmentedToggle
-                compact
-                options={entries.map(entryName)}
-                active={entries.indexOf(entry)}
-                onChange={(index) => setChosen(entries[index].key)}
-              />
-            </div>
-          </div>
         </div>
+        {entries.length > 1 && (
+          // Above the stretched card button, so it can be clicked.
+          <div className="relative z-20 flex min-w-0">
+            <SegmentedToggle
+              compact
+              scrollable
+              options={entries.map(entryName)}
+              active={entries.indexOf(entry)}
+              onChange={(index) => setChosen(entries[index].key)}
+            />
+          </div>
+        )}
         {detail && (
           <div className="flex min-h-6 flex-wrap gap-2">
             {detail.types.map((type) => (
@@ -285,9 +283,15 @@ export function SavedBuildCard({
                   {advice.increasedStat && (
                     <span className="text-xs text-muted">
                       <span className="text-red-600 dark:text-red-400">↑</span>{" "}
-                      {statLabel(natureStatEffect(resolved.nature).increasedStat)}{" "}
-                      <span className="text-blue-700 dark:text-blue-400">↓</span>{" "}
-                      {statLabel(natureStatEffect(resolved.nature).decreasedStat)}
+                      {statLabel(
+                        natureStatEffect(resolved.nature).increasedStat,
+                      )}{" "}
+                      <span className="text-blue-700 dark:text-blue-400">
+                        ↓
+                      </span>{" "}
+                      {statLabel(
+                        natureStatEffect(resolved.nature).decreasedStat,
+                      )}
                     </span>
                   )}
                 </dd>
