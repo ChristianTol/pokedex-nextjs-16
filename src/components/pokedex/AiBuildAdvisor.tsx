@@ -26,6 +26,8 @@ type Props = {
   title: ReactNode;
   /** Small buttons (rename, delete) next to the advice button. */
   actions?: ReactNode;
+  /** Placed after the advice button(s). */
+  trailing?: ReactNode;
   icon: string;
   detail: PokemonDetail;
   moves: PokemonMovesState;
@@ -52,6 +54,7 @@ type Props = {
 export function AiBuildAdvisor({
   title,
   actions,
+  trailing,
   icon,
   detail,
   moves,
@@ -175,6 +178,7 @@ export function AiBuildAdvisor({
                 : t("ai.advice")}
             </button>
           ))}
+          {trailing}
         </div>
       </div>
       {loading && (

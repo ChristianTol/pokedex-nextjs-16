@@ -52,6 +52,7 @@ import {
   suggestedBattleItem,
 } from "@/lib/pokedex/battle-items";
 import { AiBuildAdvisor } from "./AiBuildAdvisor";
+import { ResetBuildButton } from "./ResetBuildButton";
 import { BattleItemSelect } from "./BattleItem";
 import {
   BuildActions,
@@ -385,11 +386,28 @@ function BuildCard({
   const resetBuild = () =>
     updateBuild({ nature: undefined, evs: undefined, ivs: undefined });
 
+  // Everything but the build's name goes back to the suggestion.
+  const resetEverything = () =>
+    updateBuild({
+      nature: undefined,
+      evs: undefined,
+      ivs: undefined,
+      moves: undefined,
+      item: undefined,
+      ability: undefined,
+      level: undefined,
+    });
+
   return (
     <div className="flex min-w-0 flex-col gap-4 p-4">
       <AiBuildAdvisor
         title={title}
         actions={actions}
+        trailing={
+          buildKey && builds[buildKey] ? (
+            <ResetBuildButton onReset={resetEverything} />
+          ) : null
+        }
         icon={icon}
         detail={detail}
         moves={moves}
@@ -736,9 +754,7 @@ export function TrainingGuide({
     ]),
   ) as Record<TrainingBuildKind, TrainingAdvice | null>;
   const { builds, save, remove } = useSavedBuilds();
-  const [chosenKey, setChosenKey] = useState<string | null>(
-    initialBuildKey,
-  );
+  const [chosenKey, setChosenKey] = useState<string | null>(initialBuildKey);
   const [renamingKey, setRenamingKey] = useState<string | null>(null);
   // Without a game nothing can be stored, so only the two suggestions show.
   const entries: BuildEntry[] = game
@@ -747,8 +763,7 @@ export function TrainingGuide({
   const selected =
     entries.find((entry) => entry.key === chosenKey) ?? entries[0];
   const nameOf = (entry: BuildEntry) =>
-    entry.build?.name ??
-    t(KIND_LABEL[entry.kind]);
+    entry.build?.name ?? t(KIND_LABEL[entry.kind]);
   const create = (name: string, kind: TrainingBuildKind) => {
     if (!game) return;
     const key = makeBuildKey(
@@ -759,7 +774,11 @@ export function TrainingGuide({
       newBuildSlot(),
     );
     const count = entries.filter((entry) => entry.kind === kind).length + 1;
-    save(key, { name: name || `${nameOf({ key: "", kind, slot: "" })} ${count}` }, null);
+    save(
+      key,
+      { name: name || `${nameOf({ key: "", kind, slot: "" })} ${count}` },
+      null,
+    );
     setChosenKey(key);
     setRenamingKey(null);
   };

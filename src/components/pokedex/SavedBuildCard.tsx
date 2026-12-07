@@ -33,7 +33,6 @@ import { BattleItemChip } from "./BattleItem";
 import { KIND_LABEL } from "./BuildInventory";
 import { EvRadarChart } from "./EvRadarChart";
 import { MoveChip } from "./MoveChip";
-import { SegmentedToggle } from "./SegmentedToggle";
 import { STAT_COLORS, STAT_LABELS } from "./stat-style";
 import {
   toggleTrainingValueMode,
@@ -57,9 +56,26 @@ type Props = {
   onSelect: (rect: DOMRect, buildKey: string) => void;
 };
 
+function Chevron({ direction }: { direction: "left" | "right" }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="size-5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={direction === "left" ? "m15 18-6-6 6-6" : "m9 18 6-6-6-6"} />
+    </svg>
+  );
+}
+
 /**
- * A Pokémon with its saved builds. Offense is shown first; a badge per saved
- * build switches between them. Fields a build does not override follow the
+ * A Pokémon with its saved builds. Offense is shown first. One build is shown at a time;
+ * chevrons or a swipe switch between them. Fields a build does not override follow the
  * suggestion, as in the detail window.
  */
 export function SavedBuildCard({
@@ -79,6 +95,11 @@ export function SavedBuildCard({
   const [chosen, setChosen] = useState<string | null>(null);
   const entry = entries.find(({ key }) => key === chosen) ?? entries[0];
   const kind = entry.kind;
+  const index = entries.indexOf(entry);
+  const goTo = (next: number) => {
+    const target = entries[next];
+    if (target) setChosen(target.key);
+  };
   const entryName = (item: BuildEntry) =>
     item.build?.name ?? t(KIND_LABEL[item.kind]);
 
@@ -104,8 +125,7 @@ export function SavedBuildCard({
     }
     swiped.current = true;
     // Swiping left goes to the next build, swiping right to the previous one.
-    const target = entries[entries.indexOf(entry) + (dx < 0 ? 1 : -1)];
-    if (target) setChosen(target.key);
+    goTo(index + (dx < 0 ? 1 : -1));
   };
   const statLabel = (name: string) => {
     const key = STAT_LABELS[name];
@@ -175,7 +195,21 @@ export function SavedBuildCard({
 
   return (
     <div ref={wrapperRef} data-pokemon-card={speciesId}>
-      <article className="relative isolate flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4 shadow-sm">
+      <article
+        className="relative isolate flex touch-pan-y flex-col gap-3 rounded-2xl border border-border bg-surface p-4 shadow-sm"
+        onPointerDown={startSwipe}
+        onPointerUp={endSwipe}
+        onPointerCancel={() => {
+          swipeStart.current = null;
+        }}
+        // The finger lifts on the card, which would also open it or toggle the chart.
+        onClickCapture={(event) => {
+          if (!swiped.current) return;
+          swiped.current = false;
+          event.preventDefault();
+          event.stopPropagation();
+        }}
+      >
         <div
           aria-hidden="true"
           className="absolute inset-0 -z-10 rounded-[inherit]"
@@ -218,23 +252,43 @@ export function SavedBuildCard({
             )}
           </div>
         </div>
-        {entries.length > 1 && (
-          // Above the stretched card button, so it can be clicked.
-          <div className="relative z-20 flex min-w-0">
-            <SegmentedToggle
-              compact
-              scrollable
-              options={entries.map(entryName)}
-              active={entries.indexOf(entry)}
-              onChange={(index) => setChosen(entries[index].key)}
-            />
-          </div>
-        )}
         {detail && (
           <div className="flex min-h-6 flex-wrap gap-2">
             {detail.types.map((type) => (
               <TypeBadge key={type} type={type} />
             ))}
+          </div>
+        )}
+        {entries.length > 1 && (
+          // Above the stretched card button, so it can be clicked.
+          <div className="relative z-20 flex items-center justify-center gap-1">
+            <button
+              type="button"
+              aria-label={t("build.previous")}
+              disabled={index === 0}
+              onClick={() => goTo(index - 1)}
+              className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted hover:bg-surface-muted disabled:cursor-default disabled:opacity-30"
+            >
+              <Chevron direction="left" />
+            </button>
+            <p
+              aria-live="polite"
+              className="w-44 max-w-full truncate rounded-full bg-surface-muted px-3 py-1 text-center text-xs font-semibold"
+            >
+              {entryName(entry)}
+              <span className="ml-1.5 font-normal text-muted">
+                {index + 1}/{entries.length}
+              </span>
+            </p>
+            <button
+              type="button"
+              aria-label={t("build.next")}
+              disabled={index === entries.length - 1}
+              onClick={() => goTo(index + 1)}
+              className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted hover:bg-surface-muted disabled:cursor-default disabled:opacity-30"
+            >
+              <Chevron direction="right" />
+            </button>
           </div>
         )}
         {!detail ? (
@@ -296,21 +350,7 @@ export function SavedBuildCard({
                 </dd>
               </div>
             </dl>
-            <div
-              className="relative z-20 touch-pan-y"
-              onPointerDown={startSwipe}
-              onPointerUp={endSwipe}
-              onPointerCancel={() => {
-                swipeStart.current = null;
-              }}
-              // The finger lifts on the chart, which would also toggle its values.
-              onClickCapture={(event) => {
-                if (!swiped.current) return;
-                swiped.current = false;
-                event.preventDefault();
-                event.stopPropagation();
-              }}
-            >
+            <div className="relative z-20">
               <p className="mb-2 text-center text-xs font-medium text-muted">
                 {valueMode === "ivs"
                   ? t("detail.ivSpread")
