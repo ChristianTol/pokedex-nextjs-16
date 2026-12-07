@@ -19,16 +19,18 @@ import {
   type SpeciesBuilds,
 } from "@/lib/pokedex/saved-builds";
 import {
-  defensiveTrainingAdviceForStats,
   natureStatEffect,
   RADAR_CHART_STAT_CEILING,
-  trainingAdviceForStats,
   trainingStatsForAdviceAtLevel,
   TRAINING_STAT_ORDER,
 } from "@/lib/pokedex/training-advice";
-import { suggestedMovesForBuild } from "@/lib/pokedex/training-builds";
+import {
+  suggestedMovesForBuild,
+  trainingAdviceForKind,
+} from "@/lib/pokedex/training-builds";
 import { typeBackground } from "@/lib/pokedex/type-colors";
 import { BattleItemChip } from "./BattleItem";
+import { KIND_LABEL } from "./BuildInventory";
 import { EvRadarChart } from "./EvRadarChart";
 import { MoveChip } from "./MoveChip";
 import { SegmentedToggle } from "./SegmentedToggle";
@@ -78,8 +80,7 @@ export function SavedBuildCard({
   const entry = entries.find(({ key }) => key === chosen) ?? entries[0];
   const kind = entry.kind;
   const entryName = (item: BuildEntry) =>
-    item.build?.name ??
-    t(item.kind === "offensive" ? "build.offense" : "build.defense");
+    item.build?.name ?? t(KIND_LABEL[item.kind]);
 
   // A sideways swipe on the chart switches between the saved builds.
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
@@ -112,9 +113,7 @@ export function SavedBuildCard({
   };
 
   const recommended = detail
-    ? kind === "offensive"
-      ? trainingAdviceForStats(detail.stats, game)
-      : defensiveTrainingAdviceForStats(detail.stats, game)
+    ? trainingAdviceForKind(kind, detail.stats, game)
     : null;
   const resolved =
     recommended && resolveBuild(entry.build, suggestedBuildValues(recommended));

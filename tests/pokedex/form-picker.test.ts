@@ -353,7 +353,7 @@ describe("FormPicker", () => {
     expect(markup).toContain(
         'class="flex min-w-0 gap-2 focus-visible:outline-2 focus-visible:outline-selected max-w-full flex-wrap sm:max-w-[21.5rem] lg:max-w-full sm:flex-nowrap sm:overflow-x-auto sm:pb-1"',
     );
-    expect(markup).toContain('class="flex w-20 lg:w-[4.4rem] sm:shrink-0"');
+    expect(markup).toContain('class="flex w-[calc((100%-1.5rem)/4)] sm:w-20 lg:w-[4.4rem] sm:shrink-0"');
   });
 
   it("makes four forms a horizontally scrollable mobile row", () => {
@@ -362,9 +362,9 @@ describe("FormPicker", () => {
     });
 
     expect(markup).toContain(
-        'tabindex="0" class="flex min-w-0 gap-2 focus-visible:outline-2 focus-visible:outline-selected max-w-[18rem] flex-nowrap overflow-x-auto pb-1 sm:max-w-[21.5rem] lg:max-w-full sm:flex-nowrap sm:overflow-x-auto sm:pb-1"',
+        'tabindex="0" class="flex min-w-0 gap-2 focus-visible:outline-2 focus-visible:outline-selected max-w-full flex-nowrap overflow-x-auto pb-1 sm:max-w-[21.5rem] lg:max-w-full sm:flex-nowrap sm:overflow-x-auto sm:pb-1"',
     );
-    expect(markup).toContain('class="flex w-20 lg:w-[4.4rem] shrink-0"');
+    expect(markup).toContain('class="flex w-[calc((100%-1.5rem)/4)] sm:w-20 lg:w-[4.4rem] shrink-0"');
     expect((markup.match(/aria-pressed=/g) ?? [])).toHaveLength(4);
   });
 
@@ -378,9 +378,9 @@ describe("FormPicker", () => {
     });
 
     expect(markup).toContain(
-        'tabindex="0" class="flex min-w-0 gap-2 focus-visible:outline-2 focus-visible:outline-selected max-w-[18rem] flex-nowrap overflow-x-auto pb-1 sm:max-w-[21.5rem] lg:max-w-full sm:flex-nowrap sm:overflow-x-auto sm:pb-1"',
+        'tabindex="0" class="flex min-w-0 gap-2 focus-visible:outline-2 focus-visible:outline-selected max-w-full flex-nowrap overflow-x-auto pb-1 sm:max-w-[21.5rem] lg:max-w-full sm:flex-nowrap sm:overflow-x-auto sm:pb-1"',
     );
-    expect(markup).toContain('class="flex w-20 lg:w-[4.4rem] shrink-0"');
+    expect(markup).toContain('class="flex w-[calc((100%-1.5rem)/4)] sm:w-20 lg:w-[4.4rem] shrink-0"');
     expect((markup.match(/aria-pressed=/g) ?? [])).toHaveLength(5);
   });
 
@@ -389,7 +389,7 @@ describe("FormPicker", () => {
 
     expect(markup).toContain('aria-pressed="true"');
     expect(markup).toContain(
-        'class="flex size-20 lg:size-[4.4rem] items-center justify-center overflow-hidden rounded-xl border-2 p-2 transition-colors group-focus-visible:border-dotted border-selected bg-surface-muted"',
+        'class="flex aspect-square w-full sm:size-20 lg:size-[4.4rem] items-center justify-center overflow-hidden rounded-xl border-2 p-2 transition-colors group-focus-visible:border-dotted border-selected bg-surface-muted"',
     );
   });
 

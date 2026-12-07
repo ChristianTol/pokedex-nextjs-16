@@ -379,12 +379,13 @@ describe("extra builds", () => {
     expect(entries.map(({ key }) => key)).toEqual([
       "25:25:sword-shield:offensive",
       "25:25:sword-shield:defensive",
+      "25:25:sword-shield:speed",
       "25:25:sword-shield:defensive:aaaaaaaaaa",
       "25:25:sword-shield:offensive:aaaaaaaaab",
       "25:25:sword-shield:offensive:aaaaaaaaac",
     ]);
     expect(entries[0].build).toBeUndefined();
-    expect(entries[3].build).toEqual({ name: "Sweeper" });
+    expect(entries[4].build).toEqual({ name: "Sweeper" });
   });
 
   it("shows only the default builds for a game without extra builds", () => {
@@ -393,6 +394,7 @@ describe("extra builds", () => {
     ).toEqual([
       "25:25:legends-arceus:offensive",
       "25:25:legends-arceus:defensive",
+      "25:25:legends-arceus:speed",
     ]);
   });
 

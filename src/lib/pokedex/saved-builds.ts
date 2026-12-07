@@ -11,7 +11,10 @@ import {
   type TrainingStatValues,
 } from "./training-advice";
 import { releaseIndex } from "./games";
-import type { TrainingBuildKind } from "./training-builds";
+import {
+  TRAINING_BUILD_KINDS,
+  type TrainingBuildKind,
+} from "./training-builds";
 
 /** The nature, EV spread and IVs of a build; the suggestion has all three. */
 export type BuildValues = {
@@ -87,7 +90,7 @@ export function newBuildSlot(): string {
   ).padEnd(10, "0");
 }
 
-const KIND_PATTERN = /^(offensive|defensive)$/;
+const KIND_PATTERN = /^(offensive|defensive|speed)$/;
 const SLOT_PATTERN = /^[a-z0-9]{1,12}$/;
 const GAME_PATTERN =/^[a-z0-9-]+$/;
 const ID_PATTERN = /^\d{1,6}$/;
@@ -371,13 +374,14 @@ export type BuildEntry = {
 export type SpeciesBuilds = {
   formId: number;
   game: string;
-  /** Default offense first, then default defense, then the extra builds as made. */
+  /** Default offense, defense and speed first, then the extra builds as made. */
   entries: BuildEntry[];
 };
 
 const KIND_ORDER: Record<TrainingBuildKind, number> = {
   offensive: 0,
   defensive: 1,
+  speed: 2,
 };
 
 function compareEntries(a: BuildEntry, b: BuildEntry) {
@@ -397,7 +401,7 @@ export function buildInventory(
   game: string,
 ): BuildEntry[] {
   const entries = new Map<string, BuildEntry>();
-  for (const kind of ["offensive", "defensive"] as const) {
+  for (const kind of TRAINING_BUILD_KINDS) {
     const key = makeBuildKey(speciesId, formId, game, kind);
     entries.set(key, { key, kind, slot: "", build: builds[key] });
   }

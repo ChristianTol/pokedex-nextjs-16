@@ -53,7 +53,7 @@ describe("DetailsSkeleton", () => {
   it("includes a training-advice placeholder", () => {
     const markup = details("training");
 
-    expect(titles(markup)).toEqual(["Nature- en EV-richtlijn"]);
+    expect(titles(markup)).toEqual(["Builds"]);
     expect(markup.match(/skeleton rounded-md h-44 w-full/g)).toHaveLength(2);
     expect(markup).toContain('class="skeleton rounded-md h-4 w-3/4"');
     expect(markup).toContain('class="skeleton rounded-md h-4 w-36"');

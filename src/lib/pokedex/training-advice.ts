@@ -51,6 +51,8 @@ export type TrainingAdvice = {
   increasedStat: string;
   decreasedStat: string;
   evs: { stat: string; value: number }[];
+  /** Only for a speed build: whether the rest of the EVs go to offense or bulk. */
+  focus?: "offensive" | "defensive";
 };
 
 export type CalculatedTrainingStats = Record<string, number | null>;
@@ -222,30 +224,19 @@ export function trainingAdviceForStats(
     return null;
   }
 
+  // Offense raises its attack stat (Adamant or Modest); Speed has its own build.
   const physical = attack >= specialAttack;
-  const fast = speed >= 80;
   const offenseStat = physical ? "attack" : "special-attack";
-  // Fast: max Speed, nature raises Speed. Slow: max HP, nature raises offense.
-  const increasedStat = fast ? "speed" : offenseStat;
-  const decreasedStat = physical ? "special-attack" : "attack";
-  const nature: TrainingNature = physical
-    ? fast
-      ? "jolly"
-      : "adamant"
-    : fast
-      ? "timid"
-      : "modest";
+  const nature: TrainingNature = physical ? "adamant" : "modest";
 
   return {
     nature,
-    increasedStat,
-    decreasedStat,
+    increasedStat: offenseStat,
+    decreasedStat: physical ? "special-attack" : "attack",
     evs: [
       { stat: offenseStat, value: MAX_EV_PER_STAT },
-      fast
-        ? { stat: "speed", value: MAX_EV_PER_STAT }
-        : { stat: "hp", value: MAX_EV_PER_STAT },
-      fast ? { stat: "hp", value: 4 } : { stat: "speed", value: 4 },
+      { stat: "hp", value: MAX_EV_PER_STAT },
+      { stat: "speed", value: 4 },
     ],
   };
 }
@@ -304,4 +295,63 @@ export function defensiveTrainingAdviceForStats(
           { stat: otherDefense, value: 4 },
         ],
   };
+}
+
+/**
+ * A speed build always maxes Speed with a Jolly (attack) or Timid (special
+ * attack) nature. The base stats decide where the rest goes: into the better
+ * attack stat for a Pokémon that hits harder than it is bulky, else into bulk.
+ */
+export function speedTrainingAdviceForStats(
+  stats: PokemonStat[],
+  game: string | null,
+): TrainingAdvice | null {
+  if (!hasTraditionalEvTraining(game)) return null;
+
+  const hp = statValue(stats, "hp");
+  const attack = statValue(stats, "attack");
+  const defense = statValue(stats, "defense");
+  const specialAttack = statValue(stats, "special-attack");
+  const specialDefense = statValue(stats, "special-defense");
+  const speed = statValue(stats, "speed");
+  if (
+    !isValidStat(hp) ||
+    !isValidStat(attack) ||
+    !isValidStat(defense) ||
+    !isValidStat(specialAttack) ||
+    !isValidStat(specialDefense) ||
+    !isValidStat(speed)
+  ) {
+    return null;
+  }
+
+  const physical = attack >= specialAttack;
+  const offenseStat = physical ? "attack" : "special-attack";
+  const nature: TrainingNature = physical ? "jolly" : "timid";
+  const decreasedStat = physical ? "special-attack" : "attack";
+  const bulk = (hp + defense + specialDefense) / 3;
+  const focus = Math.max(attack, specialAttack) >= bulk ? "offensive" : "defensive";
+
+  // A 1 HP Pokémon (Shedinja) gains nothing from HP EVs.
+  const bulkStat = hp <= 1 ? "defense" : "hp";
+  const otherBulk =
+    bulkStat === "hp"
+      ? defense >= specialDefense
+        ? "defense"
+        : "special-defense"
+      : "special-defense";
+  const evs =
+    focus === "offensive"
+      ? [
+          { stat: "speed", value: MAX_EV_PER_STAT },
+          { stat: offenseStat, value: MAX_EV_PER_STAT },
+          { stat: "hp", value: 4 },
+        ]
+      : [
+          { stat: "speed", value: MAX_EV_PER_STAT },
+          { stat: bulkStat, value: MAX_EV_PER_STAT },
+          { stat: otherBulk, value: 4 },
+        ];
+
+  return { nature, increasedStat: "speed", decreasedStat, evs, focus };
 }

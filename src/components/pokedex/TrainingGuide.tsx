@@ -15,10 +15,8 @@ import type { PokemonDetail } from "@/lib/pokeapi/detail";
 import { formatName } from "@/lib/pokedex/format";
 import { abilityDescriptionForGame } from "@/lib/pokedex/game-detail";
 import {
-  defensiveTrainingAdviceForStats,
   natureStatEffect,
   RADAR_CHART_STAT_CEILING,
-  trainingAdviceForStats,
   trainingStatsForAdviceAtLevel,
   trainingEvsWithStatValue,
   maxTrainingEvForStat,
@@ -45,6 +43,8 @@ import {
 } from "@/lib/pokedex/saved-builds";
 import {
   suggestedMovesForBuild,
+  trainingAdviceForKind,
+  TRAINING_BUILD_KINDS,
   type TrainingBuildKind,
 } from "@/lib/pokedex/training-builds";
 import {
@@ -58,6 +58,7 @@ import {
   BuildInventory,
   BuildNameEditor,
   KIND_ICON,
+  KIND_LABEL,
 } from "./BuildInventory";
 import { ClampedText } from "./ClampedText";
 import { MoveChip } from "./MoveChip";
@@ -79,9 +80,11 @@ export function trainingNatureGroups(
   t: (key: MessageKey) => string,
 ) {
   const statOrder =
-    kind === "offensive"
-      ? ["attack", "special-attack", "speed"]
-      : ["defense", "special-defense", "speed"];
+    kind === "speed"
+      ? ["speed", "attack", "special-attack"]
+      : kind === "offensive"
+        ? ["attack", "special-attack", "speed"]
+        : ["defense", "special-defense", "speed"];
   const collator = new Intl.Collator(language, { sensitivity: "base" });
   const sortByName = (natures: TrainingNature[]) =>
     natures.sort((first, second) =>
@@ -708,7 +711,7 @@ export function TrainingLevelStops({
   );
 }
 
-/** Example nature, EV spread and moves for an offensive and a defensive build. */
+/** Example nature, EV spread and moves for an offensive, a defensive and a speed build. */
 export function TrainingGuide({
   detail,
   moves,
@@ -726,8 +729,12 @@ export function TrainingGuide({
   const showCalculatedStats = valueMode === "stats";
   const toggleValues = () =>
     setValueMode((current) => toggleTrainingValueMode(current));
-  const offensive = trainingAdviceForStats(detail.stats, game);
-  const defensive = defensiveTrainingAdviceForStats(detail.stats, game);
+  const adviceByKind = Object.fromEntries(
+    TRAINING_BUILD_KINDS.map((kind) => [
+      kind,
+      trainingAdviceForKind(kind, detail.stats, game),
+    ]),
+  ) as Record<TrainingBuildKind, TrainingAdvice | null>;
   const { builds, save, remove } = useSavedBuilds();
   const [chosenKey, setChosenKey] = useState<string | null>(
     initialBuildKey,
@@ -736,15 +743,12 @@ export function TrainingGuide({
   // Without a game nothing can be stored, so only the two suggestions show.
   const entries: BuildEntry[] = game
     ? buildInventory(builds, detail.id, detail.pokemonId, game)
-    : [
-        { key: "offensive", kind: "offensive", slot: "" },
-        { key: "defensive", kind: "defensive", slot: "" },
-      ];
+    : TRAINING_BUILD_KINDS.map((kind) => ({ key: kind, kind, slot: "" }));
   const selected =
     entries.find((entry) => entry.key === chosenKey) ?? entries[0];
   const nameOf = (entry: BuildEntry) =>
     entry.build?.name ??
-    t(entry.kind === "offensive" ? "build.offense" : "build.defense");
+    t(KIND_LABEL[entry.kind]);
   const create = (name: string, kind: TrainingBuildKind) => {
     if (!game) return;
     const key = makeBuildKey(
@@ -769,13 +773,12 @@ export function TrainingGuide({
     setRenamingKey(null);
   };
 
-  if (!offensive && !defensive) {
+  if (TRAINING_BUILD_KINDS.every((kind) => !adviceByKind[kind])) {
     return <p className="text-sm text-muted">{t("detail.noTrainingAdvice")}</p>;
   }
 
   return (
     <div className="@container flex flex-col gap-4">
-      <p className="text-sm text-muted">{t("detail.trainingAdviceSummary")}</p>
       <div className="overflow-hidden rounded-xl border border-border/50">
         <div className="border-b border-border/50 bg-surface-muted/40 p-3">
           <BuildInventory
@@ -815,7 +818,7 @@ export function TrainingGuide({
             ) : undefined
           }
           icon={KIND_ICON[selected.kind]}
-          advice={selected.kind === "offensive" ? offensive : defensive}
+          advice={adviceByKind[selected.kind]}
           detail={detail}
           moves={moves}
           game={game}

@@ -39,7 +39,6 @@ describe("messages", () => {
   it("provides localized training advice and nature labels in every language", () => {
     for (const language of LANGUAGES) {
       expect(translate(language, "detail.trainingAdvice")).toBeTruthy();
-      expect(translate(language, "detail.trainingAdviceSummary")).toBeTruthy();
       expect(translate(language, "detail.offensiveExample")).toBeTruthy();
       expect(translate(language, "detail.defensiveExample")).toBeTruthy();
       expect(translate(language, "detail.recommendedNature")).toBeTruthy();

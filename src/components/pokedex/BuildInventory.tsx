@@ -4,7 +4,11 @@ import {
   MAX_BUILD_NAME_LENGTH,
   type BuildEntry,
 } from "@/lib/pokedex/saved-builds";
-import type { TrainingBuildKind } from "@/lib/pokedex/training-builds";
+import type { MessageKey } from "@/lib/i18n/messages";
+import {
+  TRAINING_BUILD_KINDS,
+  type TrainingBuildKind,
+} from "@/lib/pokedex/training-builds";
 import { SegmentedToggle } from "./SegmentedToggle";
 
 const BUTTON =
@@ -13,11 +17,17 @@ const INPUT =
   "h-8 min-w-0 flex-1 rounded-lg border border-border/50 bg-surface px-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground";
 const ICON_BUTTON =
   "inline-flex size-8 items-center justify-center rounded-lg text-sm text-muted hover:bg-surface hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground";
-const KINDS: TrainingBuildKind[] = ["offensive", "defensive"];
 
 export const KIND_ICON: Record<TrainingBuildKind, string> = {
   offensive: "⚔️",
   defensive: "🛡️",
+  speed: "⚡",
+};
+
+export const KIND_LABEL: Record<TrainingBuildKind, MessageKey> = {
+  offensive: "build.offense",
+  defensive: "build.defense",
+  speed: "build.speed",
 };
 
 type Props = {
@@ -104,14 +114,11 @@ export function BuildInventory({
         >
           <SegmentedToggle
             compact
-            options={KINDS.map(
-              (option) =>
-                `${KIND_ICON[option]} ${t(
-                  option === "offensive" ? "build.offense" : "build.defense",
-                )}`,
+            options={TRAINING_BUILD_KINDS.map(
+              (option) => `${KIND_ICON[option]} ${t(KIND_LABEL[option])}`,
             )}
-            active={KINDS.indexOf(kind)}
-            onChange={(index) => setKind(KINDS[index])}
+            active={TRAINING_BUILD_KINDS.indexOf(kind)}
+            onChange={(index) => setKind(TRAINING_BUILD_KINDS[index])}
           />
           <input
             type="text"
