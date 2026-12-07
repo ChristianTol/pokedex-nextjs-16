@@ -259,9 +259,9 @@ export function SavedBuildCard({
             ))}
           </div>
         )}
-        {entries.length > 1 && (
-          // Above the stretched card button, so it can be clicked.
-          <div className="relative z-20 flex items-center justify-center gap-1">
+        {/* Above the stretched card button, so it can be clicked. */}
+        <div className="relative z-20 flex min-h-8 items-center justify-center gap-1">
+          {entries.length > 1 && (
             <button
               type="button"
               aria-label={t("build.previous")}
@@ -271,15 +271,19 @@ export function SavedBuildCard({
             >
               <Chevron direction="left" />
             </button>
-            <p
-              aria-live="polite"
-              className="w-44 max-w-full truncate rounded-full bg-surface-muted px-3 py-1 text-center text-xs font-semibold"
-            >
-              {entryName(entry)}
+          )}
+          <p
+            aria-live="polite"
+            className="w-44 max-w-full truncate rounded-full bg-surface-muted px-3 py-1 text-center text-xs font-semibold"
+          >
+            {entryName(entry)}
+            {entries.length > 1 && (
               <span className="ml-1.5 font-normal text-muted">
                 {index + 1}/{entries.length}
               </span>
-            </p>
+            )}
+          </p>
+          {entries.length > 1 && (
             <button
               type="button"
               aria-label={t("build.next")}
@@ -289,8 +293,8 @@ export function SavedBuildCard({
             >
               <Chevron direction="right" />
             </button>
-          </div>
-        )}
+          )}
+        </div>
         {!detail ? (
           <div
             aria-hidden="true"

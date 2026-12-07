@@ -386,17 +386,23 @@ function BuildCard({
   const resetBuild = () =>
     updateBuild({ nature: undefined, evs: undefined, ivs: undefined });
 
-  // Everything but the build's name goes back to the suggestion.
+  // Everything but the build's name goes back to the suggestion. Also for a
+  // form without advice (a Mega), which has no suggested values to compare with.
   const resetEverything = () =>
-    updateBuild({
-      nature: undefined,
-      evs: undefined,
-      ivs: undefined,
-      moves: undefined,
-      item: undefined,
-      ability: undefined,
-      level: undefined,
-    });
+    buildKey &&
+    save(
+      buildKey,
+      {
+        nature: undefined,
+        evs: undefined,
+        ivs: undefined,
+        moves: undefined,
+        item: undefined,
+        ability: undefined,
+        level: undefined,
+      },
+      suggested,
+    );
 
   return (
     <div className="flex min-w-0 flex-col gap-4 p-4">
