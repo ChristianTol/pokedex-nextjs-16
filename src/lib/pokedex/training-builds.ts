@@ -26,6 +26,20 @@ export const TRAINING_BUILD_KINDS: readonly TrainingBuildKind[] = [
   "speed-defensive",
 ];
 
+/**
+ * The one build every Pokémon gets by default, based on its base stats: a fast
+ * Pokémon gets a speed build, otherwise it is offensive or defensive depending
+ * on whether its best attack or its average bulk is higher.
+ */
+export function defaultBuildKind(stats: PokemonStat[]): TrainingBuildKind {
+  const value = (name: string) =>
+    stats.find((stat) => stat.name === name)?.value ?? 0;
+  const offense = Math.max(value("attack"), value("special-attack"));
+  const bulk = (value("hp") + value("defense") + value("special-defense")) / 3;
+  const focus = offense >= bulk ? "offensive" : "defensive";
+  return value("speed") >= 100 ? `speed-${focus}` : focus;
+}
+
 /** The suggested nature and EVs of a kind of build. */
 export function trainingAdviceForKind(
   kind: TrainingBuildKind,

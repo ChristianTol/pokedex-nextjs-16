@@ -43,6 +43,7 @@ import {
   type SavedBuild,
 } from "@/lib/pokedex/saved-builds";
 import {
+  defaultBuildKind,
   suggestedMovesForBuild,
   trainingAdviceForKind,
   TRAINING_BUILD_KINDS,
@@ -764,12 +765,13 @@ export function TrainingGuide({
     ]),
   ) as Record<TrainingBuildKind, TrainingAdvice | null>;
   const { builds, save, remove } = useSavedBuilds();
+  const defaultKind = defaultBuildKind(detail.stats);
   const [chosenKey, setChosenKey] = useState<string | null>(initialBuildKey);
   const [renamingKey, setRenamingKey] = useState<string | null>(null);
-  // Without a game nothing can be stored, so only the two suggestions show.
+  // Without a game nothing can be stored, so only the default suggestion shows.
   const entries: BuildEntry[] = game
-    ? buildInventory(builds, detail.id, detail.pokemonId, game)
-    : TRAINING_BUILD_KINDS.map((kind) => ({ key: kind, kind, slot: "" }));
+    ? buildInventory(builds, detail.id, detail.pokemonId, game, defaultKind)
+    : [{ key: defaultKind, kind: defaultKind, slot: "" }];
   const selected =
     entries.find((entry) => entry.key === chosenKey) ?? entries[0];
   const nameOf = (entry: BuildEntry) =>

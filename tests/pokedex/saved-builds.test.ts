@@ -375,29 +375,32 @@ describe("extra builds", () => {
   });
 
   it("lists the default builds first, then the extra ones in the order made", () => {
-    const entries = buildInventory(extra, 25, 25, "sword-shield");
+    const entries = buildInventory(extra, 25, 25, "sword-shield", "offensive");
     expect(entries.map(({ key }) => key)).toEqual([
       "25:25:sword-shield:offensive",
-      "25:25:sword-shield:defensive",
-      "25:25:sword-shield:speed-offensive",
-      "25:25:sword-shield:speed-defensive",
       "25:25:sword-shield:defensive:aaaaaaaaaa",
       "25:25:sword-shield:offensive:aaaaaaaaab",
       "25:25:sword-shield:offensive:aaaaaaaaac",
     ]);
     expect(entries[0].build).toBeUndefined();
-    expect(entries[5].build).toEqual({ name: "Sweeper" });
+    expect(entries[2].build).toEqual({ name: "Sweeper" });
   });
 
-  it("shows only the default builds for a game without extra builds", () => {
+  it("shows only the default build for a game without extra builds", () => {
     expect(
-      buildInventory(extra, 25, 25, "legends-arceus").map(({ key }) => key),
-    ).toEqual([
-      "25:25:legends-arceus:offensive",
-      "25:25:legends-arceus:defensive",
-      "25:25:legends-arceus:speed-offensive",
-      "25:25:legends-arceus:speed-defensive",
-    ]);
+      buildInventory(extra, 25, 25, "legends-arceus", "speed-defensive").map(
+        ({ key }) => key,
+      ),
+    ).toEqual(["25:25:legends-arceus:speed-defensive"]);
+  });
+
+  it("keeps a saved default-slot build of another kind", () => {
+    const saved = { "25:25:sword-shield:defensive": { nature: "bold" as const } };
+    expect(
+      buildInventory(saved, 25, 25, "sword-shield", "offensive").map(
+        ({ key }) => key,
+      ),
+    ).toEqual(["25:25:sword-shield:offensive", "25:25:sword-shield:defensive"]);
   });
 
   it("keeps an extra build when everything else is reset", () => {

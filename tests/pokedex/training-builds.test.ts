@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { PokemonStat } from "@/lib/pokeapi/detail";
 import type { MoveInfo, PokemonMoves } from "@/lib/pokeapi/moves";
 import {
+  defaultBuildKind,
   suggestedMovesForBuild,
   type TrainingBuildKind,
 } from "@/lib/pokedex/training-builds";
@@ -174,5 +175,27 @@ describe("suggestedMovesForBuild", () => {
         "offensive",
       ),
     ).toEqual([]);
+  });
+});
+describe("defaultBuildKind", () => {
+  const make = (values: number[]): PokemonStat[] =>
+    ["hp", "attack", "defense", "special-attack", "special-defense", "speed"].map(
+      (name, index) => ({ name, value: values[index] }),
+    );
+
+  it("picks a speed build for a fast Pokémon", () => {
+    expect(defaultBuildKind(make([70, 120, 60, 60, 60, 110]))).toBe(
+      "speed-offensive",
+    );
+    expect(defaultBuildKind(make([100, 50, 110, 50, 110, 100]))).toBe(
+      "speed-defensive",
+    );
+  });
+
+  it("picks offense or defense for a slower Pokémon", () => {
+    expect(defaultBuildKind(make([80, 130, 80, 60, 80, 80]))).toBe("offensive");
+    expect(defaultBuildKind(make([100, 50, 120, 50, 120, 40]))).toBe(
+      "defensive",
+    );
   });
 });

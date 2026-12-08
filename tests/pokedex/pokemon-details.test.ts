@@ -79,7 +79,7 @@ describe("PokemonDetails", () => {
         { name: "defense", value: 80 },
         { name: "special-attack", value: 60 },
         { name: "special-defense", value: 80 },
-        { name: "speed", value: 100 },
+        { name: "speed", value: 80 },
       ],
       evolution: {},
       types: ["fire", "flying"],
@@ -106,7 +106,7 @@ describe("PokemonDetails", () => {
     // One build card at a time; the other builds are chips above it.
     expect(markup.match(/Berekende stats \(level 100\)/g)).toHaveLength(1);
     expect(markup).toContain('aria-label="Builds"');
-    expect(markup).toContain("Defense");
+    expect(markup).not.toContain(">Defense<");
     expect(markup).toContain("Build toevoegen");
     expect(markup.match(/type="range"/g)).toHaveLength(1);
     expect(markup).toContain('aria-label="Level"');
@@ -205,7 +205,7 @@ describe("PokemonDetails", () => {
       '<span class="relative mx-auto block w-fit max-w-full"><span aria-hidden="true" class="absolute -left-3 top-1 size-2 rounded-full bg-orange-500"></span><span class="block min-w-0 max-w-full break-words">Aanval</span><span aria-hidden="true" class="absolute left-full top-0 ml-1 font-bold leading-none text-red-600 dark:text-red-400">↑</span></span><span class="block font-semibold tabular-nums text-foreground">394</span></button>',
     );
     expect(markup).toContain(
-      '<span class="relative mx-auto block w-fit max-w-full"><span aria-hidden="true" class="absolute -left-3 top-1 size-2 rounded-full bg-pink-500"></span><span class="block min-w-0 max-w-full break-words">Snelheid</span></span><span class="block font-semibold tabular-nums">237</span></button>',
+      '<span class="relative mx-auto block w-fit max-w-full"><span aria-hidden="true" class="absolute -left-3 top-1 size-2 rounded-full bg-pink-500"></span><span class="block min-w-0 max-w-full break-words">Snelheid</span></span><span class="block font-semibold tabular-nums">197</span></button>',
     );
     expect(markup).toContain(
       '<span class="relative mx-auto block w-fit max-w-full"><span aria-hidden="true" class="absolute -left-3 top-1 size-2 rounded-full bg-red-500"></span><span class="block min-w-0 max-w-full break-words">HP</span></span><span class="block font-semibold tabular-nums">364</span></button>',
@@ -228,7 +228,7 @@ describe("PokemonDetails", () => {
     ];
     expect(calculatedStatLabels.slice(0, 6).map(({ stat, label }) => ({ stat, label }))).toEqual(expectedEvStatOrder);
     expect(calculatedStatLabels.map(({ value }) => value)).toEqual([
-      "364", "394", "196", "237", "196", "140",
+      "364", "394", "196", "197", "196", "140",
     ]);
     expect(calculatedStatLabels).toHaveLength(6);
     expect(markup).not.toContain("grid w-full grid-cols-2 gap-x-3 gap-y-1.5");
@@ -372,7 +372,7 @@ describe("PokemonDetails", () => {
         { name: "attack", value: 130 },
         { name: "special-attack", value: 60 },
         { name: "special-defense", value: 80 },
-        { name: "speed", value: 100 },
+        { name: "speed", value: 80 },
       ],
       evolution: {},
       name: "charizard",
@@ -386,8 +386,6 @@ describe("PokemonDetails", () => {
 
     expect(markup).toContain(`<span class="truncate">Offense</span>`);
     expect(markup).toMatch(/<option value="adamant" selected="">Adamant/);
-    // The defensive build stays in the inventory, without advice to show yet.
-    expect(markup).toContain("Defense");
   });
 
   it("explains when traditional EV advice is unavailable for the selected game", () => {

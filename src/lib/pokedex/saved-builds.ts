@@ -395,19 +395,22 @@ function compareEntries(a: BuildEntry, b: BuildEntry) {
 }
 
 /**
- * The builds of one form in one game: the default offense and defense build
- * (whether saved or not) and every extra build.
+ * The builds of one form in one game: the default build (whether saved or
+ * not), any other default-slot build that has been saved, and every extra build.
  */
 export function buildInventory(
   builds: SavedBuilds,
   speciesId: number,
   formId: number,
   game: string,
+  defaultKind: TrainingBuildKind,
 ): BuildEntry[] {
   const entries = new Map<string, BuildEntry>();
   for (const kind of TRAINING_BUILD_KINDS) {
     const key = makeBuildKey(speciesId, formId, game, kind);
-    entries.set(key, { key, kind, slot: "", build: builds[key] });
+    if (kind === defaultKind || builds[key]) {
+      entries.set(key, { key, kind, slot: "", build: builds[key] });
+    }
   }
   for (const [key, build] of Object.entries(builds)) {
     const parts = parseBuildKey(key);
