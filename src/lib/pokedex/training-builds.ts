@@ -9,19 +9,21 @@ import {
   type TrainingAdvice,
 } from "./training-advice";
 
-export type TrainingBuildKind = "offensive" | "defensive" | "speed";
-
-/** What the AI is asked for; a speed build is either offensive or defensive. */
-export type BuildAdviceKind =
+/** A speed build is either offensive or defensive. */
+export type TrainingBuildKind =
   | "offensive"
   | "defensive"
   | "speed-offensive"
   | "speed-defensive";
 
+/** What the AI is asked for. */
+export type BuildAdviceKind = TrainingBuildKind;
+
 export const TRAINING_BUILD_KINDS: readonly TrainingBuildKind[] = [
   "offensive",
   "defensive",
-  "speed",
+  "speed-offensive",
+  "speed-defensive",
 ];
 
 /** The suggested nature and EVs of a kind of build. */
@@ -32,18 +34,20 @@ export function trainingAdviceForKind(
 ): TrainingAdvice | null {
   if (kind === "offensive") return trainingAdviceForStats(stats, game);
   if (kind === "defensive") return defensiveTrainingAdviceForStats(stats, game);
-  return speedTrainingAdviceForStats(stats, game);
+  return speedTrainingAdviceForStats(
+    stats,
+    game,
+    kind === "speed-defensive" ? "defensive" : "offensive",
+  );
 }
 
-/**
- * Whether a build plays offensively or defensively. Offense and defense are
- * that by name; a speed build follows where its suggestion put the EVs.
- */
+/** Whether a build plays offensively or defensively; a speed build says so in its kind. */
 export function buildFocus(
   kind: TrainingBuildKind,
-  advice: Pick<TrainingAdvice, "focus"> | null,
 ): "offensive" | "defensive" {
-  return kind === "speed" ? (advice?.focus ?? "offensive") : kind;
+  return kind === "defensive" || kind === "speed-defensive"
+    ? "defensive"
+    : "offensive";
 }
 
 const SUPPORT_MOVE_ORDER = [
@@ -145,7 +149,7 @@ export function suggestedMovesForBuild(
   game: string | null,
   buildKind: TrainingBuildKind,
 ): MoveInfo[] {
-  const kind = buildFocus(buildKind, advice);
+  const kind = buildFocus(buildKind);
   if (
     !game ||
     !moves ||

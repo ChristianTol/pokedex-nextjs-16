@@ -299,12 +299,14 @@ export function defensiveTrainingAdviceForStats(
 
 /**
  * A speed build always maxes Speed with a Jolly (attack) or Timid (special
- * attack) nature. The base stats decide where the rest goes: into the better
- * attack stat for a Pokémon that hits harder than it is bulky, else into bulk.
+ * attack) nature. The rest goes into the better attack stat or into bulk: as
+ * asked, else the base stats decide (offense for a Pokémon that hits harder
+ * than it is bulky).
  */
 export function speedTrainingAdviceForStats(
   stats: PokemonStat[],
   game: string | null,
+  wantedFocus?: "offensive" | "defensive",
 ): TrainingAdvice | null {
   if (!hasTraditionalEvTraining(game)) return null;
 
@@ -330,7 +332,9 @@ export function speedTrainingAdviceForStats(
   const nature: TrainingNature = physical ? "jolly" : "timid";
   const decreasedStat = physical ? "special-attack" : "attack";
   const bulk = (hp + defense + specialDefense) / 3;
-  const focus = Math.max(attack, specialAttack) >= bulk ? "offensive" : "defensive";
+  const focus =
+    wantedFocus ??
+    (Math.max(attack, specialAttack) >= bulk ? "offensive" : "defensive");
 
   // A 1 HP Pokémon (Shedinja) gains nothing from HP EVs.
   const bulkStat = hp <= 1 ? "defense" : "hp";

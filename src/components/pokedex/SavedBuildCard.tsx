@@ -30,7 +30,7 @@ import {
 } from "@/lib/pokedex/training-builds";
 import { typeBackground } from "@/lib/pokedex/type-colors";
 import { BattleItemChip } from "./BattleItem";
-import { KIND_LABEL } from "./BuildInventory";
+import { kindLabel } from "./BuildInventory";
 import { EvRadarChart } from "./EvRadarChart";
 import { MoveChip } from "./MoveChip";
 import { STAT_COLORS, STAT_LABELS } from "./stat-style";
@@ -101,7 +101,7 @@ export function SavedBuildCard({
     if (target) setChosen(target.key);
   };
   const entryName = (item: BuildEntry) =>
-    item.build?.name ?? t(KIND_LABEL[item.kind]);
+    item.build?.name ?? kindLabel(item.kind, t);
 
   // A sideways swipe on the chart switches between the saved builds.
   const swipeStart = useRef<{ x: number; y: number } | null>(null);

@@ -379,13 +379,14 @@ describe("extra builds", () => {
     expect(entries.map(({ key }) => key)).toEqual([
       "25:25:sword-shield:offensive",
       "25:25:sword-shield:defensive",
-      "25:25:sword-shield:speed",
+      "25:25:sword-shield:speed-offensive",
+      "25:25:sword-shield:speed-defensive",
       "25:25:sword-shield:defensive:aaaaaaaaaa",
       "25:25:sword-shield:offensive:aaaaaaaaab",
       "25:25:sword-shield:offensive:aaaaaaaaac",
     ]);
     expect(entries[0].build).toBeUndefined();
-    expect(entries[4].build).toEqual({ name: "Sweeper" });
+    expect(entries[5].build).toEqual({ name: "Sweeper" });
   });
 
   it("shows only the default builds for a game without extra builds", () => {
@@ -394,7 +395,8 @@ describe("extra builds", () => {
     ).toEqual([
       "25:25:legends-arceus:offensive",
       "25:25:legends-arceus:defensive",
-      "25:25:legends-arceus:speed",
+      "25:25:legends-arceus:speed-offensive",
+      "25:25:legends-arceus:speed-defensive",
     ]);
   });
 
@@ -441,5 +443,14 @@ describe("build level", () => {
     expect(parse(50.5)).toBeUndefined();
     expect(parse("50")).toBeUndefined();
     expect(parse(1)).toEqual({ nature: "timid", level: 1 });
+  });
+});
+
+describe("speed build keys", () => {
+  it("upgrades the former speed kind to an offensive speed build", () => {
+    const raw = serializeSavedBuilds({ "25:25:sword-shield:speed": { level: 50 } });
+    expect(parseSavedBuilds(raw)).toEqual({
+      "25:25:sword-shield:speed-offensive": { level: 50 },
+    });
   });
 });

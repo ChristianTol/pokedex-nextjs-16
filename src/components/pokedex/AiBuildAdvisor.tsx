@@ -16,10 +16,7 @@ import {
   MAX_BUILD_NAME_LENGTH,
   type SavedBuild,
 } from "@/lib/pokedex/saved-builds";
-import type {
-  BuildAdviceKind,
-  TrainingBuildKind,
-} from "@/lib/pokedex/training-builds";
+import type { TrainingBuildKind } from "@/lib/pokedex/training-builds";
 
 type Props = {
   /** The build's name; an input while it is being renamed. */
@@ -86,7 +83,7 @@ export function AiBuildAdvisor({
       ? t("ai.needsMoves")
       : null;
 
-  const ask = (adviceKind: BuildAdviceKind) => {
+  const ask = (adviceKind: TrainingBuildKind) => {
     if (!game || !moves.data || moves.data.game !== game || disabledReason) {
       return;
     }
@@ -156,28 +153,15 @@ export function AiBuildAdvisor({
         )}
         <div className="flex items-center gap-1">
           {actions}
-          {/* A speed build is either offensive or defensive: one button each. */}
-          {(kind === "speed"
-            ? ([
-                ["speed-offensive", "build.offense"],
-                ["speed-defensive", "build.defense"],
-              ] as const)
-            : ([[kind, null]] as const)
-          ).map(([adviceKind, focusLabel]) => (
-            <button
-              key={adviceKind}
-              type="button"
-              onClick={() => ask(adviceKind)}
-              disabled={!!disabledReason || loading || !!proposal}
-              title={disabledReason ?? undefined}
-              className="h-8 rounded-lg border border-border/50 px-3 text-sm font-medium hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              ✨{" "}
-              {focusLabel
-                ? `${t("build.speed")} + ${t(focusLabel)}`
-                : t("ai.advice")}
-            </button>
-          ))}
+          <button
+            type="button"
+            onClick={() => ask(kind)}
+            disabled={!!disabledReason || loading || !!proposal}
+            title={disabledReason ?? undefined}
+            className="h-8 rounded-lg border border-border/50 px-3 text-sm font-medium hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            ✨ {t("ai.advice")}
+          </button>
           {trailing}
         </div>
       </div>

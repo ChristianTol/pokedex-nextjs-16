@@ -21,14 +21,24 @@ const ICON_BUTTON =
 export const KIND_ICON: Record<TrainingBuildKind, string> = {
   offensive: "⚔️",
   defensive: "🛡️",
-  speed: "⚡",
+  "speed-offensive": "⚡",
+  "speed-defensive": "⚡",
 };
 
-export const KIND_LABEL: Record<TrainingBuildKind, MessageKey> = {
-  offensive: "build.offense",
-  defensive: "build.defense",
-  speed: "build.speed",
+const KIND_LABEL: Record<TrainingBuildKind, MessageKey[]> = {
+  offensive: ["build.offense"],
+  defensive: ["build.defense"],
+  "speed-offensive": ["build.speed", "build.offense"],
+  "speed-defensive": ["build.speed", "build.defense"],
 };
+
+/** The name of a kind of build, such as "Speed + Offense". */
+export function kindLabel(
+  kind: TrainingBuildKind,
+  t: (key: MessageKey) => string,
+): string {
+  return KIND_LABEL[kind].map(t).join(" + ");
+}
 
 type Props = {
   entries: BuildEntry[];
@@ -115,7 +125,7 @@ export function BuildInventory({
           <SegmentedToggle
             compact
             options={TRAINING_BUILD_KINDS.map(
-              (option) => `${KIND_ICON[option]} ${t(KIND_LABEL[option])}`,
+              (option) => `${KIND_ICON[option]} ${kindLabel(option, t)}`,
             )}
             active={TRAINING_BUILD_KINDS.indexOf(kind)}
             onChange={(index) => setKind(TRAINING_BUILD_KINDS[index])}

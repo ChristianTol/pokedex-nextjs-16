@@ -223,7 +223,7 @@ export function suggestedBattleItem(
   buildKind: TrainingBuildKind,
   game: string | null,
 ): string | null {
-  const kind = buildFocus(buildKind, advice);
+  const kind = buildFocus(buildKind);
   const available = battleItemsForGame(game, pokemon.name);
   const specific = [
     formItem(pokemon.name, game),

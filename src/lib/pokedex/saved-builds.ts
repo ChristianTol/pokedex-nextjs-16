@@ -90,7 +90,7 @@ export function newBuildSlot(): string {
   ).padEnd(10, "0");
 }
 
-const KIND_PATTERN = /^(offensive|defensive|speed)$/;
+const KIND_PATTERN = /^(offensive|defensive|speed-offensive|speed-defensive)$/;
 const SLOT_PATTERN = /^[a-z0-9]{1,12}$/;
 const GAME_PATTERN =/^[a-z0-9-]+$/;
 const ID_PATTERN = /^\d{1,6}$/;
@@ -123,6 +123,8 @@ export function parseBuildKey(key: string): BuildKeyParts | null {
  */
 function normalizeBuildKey(key: string): string | null {
   const parts = key.split(":");
+  // A speed build used to be one kind; it is now an offensive speed build.
+  if (parts[3] === "speed") parts[3] = "speed-offensive";
   if (parts.length === 3) {
     const [form, game, kind] = parts;
     if (!ID_PATTERN.test(form) || Number(form) >= FIRST_ALTERNATIVE_FORM_ID) {
@@ -131,7 +133,8 @@ function normalizeBuildKey(key: string): string | null {
     const upgraded = `${form}:${form}:${game}:${kind}`;
     return parseBuildKey(upgraded) ? upgraded : null;
   }
-  return parseBuildKey(key) ? key : null;
+  const current = parts.join(":");
+  return parseBuildKey(current) ? current : null;
 }
 
 function parseStatValues(
@@ -381,7 +384,8 @@ export type SpeciesBuilds = {
 const KIND_ORDER: Record<TrainingBuildKind, number> = {
   offensive: 0,
   defensive: 1,
-  speed: 2,
+  "speed-offensive": 2,
+  "speed-defensive": 3,
 };
 
 function compareEntries(a: BuildEntry, b: BuildEntry) {

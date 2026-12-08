@@ -33,6 +33,7 @@ import {
   buildInventory,
   DEFAULT_BUILD_LEVEL,
   makeBuildKey,
+  parseBuildKey,
   MAX_BUILD_MOVES,
   newBuildSlot,
   type BuildEntry,
@@ -59,7 +60,7 @@ import {
   BuildInventory,
   BuildNameEditor,
   KIND_ICON,
-  KIND_LABEL,
+  kindLabel,
 } from "./BuildInventory";
 import { ClampedText } from "./ClampedText";
 import { MoveChip } from "./MoveChip";
@@ -81,7 +82,7 @@ export function trainingNatureGroups(
   t: (key: MessageKey) => string,
 ) {
   const statOrder =
-    kind === "speed"
+    kind === "speed-offensive" || kind === "speed-defensive"
       ? ["speed", "attack", "special-attack"]
       : kind === "offensive"
         ? ["attack", "special-attack", "speed"]
@@ -386,8 +387,10 @@ function BuildCard({
   const resetBuild = () =>
     updateBuild({ nature: undefined, evs: undefined, ivs: undefined });
 
-  // Everything but the build's name goes back to the suggestion. Also for a
-  // form without advice (a Mega), which has no suggested values to compare with.
+  // Everything goes back to the suggestion, also for a form without advice (a
+  // Mega), which has no suggested values to compare with. An extra build keeps
+  // its name; a default build gets its own back, so nothing stays saved.
+  const selectedIsDefault = !!buildKey && !parseBuildKey(buildKey)?.slot;
   const resetEverything = () =>
     buildKey &&
     save(
@@ -400,6 +403,7 @@ function BuildCard({
         item: undefined,
         ability: undefined,
         level: undefined,
+        ...(selectedIsDefault ? { name: undefined } : {}),
       },
       suggested,
     );
@@ -769,7 +773,7 @@ export function TrainingGuide({
   const selected =
     entries.find((entry) => entry.key === chosenKey) ?? entries[0];
   const nameOf = (entry: BuildEntry) =>
-    entry.build?.name ?? t(KIND_LABEL[entry.kind]);
+    entry.build?.name ?? kindLabel(entry.kind, t);
   const create = (name: string, kind: TrainingBuildKind) => {
     if (!game) return;
     const key = makeBuildKey(
