@@ -403,3 +403,32 @@ export function mergeTeams(teams: Teams, imported: Teams): SavedTeam[] {
   }
   return result;
 }
+
+/** Paths of the other pages; a team may not take their place in the URL. */
+const RESERVED_SLUGS = new Set(["teams", "team", "compare", "types", "api"]);
+
+const slugOf = (name: string): string =>
+  name
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+/**
+ * The team's place in the URL: its name ("Team 1" is "team-1"). When the name
+ * is empty, reserved or already taken by an earlier team, the id is added.
+ */
+export function teamSlug(teams: Teams, team: SavedTeam): string {
+  const slug = slugOf(team.name);
+  const taken = teams
+    .slice(0, teams.findIndex((other) => other.id === team.id))
+    .some((other) => slugOf(other.name) === slug);
+  if (!slug) return team.id;
+  return taken || RESERVED_SLUGS.has(slug) ? `${slug}-${team.id}` : slug;
+}
+
+/** The team at a URL segment; null when there is none. */
+export function teamFromSlug(teams: Teams, slug: string): SavedTeam | null {
+  return teams.find((team) => teamSlug(teams, team) === slug) ?? null;
+}

@@ -14,7 +14,7 @@ import { SegmentedToggle } from "./SegmentedToggle";
 const BUTTON =
   "h-8 rounded-lg border border-border/50 px-3 text-sm font-medium hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground disabled:cursor-not-allowed disabled:opacity-50";
 const INPUT =
-  "h-8 min-w-0 flex-1 rounded-lg border border-border/50 bg-surface px-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground";
+  "h-8 min-w-0 flex-1 rounded-lg border border-border/50 bg-surface px-2 text-base md:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground";
 const ICON_BUTTON =
   "inline-flex size-8 items-center justify-center rounded-lg text-sm text-muted hover:bg-surface hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground";
 

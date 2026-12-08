@@ -99,12 +99,12 @@ function TeamCard({
   const customised = team.members.some((member) => member.build);
 
   return (
-    <li className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4">
+    <li className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4 transition-colors hover:border-muted hover:bg-surface-muted">
       <button
         type="button"
         onClick={onOpen}
         aria-label={`${t("teams.open")}: ${team.name}`}
-        className="flex flex-col gap-3 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-selected"
+        className="flex cursor-pointer flex-col gap-3 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-selected"
       >
         <span className="flex flex-wrap items-baseline justify-between gap-2">
           <span className="text-lg font-semibold">{team.name}</span>

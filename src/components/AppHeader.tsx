@@ -8,7 +8,7 @@ import { ThemeToggle } from "./ThemeToggle";
 
 const LINKS = [
   { href: "/", label: "nav.pokedex" },
-  { href: "/team", label: "nav.team" },
+  { href: "/teams", label: "nav.team" },
   { href: "/compare", label: "nav.compare" },
   { href: "/types", label: "nav.types" },
 ] as const;

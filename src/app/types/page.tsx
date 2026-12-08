@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { AppHeader } from "@/components/AppHeader";
 import { TypeTable } from "@/components/pokedex/TypeTable";
@@ -11,7 +12,9 @@ export default async function TypesPage() {
   const charts = await getTypeCharts();
   return (
     <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8">
-      <AppHeader />
+      <Suspense>
+        <AppHeader />
+      </Suspense>
       <TypeTable charts={charts} />
     </main>
   );
