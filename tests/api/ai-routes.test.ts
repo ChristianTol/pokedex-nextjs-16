@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as status } from "@/app/api/ai/status/route";
 import { POST as buildAdvice } from "@/app/api/ai/build-advice/route";
+import { POST as compareAdvice } from "@/app/api/ai/compare-advice/route";
 import { POST as matchupAdvice } from "@/app/api/ai/matchup-advice/route";
 import {
   configuredProvider,
@@ -153,5 +154,32 @@ describe("advice progress stream", () => {
     expect(events).toContainEqual({ step: "check" });
     expect(events).toContainEqual({ step: "retry" });
     expect(events.at(-1)).toEqual({ error: 502 });
+  });
+});
+
+describe("compare advice route", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  const postCompare = (payload: unknown) =>
+    compareAdvice(
+      new Request("http://localhost/api/ai/compare-advice", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    );
+
+  it("answers 503 when no provider is configured", async () => {
+    vi.mocked(configuredProvider).mockReturnValue(null);
+    const response = await postCompare({ a: 4, b: 7, language: "Dutch" });
+    expect(response.status).toBe(503);
+    expect(generateJson).not.toHaveBeenCalled();
+  });
+
+  it("answers 400 to an invalid request without calling the model", async () => {
+    vi.mocked(configuredProvider).mockReturnValue("anthropic");
+    expect((await postCompare({ a: 4, b: 4, language: "Dutch" })).status).toBe(
+      400,
+    );
+    expect(generateJson).not.toHaveBeenCalled();
   });
 });

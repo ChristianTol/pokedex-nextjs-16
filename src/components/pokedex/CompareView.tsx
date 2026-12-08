@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Select } from "@/components/Select";
 import { useLanguage } from "@/hooks/useLanguage";
 import { usePokemonDetails } from "@/hooks/usePokemonDetails";
@@ -31,6 +31,7 @@ import { detailForGame } from "@/lib/pokedex/game-detail";
 import { formatGame } from "@/lib/pokedex/games";
 import { formatMultiplier } from "@/lib/pokedex/matchups";
 import { typeBackground } from "@/lib/pokedex/type-colors";
+import { CompareAdvisor } from "./CompareAdvisor";
 import { EmptySlot } from "./EmptySlot";
 import { PokemonPicker } from "./PokemonPicker";
 import { TypeBadge } from "./TypeBadge";
@@ -44,16 +45,21 @@ type Side = "a" | "b";
 
 function Section({
   title,
+  action,
   children,
 }: {
   title: string;
+  action?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">
-        {title}
-      </h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">
+          {title}
+        </h3>
+        {action}
+      </div>
       {children}
     </section>
   );
@@ -79,8 +85,28 @@ function StatCell({
   const lead = other === undefined ? 0 : value - other;
   const number = (
     <span className="w-16 shrink-0 tabular-nums">
-      <span className={lead > 0 ? "font-bold" : "font-medium"}>{value}</span>
-      {lead > 0 && <span className="ml-1 text-xs text-muted">+{lead}</span>}
+      <span
+        className={
+          lead > 0
+            ? "font-bold text-emerald-600 dark:text-emerald-400"
+            : "font-medium"
+        }
+      >
+        {value}
+      </span>
+      {lead > 0 && (
+        <span className="ml-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+          ▲{lead}
+        </span>
+      )}
+      {lead < 0 && (
+        <span className="ml-1 text-xs text-red-600 dark:text-red-400">
+          ▼{-lead}
+        </span>
+      )}
+      {lead === 0 && other !== undefined && (
+        <span className="ml-1 text-xs text-muted">=</span>
+      )}
     </span>
   );
   const bar = (
@@ -94,7 +120,7 @@ function StatCell({
     </div>
   );
   return (
-    <td className="px-2 py-1.5 text-sm">
+    <td className={`px-2 py-1.5 text-sm ${lead > 0 ? "bg-emerald-500/5" : ""}`}>
       <div
         className={`flex items-center gap-2 ${side === "a" ? "text-right" : ""}`}
       >
@@ -111,6 +137,31 @@ function StatCell({
         )}
       </div>
     </td>
+  );
+}
+
+/** One titled row with a cell per Pokémon; the cells line up across both. */
+function PairedSection({
+  title,
+  names,
+  cells,
+}: {
+  title: string;
+  names: [string, string];
+  cells: React.ReactNode[];
+}) {
+  return (
+    <div className="grid gap-x-8 gap-y-2 sm:grid-cols-2">
+      {cells.map((cell, index) => (
+        <section key={index} className="flex flex-col gap-2">
+          <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">
+            {title}
+            <span className="font-bold sm:sr-only"> · {names[index]}</span>
+          </h3>
+          {cell}
+        </section>
+      ))}
+    </div>
   );
 }
 
@@ -151,16 +202,18 @@ function PokemonCardSlot({
   detail,
   name,
   onRemove,
+  onChange,
 }: {
   entry: PokemonIndexEntry;
   detail: PokemonDetail | undefined;
   name: string;
   onRemove: () => void;
+  onChange: () => void;
 }) {
   const { t } = useLanguage();
   return (
     <div
-      className="relative flex min-h-36 items-center gap-4 rounded-2xl border border-border bg-surface p-4"
+      className="relative flex min-h-40 items-center gap-4 rounded-2xl border border-border bg-surface p-4"
       style={{ background: detail ? typeBackground(detail.types) : undefined }}
     >
       <button
@@ -177,7 +230,7 @@ function PokemonCardSlot({
         width={475}
         height={475}
         sizes="112px"
-        className="size-24 shrink-0 object-contain sm:size-28"
+        className="size-28 shrink-0 object-contain sm:size-32"
       />
       <div className="flex flex-col gap-1">
         <span className="text-xs text-muted">{formatNumber(entry.id)}</span>
@@ -187,6 +240,13 @@ function PokemonCardSlot({
             <TypeBadge key={type} type={type} />
           ))}
         </span>
+        <button
+          type="button"
+          onClick={onChange}
+          className="mt-1 w-fit rounded-md bg-surface-muted px-2 py-0.5 text-xs font-medium hover:bg-border focus-visible:outline-2 focus-visible:outline-selected"
+        >
+          {t("compare.select")}
+        </button>
       </div>
     </div>
   );
@@ -211,6 +271,21 @@ export function CompareView({ entries }: { entries: PokemonIndexEntry[] }) {
     [slots],
   );
   const { details, failed, retry } = usePokemonDetails(wanted);
+
+  // A chosen Pokémon hides its search field until you ask to change it.
+  const [editing, setEditing] = useState<[boolean, boolean]>([false, false]);
+  // Once the two cards scroll out of view, a slim bar keeps the names visible.
+  const cardsRef = useRef<HTMLDivElement>(null);
+  const [cardsHidden, setCardsHidden] = useState(false);
+  useEffect(() => {
+    const node = cardsRef.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(([item]) =>
+      setCardsHidden(!item.isIntersecting && item.boundingClientRect.top < 0),
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   const update = (next: Partial<typeof state>) =>
     replace(serializeCompare({ ...state, ...next }));
@@ -250,28 +325,43 @@ export function CompareView({ entries }: { entries: PokemonIndexEntry[] }) {
 
       {/* Each column keeps its search field, also when a Pokémon is chosen:
           picking another one replaces it. */}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div ref={cardsRef} className="grid gap-4 sm:grid-cols-2">
         {([0, 1] as const).map((index) => {
           const entry = slots[index];
+          const setEditingAt = (value: boolean) =>
+            setEditing((current) => {
+              const next: [boolean, boolean] = [...current];
+              next[index] = value;
+              return next;
+            });
           return (
             <div key={`slot-${index}`} className="flex flex-col gap-4">
-              <PokemonPicker
-                entries={entries}
-                label={t("compare.search").replace("{n}", String(index + 1))}
-                actionLabel={t("compare.select")}
-                onPick={(id) => setSlot(index, id)}
-                pickedIds={wanted}
-                pickedLabel={t("compare.picked")}
-              />
+              {(!entry || editing[index]) && (
+                <PokemonPicker
+                  entries={entries}
+                  label={t("compare.search").replace("{n}", String(index + 1))}
+                  actionLabel={t("compare.select")}
+                  onPick={(id) => {
+                    setSlot(index, id);
+                    setEditingAt(false);
+                  }}
+                  pickedIds={wanted}
+                  pickedLabel={t("compare.picked")}
+                />
+              )}
               {entry ? (
                 <PokemonCardSlot
                   entry={entry}
                   detail={details[entry.id]}
                   name={nameOf(entry)}
-                  onRemove={() => setSlot(index, null)}
+                  onRemove={() => {
+                    setSlot(index, null);
+                    setEditingAt(false);
+                  }}
+                  onChange={() => setEditingAt(!editing[index])}
                 />
               ) : (
-                <EmptySlot label={t("team.emptySlot")} className="min-h-36" />
+                <EmptySlot label={t("team.emptySlot")} className="min-h-40" />
               )}
             </div>
           );
@@ -304,33 +394,57 @@ export function CompareView({ entries }: { entries: PokemonIndexEntry[] }) {
 
       {both && shown && first && second && (
         <>
-          {game && (
-            <div className="flex items-center gap-2">
-              <label htmlFor="compare-game" className="text-sm text-muted">
-                {t("moves.game")}
-              </label>
-              <Select
-                id="compare-game"
-                compact
-                className="h-9 max-w-64"
-                value={game}
-                onChange={(event) => update({ game: event.target.value })}
-              >
-                {common.map((slug) => (
-                  <option key={slug} value={slug}>
-                    {formatGame(slug, language)}
-                  </option>
+          {/* Slim bar with both names, shown once the cards scroll away. */}
+          <div className="sticky top-0 z-20 -mb-8 h-0" aria-hidden="true">
+            {cardsHidden && (
+              <div className="grid grid-cols-2 gap-4 rounded-b-lg border border-t-0 border-border bg-surface/95 px-3 py-1.5 text-sm font-semibold shadow backdrop-blur">
+                {[first, second].map((entry) => (
+                  <span key={entry.id} className="flex items-center gap-2">
+                    <Image
+                      src={details[entry.id]?.artwork ?? artworkUrl(entry.id)}
+                      alt=""
+                      width={96}
+                      height={96}
+                      sizes="32px"
+                      className="size-8 object-contain"
+                    />
+                    {nameOf(entry)}
+                  </span>
                 ))}
-              </Select>
-            </div>
-          )}
+              </div>
+            )}
+          </div>
 
-          <Section title={t("detail.stats")}>
+          <Section
+            title={t("detail.stats")}
+            action={
+              game && (
+                <div className="flex items-center gap-2">
+                  <label htmlFor="compare-game" className="text-sm text-muted">
+                    {t("moves.game")}
+                  </label>
+                  <Select
+                    id="compare-game"
+                    compact
+                    className="h-9 max-w-64"
+                    value={game}
+                    onChange={(event) => update({ game: event.target.value })}
+                  >
+                    {common.map((slug) => (
+                      <option key={slug} value={slug}>
+                        {formatGame(slug, language)}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+              )
+            }
+          >
             <div
               role="region"
               aria-label={t("detail.stats")}
               tabIndex={0}
-              className="overflow-x-auto rounded-lg border border-border focus-visible:outline-2 focus-visible:outline-selected"
+              className="mx-auto w-full max-w-4xl overflow-x-auto rounded-lg border border-border focus-visible:outline-2 focus-visible:outline-selected"
             >
               <table className="w-full min-w-[32rem] border-collapse">
                 <thead>
@@ -402,6 +516,22 @@ export function CompareView({ entries }: { entries: PokemonIndexEntry[] }) {
                       color="bg-selected"
                     />
                   </tr>
+                  <tr className="border-t border-border bg-surface-muted/30 text-sm">
+                    <td className="px-2 py-1.5 text-right font-medium tabular-nums">
+                      {formatHeight(shown.a.heightMeters, language)} ·{" "}
+                      {formatWeight(shown.a.weightKg, language)}
+                    </td>
+                    <th
+                      scope="row"
+                      className="px-2 py-1.5 text-center text-sm font-normal text-muted"
+                    >
+                      {t("detail.height")} / {t("detail.weight")}
+                    </th>
+                    <td className="px-2 py-1.5 text-left font-medium tabular-nums">
+                      {formatHeight(shown.b.heightMeters, language)} ·{" "}
+                      {formatWeight(shown.b.weightKg, language)}
+                    </td>
+                  </tr>
                 </tbody>
               </table>
             </div>
@@ -425,94 +555,88 @@ export function CompareView({ entries }: { entries: PokemonIndexEntry[] }) {
                 return (
                   <div
                     key={entry.id}
-                    className="flex flex-col gap-3 rounded-lg border border-border p-3"
+                    className="flex flex-col gap-2 rounded-lg border border-border p-3"
                   >
                     <h4 className="font-semibold">{nameOf(entry)}</h4>
-                    <Verdict
-                      title={t("matchup.offensive")}
-                      text={named(t(`compare.${attackVerdict}`))}
-                      multiplier={attack}
-                      tone={
-                        attackVerdict === "strong"
-                          ? "good"
-                          : attackVerdict === "neutral"
-                            ? "neutral"
-                            : "bad"
-                      }
-                    />
-                    <Verdict
-                      title={t("matchup.defensive")}
-                      text={named(t(`compare.${defenceVerdict}`))}
-                      multiplier={defence}
-                      tone={
-                        defenceVerdict === "vulnerable"
-                          ? "bad"
-                          : defenceVerdict === "neutral"
-                            ? "neutral"
-                            : "good"
-                      }
-                    />
+                    <div className="flex flex-wrap gap-x-6 gap-y-2">
+                      <Verdict
+                        title={t("matchup.offensive")}
+                        text={named(t(`compare.${attackVerdict}`))}
+                        multiplier={attack}
+                        tone={
+                          attackVerdict === "strong"
+                            ? "good"
+                            : attackVerdict === "neutral"
+                              ? "neutral"
+                              : "bad"
+                        }
+                      />
+                      <Verdict
+                        title={t("matchup.defensive")}
+                        text={named(t(`compare.${defenceVerdict}`))}
+                        multiplier={defence}
+                        tone={
+                          defenceVerdict === "vulnerable"
+                            ? "bad"
+                            : defenceVerdict === "neutral"
+                              ? "neutral"
+                              : "good"
+                        }
+                      />
+                    </div>
                   </div>
                 );
               })}
             </div>
           </Section>
 
-          {/* Each Pokémon is one column with all its details. */}
-          <div className="grid gap-8 sm:grid-cols-2">
-            {(
-              [
-                [first, shown.a],
-                [second, shown.b],
-              ] as const
-            ).map(([entry, detail]) => (
-              <div key={entry.id} className="flex flex-col gap-6">
-                <h3 className="text-lg font-bold sm:sr-only">
-                  {nameOf(entry)}
-                </h3>
-                <Section
-                  title={`${t("detail.height")} / ${t("detail.weight")}`}
-                >
-                  <p className="font-semibold">
-                    {formatHeight(detail.heightMeters, language)} ·{" "}
-                    {formatWeight(detail.weightKg, language)}
-                  </p>
-                </Section>
-                <Section title={t("detail.abilities")}>
-                  {detail.abilities.length === 0 ? (
-                    <p className="text-sm text-muted">
-                      {t("detail.noAbilities")}
-                    </p>
-                  ) : (
-                    <ul className="flex flex-col gap-2">
-                      {detail.abilities.map((ability) => (
-                        <li
-                          key={ability.name}
-                          className="rounded-lg border border-border bg-surface-muted/50 px-3 py-2"
-                        >
-                          <p className="flex items-center gap-2 font-medium">
-                            {abilityName(ability)}
-                            {ability.hidden && (
-                              <span className="rounded-full bg-surface-muted px-2 py-0.5 text-xs font-normal text-muted">
-                                {t("detail.hidden")}
-                              </span>
-                            )}
-                          </p>
-                          <p className="text-sm text-muted">
-                            {pickText(ability.descriptions, language) ??
-                              t("detail.noDescription")}
-                          </p>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </Section>
-                <Section title={t("detail.matchups")}>
-                  <TypeMatchups matchups={detail.matchups} stacked />
-                </Section>
-              </div>
+          <CompareAdvisor
+            key={`${first.id}-${second.id}`}
+            a={{ id: first.id, name: nameOf(first) }}
+            b={{ id: second.id, name: nameOf(second) }}
+          />
+
+          {/* Each section is one row of two cells, so both columns stay level. */}
+          <PairedSection
+            title={t("detail.abilities")}
+            names={[nameOf(first), nameOf(second)]}
+            cells={[shown.a, shown.b].map((detail) =>
+              detail.abilities.length === 0 ? (
+                <p key="none" className="text-sm text-muted">
+                  {t("detail.noAbilities")}
+                </p>
+              ) : (
+                <ul key="list" className="flex flex-col gap-2">
+                  {detail.abilities.map((ability) => (
+                    <li
+                      key={ability.name}
+                      className="rounded-lg border border-border bg-surface-muted/50 px-3 py-2"
+                    >
+                      <p className="flex items-center gap-2 font-medium">
+                        {abilityName(ability)}
+                        {ability.hidden && (
+                          <span className="rounded-full bg-surface-muted px-2 py-0.5 text-xs font-normal text-muted">
+                            {t("detail.hidden")}
+                          </span>
+                        )}
+                      </p>
+                      <p className="text-sm text-muted">
+                        {pickText(ability.descriptions, language) ??
+                          t("detail.noDescription")}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              ),
+            )}
+          />
+          <PairedSection
+            title={t("detail.matchups")}
+            names={[nameOf(first), nameOf(second)]}
+            cells={[shown.a, shown.b].map((detail) => (
+              <TypeMatchups key="matchups" matchups={detail.matchups} stacked />
             ))}
-          </div>
+          />
         </>
       )}
     </div>
