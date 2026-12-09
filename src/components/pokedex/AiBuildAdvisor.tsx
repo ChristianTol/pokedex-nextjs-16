@@ -11,6 +11,7 @@ import {
   type BuildAdviceRequest,
 } from "@/lib/ai/build-advice";
 import type { PokemonDetail } from "@/lib/pokeapi/detail";
+import { formItem } from "@/lib/pokedex/battle-items";
 import { learnableMoves } from "@/lib/pokedex/learnable-moves";
 import {
   MAX_BUILD_NAME_LENGTH,
@@ -98,7 +99,12 @@ export function AiBuildAdvisor({
       kind: adviceKind,
       language: AI_LANGUAGE_NAMES[language],
     };
+    // A Mega form can only be a Mega form while holding its stone.
+    const megaStone = /-mega(-|$)/.test(detail.name)
+      ? formItem(detail.name, game)
+      : null;
     request(body, (advice) => {
+      const item = megaStone ?? advice.item;
       setProposal({ advice, previous: latestSaved.current });
       onPendingChange?.({ previous: latestSaved.current });
       onApply({
@@ -109,9 +115,7 @@ export function AiBuildAdvisor({
         ability:
           advice.ability === suggestedAbility ? undefined : advice.ability,
         item:
-          !advice.item || advice.item === suggestedItem
-            ? undefined
-            : advice.item,
+          !item || item === suggestedItem ? undefined : item,
       });
     });
   };
