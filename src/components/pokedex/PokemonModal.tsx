@@ -81,6 +81,8 @@ const EASING = "cubic-bezier(0.2, 0.8, 0.2, 1)";
 
 /** How far (px) a finger must move sideways to count as a swipe. */
 const SWIPE_DISTANCE = 60;
+/** Pixels to pull down from the top of the window to close it. */
+const PULL_CLOSE_DISTANCE = 90;
 /** A swipe must be this many times more sideways than vertical. */
 const SWIPE_RATIO = 1.5;
 /** How far (px) a finger moves before it is clear whether it is a swipe. */
@@ -406,8 +408,20 @@ export function PokemonModal({
         });
     };
 
+    // Pulling down while already at the top closes the window.
+    let pull: { x: number; y: number } | null = null;
+    let pullDistance = 0;
+
     function onTouchStart(event: TouchEvent) {
       const target = event.target as HTMLElement;
+      pull =
+        event.touches.length === 1 &&
+        panel.scrollTop <= 0 &&
+        !busyRef.current &&
+        !closingRef.current
+          ? { x: event.touches[0].clientX, y: event.touches[0].clientY }
+          : null;
+      pullDistance = 0;
       const taken =
         busyRef.current ||
         closingRef.current ||
@@ -421,6 +435,16 @@ export function PokemonModal({
     }
 
     function onTouchMove(event: TouchEvent) {
+      if (pull) {
+        if (event.touches.length !== 1 || panel.scrollTop > 0) {
+          pull = null;
+          pullDistance = 0;
+        } else {
+          const px = event.touches[0].clientX - pull.x;
+          const py = event.touches[0].clientY - pull.y;
+          pullDistance = Math.abs(px) < py ? py : 0;
+        }
+      }
       if (!swipe) return;
       if (event.touches.length !== 1) {
         // A second finger (a pinch) cancels the swipe.
@@ -450,6 +474,13 @@ export function PokemonModal({
     }
 
     function onTouchEnd(event: TouchEvent) {
+      if (pull && pullDistance >= PULL_CLOSE_DISTANCE && !swipe?.dragging) {
+        pull = null;
+        swipe = null;
+        requestClose();
+        return;
+      }
+      pull = null;
       const finished = swipe;
       swipe = null;
       if (!finished?.dragging) return;
@@ -466,6 +497,7 @@ export function PokemonModal({
     }
 
     function onTouchCancel() {
+      pull = null;
       if (swipe?.dragging) springBack();
       swipe = null;
     }
@@ -480,7 +512,7 @@ export function PokemonModal({
       panel.removeEventListener("touchend", onTouchEnd);
       panel.removeEventListener("touchcancel", onTouchCancel);
     };
-  }, [previous, next, onSelectPokemon]);
+  }, [previous, next, onSelectPokemon, requestClose]);
 
   // A newly selected Pokémon starts at the top of the window.
   useEffect(() => {
