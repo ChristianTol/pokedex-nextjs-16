@@ -20,6 +20,8 @@ export type Filters = {
   builds: boolean;
   /** Game slug of the build list; null means all games. */
   buildGame: string | null;
+  /** Species id of the build list; null means all Pokémon with a build. */
+  buildPokemon: number | null;
   /** Only legendary, mythical or baby Pokémon; null shows all. */
   special: SpecialKind | null;
   /** Only Pokémon with a Mega, other forms or a Gigantamax form; null shows all. */
@@ -35,6 +37,7 @@ export const EMPTY_FILTERS: Filters = {
   shiny: false,
   builds: false,
   buildGame: null,
+  buildPokemon: null,
   special: null,
   forms: null,
   sort: DEFAULT_SORT,
@@ -56,6 +59,7 @@ export function parseFilters(
   const special = params.get("special");
   const forms = params.get("forms");
   const buildGame = params.get("bgame");
+  const buildPokemon = params.get("bpokemon");
   return {
     search: params.get("q") ?? "",
     type: type !== null && validTypes.includes(type) ? type : null,
@@ -64,6 +68,10 @@ export function parseFilters(
     shiny: params.get("shiny") === "1",
     builds: params.get("builds") === "1",
     buildGame: buildGame !== null && GAME_SLUG.test(buildGame) ? buildGame : null,
+    buildPokemon:
+      buildPokemon !== null && /^\d{1,5}$/.test(buildPokemon)
+        ? Number(buildPokemon)
+        : null,
     special: SPECIAL_KINDS.find((kind) => kind === special) ?? null,
     forms: FORMS_FILTERS.find((filter) => filter === forms) ?? null,
     sort: SORT_OPTIONS.find((option) => option === sort) ?? DEFAULT_SORT,
@@ -81,6 +89,9 @@ export function serializeFilters(filters: Filters): string {
   if (filters.builds) {
     params.set("builds", "1");
     if (filters.buildGame) params.set("bgame", filters.buildGame);
+    if (filters.buildPokemon) {
+      params.set("bpokemon", String(filters.buildPokemon));
+    }
   }
   if (filters.special) params.set("special", filters.special);
   if (filters.forms) params.set("forms", filters.forms);

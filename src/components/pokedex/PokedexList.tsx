@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { useFavorites } from "@/hooks/useFavorites";
+import { BuildPokemonSelect } from "./BuildPokemonSelect";
 import { BuildsTransfer } from "./BuildsTransfer";
 import { useSavedBuilds } from "@/hooks/useSavedBuilds";
 import { useShiny } from "@/hooks/useShiny";
@@ -99,9 +100,23 @@ export function PokedexList({ entries, types, regions }: Props) {
   // The game of the build list: the chosen one if it has builds, else all games.
   const buildGames = useMemo(() => gamesWithBuilds(savedBuilds), [savedBuilds]);
   const buildGame = resolveBuildGame(filters.buildGame, buildGames);
-  const buildIds = useMemo(
+  const buildSpecies = useMemo(
     () => (filters.builds ? speciesWithBuilds(savedBuilds, buildGame) : null),
     [filters.builds, savedBuilds, buildGame],
+  );
+  const buildEntries = useMemo(
+    () =>
+      buildSpecies ? entries.filter((entry) => buildSpecies.has(entry.id)) : [],
+    [entries, buildSpecies],
+  );
+  // The chosen Pokémon only counts while it still has a build in this game.
+  const buildPokemon =
+    buildSpecies && filters.buildPokemon && buildSpecies.has(filters.buildPokemon)
+      ? filters.buildPokemon
+      : null;
+  const buildIds = useMemo(
+    () => (buildPokemon ? new Set([buildPokemon]) : buildSpecies),
+    [buildPokemon, buildSpecies],
   );
 
   // Names that have come in with the summaries, so the search can match them.
@@ -323,6 +338,13 @@ export function PokedexList({ entries, types, regions }: Props) {
                 </option>
               ))}
             </Select>
+          )}
+          {buildEntries.length > 0 && (
+            <BuildPokemonSelect
+              entries={buildEntries}
+              value={buildPokemon}
+              onChange={(id) => updateFilters({ buildPokemon: id })}
+            />
           )}
           <BuildsTransfer />
         </div>

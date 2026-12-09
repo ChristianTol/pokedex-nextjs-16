@@ -21,7 +21,7 @@ describe("parseFilters", () => {
   it("reads valid values", () => {
     expect(
       parse(
-        "q=char&type=fire&region=kanto&fav=1&shiny=1&builds=1&bgame=sword-shield&special=mythical&forms=mega&sort=name-desc",
+        "q=char&type=fire&region=kanto&fav=1&shiny=1&builds=1&bgame=sword-shield&bpokemon=6&special=mythical&forms=mega&sort=name-desc",
       ),
     ).toEqual({
       search: "char",
@@ -31,6 +31,7 @@ describe("parseFilters", () => {
       shiny: true,
       builds: true,
       buildGame: "sword-shield",
+      buildPokemon: 6,
       special: "mythical",
       forms: "mega",
       sort: "name-desc",
@@ -102,6 +103,7 @@ describe("serializeFilters", () => {
       shiny: true,
       builds: true,
       buildGame: "scarlet-violet",
+      buildPokemon: 25,
       special: "legendary" as const,
       forms: "with-mega" as const,
       sort: "speed-desc" as const,
