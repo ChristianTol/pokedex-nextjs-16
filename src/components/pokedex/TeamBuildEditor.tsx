@@ -159,7 +159,7 @@ export function TeamBuildEditor({ id, name, build, onChange, onClose }: Props) {
         })),
         abilities: detail.abilities.map(({ name: ability }) => ability),
         items: adviceItems,
-        moves: adviceMovesOf(learnableMoves(moves.data, { eggMoves: false })),
+        moves: adviceMovesOf(learnableMoves(moves.data)),
         game,
         kind,
         language: AI_LANGUAGE_NAMES[language],

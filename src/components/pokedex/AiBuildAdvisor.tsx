@@ -94,7 +94,7 @@ export function AiBuildAdvisor({
       stats: detail.stats.map(({ name, value }) => ({ name, value })),
       abilities: detail.abilities.map(({ name }) => name),
       items: itemOptions,
-      moves: adviceMovesOf(learnableMoves(moves.data, { eggMoves: false })),
+      moves: adviceMovesOf(learnableMoves(moves.data)),
       game,
       kind: adviceKind,
       language: AI_LANGUAGE_NAMES[language],

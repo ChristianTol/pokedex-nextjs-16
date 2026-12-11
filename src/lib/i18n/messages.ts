@@ -97,6 +97,7 @@ const nl = {
   "detail.natureLowers": "Verlaagt",
   "detail.evs": "EV-verdeling",
   "detail.editStat": "IV's en EV's aanpassen",
+  "detail.chartHint": "Tik op de grafiek of stats om waarden aan te passen of van weergave te wisselen.",
   "detail.adjustStat": "{stat} aanpassen",
   "detail.ivs": "IV (0–31)",
   "detail.evLimits": "Maximaal 252 per stat · 510 totaal",
@@ -178,7 +179,7 @@ const nl = {
   "detail.searchMoves": "Zoek een move",
   "detail.noMovesFound": "Geen moves gevonden.",
   "detail.trainingAdviceCaveat":
-    "Eenvoudige voorbeelden op basis van basisstats en beschikbare moves; abilities, team en format zijn niet meegewogen. EV’s en movesets zijn niet competitief geoptimaliseerd; egg moves zijn niet meegenomen.",
+    "Eenvoudige voorbeelden op basis van basisstats en beschikbare moves; abilities, team en format zijn niet meegewogen. EV’s en movesets zijn niet competitief geoptimaliseerd.",
   "detail.trainingAdviceMoreInfo": "Over deze voorbeelden",
   "detail.noTrainingAdvice":
     "Geen toepasbare nature- of EV-richtlijn beschikbaar.",
@@ -611,6 +612,7 @@ const en: Messages = {
   "detail.natureLowers": "Lowers",
   "detail.evs": "EV spread",
   "detail.editStat": "Adjust IVs and EVs",
+  "detail.chartHint": "Tap the chart or stats to edit values or switch views.",
   "detail.adjustStat": "Adjust {stat}",
   "detail.ivs": "IVs (0–31)",
   "detail.evLimits": "Maximum 252 per stat · 510 total",
@@ -692,7 +694,7 @@ const en: Messages = {
   "detail.searchMoves": "Search moves",
   "detail.noMovesFound": "No moves found.",
   "detail.trainingAdviceCaveat":
-    "Simple examples based on base stats and available moves; abilities, team, and format are not considered. EV spreads and move combinations are not competitively optimized; egg moves are not included.",
+    "Simple examples based on base stats and available moves; abilities, team, and format are not considered. EV spreads and move combinations are not competitively optimized.",
   "detail.trainingAdviceMoreInfo": "About these examples",
   "detail.noTrainingAdvice":
     "No applicable nature or EV guide is available.",
@@ -1121,6 +1123,7 @@ const de: Messages = {
   "detail.natureLowers": "Senkt",
   "detail.evs": "EV-Verteilung",
   "detail.editStat": "IVs und EVs anpassen",
+  "detail.chartHint": "Tippe auf das Diagramm oder die Werte, um sie anzupassen oder die Ansicht zu wechseln.",
   "detail.adjustStat": "{stat} anpassen",
   "detail.ivs": "IVs (0–31)",
   "detail.evLimits": "Maximal 252 pro Wert · 510 insgesamt",
@@ -1202,7 +1205,7 @@ const de: Messages = {
   "detail.searchMoves": "Move suchen",
   "detail.noMovesFound": "Keine Moves gefunden.",
   "detail.trainingAdviceCaveat":
-    "Einfache Beispiele anhand der Basiswerte und verfügbaren Moves; Fähigkeiten, Team und Format werden nicht berücksichtigt. EV-Verteilungen und Movesets sind nicht wettbewerbsoptimiert; Ei-Attacken sind nicht enthalten.",
+    "Einfache Beispiele anhand der Basiswerte und verfügbaren Moves; Fähigkeiten, Team und Format werden nicht berücksichtigt. EV-Verteilungen und Movesets sind nicht wettbewerbsoptimiert.",
   "detail.trainingAdviceMoreInfo": "Über diese Beispiele",
   "detail.noTrainingAdvice":
     "Keine anwendbare Nature- oder EV-Richtlinie verfügbar.",
@@ -1631,6 +1634,7 @@ const fr: Messages = {
   "detail.natureLowers": "Diminue",
   "detail.evs": "Répartition des EV",
   "detail.editStat": "Modifier les IV et les EV",
+  "detail.chartHint": "Touchez le graphique ou les stats pour les modifier ou changer de vue.",
   "detail.adjustStat": "Modifier {stat}",
   "detail.ivs": "IV (0–31)",
   "detail.evLimits": "Maximum 252 par stat · 510 au total",
@@ -1712,7 +1716,7 @@ const fr: Messages = {
   "detail.searchMoves": "Rechercher une attaque",
   "detail.noMovesFound": "Aucune attaque trouvée.",
   "detail.trainingAdviceCaveat":
-    "Exemples simples basés sur les statistiques de base et les attaques disponibles ; les talents, l’équipe et le format ne sont pas pris en compte. Les EV et combinaisons d’attaques ne sont pas optimisés pour la compétition ; les capacités Œuf sont exclues.",
+    "Exemples simples basés sur les statistiques de base et les attaques disponibles ; les talents, l’équipe et le format ne sont pas pris en compte. Les EV et combinaisons d’attaques ne sont pas optimisés pour la compétition.",
   "detail.trainingAdviceMoreInfo": "À propos de ces exemples",
   "detail.noTrainingAdvice":
     "Aucun conseil de nature ou d’EV applicable n’est disponible.",
@@ -2141,6 +2145,7 @@ const ja: Messages = {
   "detail.natureLowers": "下がる能力",
   "detail.evs": "努力値の振り分け",
   "detail.editStat": "個体値と努力値を調整",
+  "detail.chartHint": "グラフやステータスをタップして、値の調整や表示の切り替えができます。",
   "detail.adjustStat": "{stat}を調整",
   "detail.ivs": "個体値（0～31）",
   "detail.evLimits": "各能力最大252 · 合計510",
@@ -2222,7 +2227,7 @@ const ja: Messages = {
   "detail.searchMoves": "技を検索",
   "detail.noMovesFound": "技が見つかりません。",
   "detail.trainingAdviceCaveat":
-    "種族値と習得可能な技を基にした簡単な例です。特性、チーム、ルールは考慮していません。努力値配分と技の組み合わせは対戦向けに最適化されておらず、タマゴ技は含まれません。",
+    "種族値と習得可能な技を基にした簡単な例です。特性、チーム、ルールは考慮していません。努力値配分と技の組み合わせは対戦向けに最適化されていません。",
   "detail.trainingAdviceMoreInfo": "この例について",
   "detail.noTrainingAdvice":
     "該当する性格と努力値の目安はありません。",
@@ -2649,6 +2654,7 @@ const es: Messages = {
   "detail.natureLowers": "Reduce",
   "detail.evs": "Distribución de EV",
   "detail.editStat": "Ajustar IV y EV",
+  "detail.chartHint": "Toca el gráfico o las estadísticas para editar valores o cambiar de vista.",
   "detail.adjustStat": "Ajustar {stat}",
   "detail.ivs": "IV (0–31)",
   "detail.evLimits": "Máximo 252 por estadística · 510 en total",
@@ -2730,7 +2736,7 @@ const es: Messages = {
   "detail.searchMoves": "Buscar movimiento",
   "detail.noMovesFound": "No se encontraron movimientos.",
   "detail.trainingAdviceCaveat":
-    "Ejemplos sencillos basados en estadísticas base y movimientos disponibles; no se tienen en cuenta habilidades, equipo ni formato. Las distribuciones de EV y combinaciones de movimientos no están optimizadas para competir; no se incluyen movimientos huevo.",
+    "Ejemplos sencillos basados en estadísticas base y movimientos disponibles; no se tienen en cuenta habilidades, equipo ni formato. Las distribuciones de EV y combinaciones de movimientos no están optimizadas para competir.",
   "detail.trainingAdviceMoreInfo": "Sobre estos ejemplos",
   "detail.noTrainingAdvice":
     "No hay una guía de naturaleza o EV aplicable.",
@@ -3160,6 +3166,7 @@ const it: Messages = {
   "detail.natureLowers": "Diminuisce",
   "detail.evs": "Distribuzione EV",
   "detail.editStat": "Modifica IV ed EV",
+  "detail.chartHint": "Tocca il grafico o le statistiche per modificare i valori o cambiare vista.",
   "detail.adjustStat": "Modifica {stat}",
   "detail.ivs": "IV (0–31)",
   "detail.evLimits": "Massimo 252 per statistica · 510 in totale",
@@ -3241,7 +3248,7 @@ const it: Messages = {
   "detail.searchMoves": "Cerca una mossa",
   "detail.noMovesFound": "Nessuna mossa trovata.",
   "detail.trainingAdviceCaveat":
-    "Esempi semplici basati sulle statistiche base e sulle mosse disponibili; abilità, squadra e formato non sono considerati. Distribuzioni EV e combinazioni di mosse non sono ottimizzate per il competitivo; le mosse Uovo sono escluse.",
+    "Esempi semplici basati sulle statistiche base e sulle mosse disponibili; abilità, squadra e formato non sono considerati. Distribuzioni EV e combinazioni di mosse non sono ottimizzate per il competitivo.",
   "detail.trainingAdviceMoreInfo": "Informazioni su questi esempi",
   "detail.noTrainingAdvice":
     "Nessuna guida applicabile a natura o EV disponibile.",
@@ -3671,6 +3678,7 @@ const ko: Messages = {
   "detail.natureLowers": "하락",
   "detail.evs": "노력치 배분",
   "detail.editStat": "개체값과 노력치 조정",
+  "detail.chartHint": "차트나 능력치를 탭하여 값을 조정하거나 보기를 전환하세요.",
   "detail.adjustStat": "{stat} 조정",
   "detail.ivs": "개체값 (0–31)",
   "detail.evLimits": "능력치별 최대 252 · 총합 510",
@@ -3752,7 +3760,7 @@ const ko: Messages = {
   "detail.searchMoves": "기술 검색",
   "detail.noMovesFound": "기술을 찾을 수 없습니다.",
   "detail.trainingAdviceCaveat":
-    "종족값과 사용 가능한 기술을 바탕으로 한 간단한 예시입니다. 특성, 팀, 형식은 고려하지 않았습니다. 노력치 배분과 기술 조합은 대전을 위해 최적화되지 않았으며 알 기술은 포함하지 않습니다.",
+    "종족값과 사용 가능한 기술을 바탕으로 한 간단한 예시입니다. 특성, 팀, 형식은 고려하지 않았습니다. 노력치 배분과 기술 조합은 대전을 위해 최적화되지 않았습니다.",
   "detail.trainingAdviceMoreInfo": "예시에 대한 안내",
   "detail.noTrainingAdvice":
     "적용할 수 있는 성격 및 노력치 가이드가 없습니다.",

@@ -71,7 +71,7 @@ export async function getTypeRelations(): Promise<
 
 /**
  * The damaging move types a species can learn in its newest game (level-up,
- * tutor and machine moves; egg moves are left out).
+ * tutor, machine and egg moves).
  */
 async function learnableAttackTypes(
   response: PokemonMovesResponse,
@@ -86,6 +86,7 @@ async function learnableAttackTypes(
       ...learnset.levelUp.map(({ move }) => move),
       ...learnset.tutor,
       ...learnset.machine,
+      ...learnset.egg,
     ];
     for (const name of names) {
       const move = index.get(name);
