@@ -706,7 +706,7 @@ function BuildCard({
                 color: STAT_COLORS[stat] ?? "bg-accent",
               }))}
             />
-            <p className="mt-2 flex items-start justify-center gap-1.5 text-center text-xs text-muted">
+            <p className="mx-auto mt-2 flex w-fit max-w-full items-start gap-1.5 text-left text-xs text-muted">
               <span
                 aria-hidden="true"
                 className="mt-px flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-current text-[10px] font-semibold leading-none"
