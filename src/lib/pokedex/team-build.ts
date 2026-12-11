@@ -28,6 +28,8 @@ export type TeamBuild = {
   moves?: string[];
   /** Game (version group) the moves and items are taken from; absent is the newest. */
   game?: string;
+  /** PokéAPI pokemon slug of the form it is in (e.g. "gengar-mega"); absent is the normal form. */
+  form?: string;
 };
 
 export const DEFAULT_NATURE: TrainingNature = "hardy";
@@ -80,7 +82,7 @@ function stats(value: unknown, max: number): TrainingStatValues | null {
 /** Reads a stored build; a broken field costs the whole build. */
 export function parseTeamBuild(value: unknown): TeamBuild | undefined {
   if (typeof value !== "object" || value === null) return undefined;
-  const { nature, evs, ivs, ability, item, moves, game } = value as Record<
+  const { nature, evs, ivs, ability, item, moves, game, form } = value as Record<
     string,
     unknown
   >;
@@ -103,6 +105,7 @@ export function parseTeamBuild(value: unknown): TeamBuild | undefined {
     ["ability", ability],
     ["item", item],
     ["game", game],
+    ["form", form],
   ] as const) {
     if (text === undefined) continue;
     if (typeof text !== "string" || !SLUG.test(text)) return undefined;
@@ -212,5 +215,6 @@ export function restoreChange(previous: TeamBuild | undefined): TeamBuild {
     item: previous?.item,
     moves: previous?.moves,
     game: previous?.game,
+    form: previous?.form,
   };
 }

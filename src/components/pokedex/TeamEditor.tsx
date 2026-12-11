@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useMoveCoverage } from "@/hooks/useMoveCoverage";
 import { usePokemonDetails } from "@/hooks/usePokemonDetails";
+import { useTeamMemberForms } from "@/hooks/useTeamMemberForms";
 import {
   fullTeamAdviceStore,
   teamAdviceStore,
@@ -49,7 +50,13 @@ export function TeamEditor({ entries, team, teams, onBack }: Props) {
   const { language, t } = useLanguage();
   const actions = useTeamActions(team.id);
   const ids = useMemo(() => memberIds(team), [team]);
-  const { details, failed, retry } = usePokemonDetails(ids);
+  const { details: baseDetails, failed, retry } = usePokemonDetails(ids);
+  // A member in another form (a Mega, say) shows that form's sprite, types and stats.
+  const formDetails = useTeamMemberForms(team.members, baseDetails);
+  const details = useMemo(
+    () => ({ ...baseDetails, ...formDetails }),
+    [baseDetails, formDetails],
+  );
   const moveCoverage = useMoveCoverage(ids);
   const [buildFor, setBuildFor] = useState<number | null>(null);
   const entryById = useMemo(

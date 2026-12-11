@@ -421,6 +421,7 @@ export function PokemonDetails({
           moves={moves}
           game={game}
           initialBuildKey={initialBuildKey}
+          onSelectForm={(formId) => onSelectPokemon(detail.id, formId)}
         />
       </Section>
       )}

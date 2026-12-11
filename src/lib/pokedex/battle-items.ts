@@ -253,3 +253,51 @@ export function suggestedBattleItem(
       : ["leftovers", "sitrus-berry"];
   return preferred.find((item) => available.includes(item)) ?? null;
 }
+
+type SwitchableForm = { id: number; name: string; isDefault: boolean };
+
+/** The alternative forms that an item turns the Pokémon into (Mega Stones, orbs, plates), by item. */
+function formsByItem<Form extends SwitchableForm>(
+  forms: readonly Form[],
+  game: string | null,
+): Map<string, Form> {
+  const byItem = new Map<string, Form>();
+  for (const form of forms) {
+    const item = form.isDefault ? null : formItem(form.name, game);
+    if (item && !byItem.has(item)) byItem.set(item, form);
+  }
+  return byItem;
+}
+
+/** Like `battleItemsForGame`, plus the items that switch the Pokémon to another of its forms. */
+export function battleItemsForForms(
+  game: string | null,
+  form: string,
+  forms: readonly SwitchableForm[],
+): string[] {
+  const own = battleItemsForGame(game, form);
+  const extra = [...formsByItem(forms, game).keys()].filter(
+    (item) => !own.includes(item),
+  );
+  return [...own, ...extra];
+}
+
+/**
+ * The form a Pokémon changes to when `item` is picked: the form the item
+ * belongs to, or the normal form when it holds the item of another form and
+ * a different item is picked. Null when it stays as it is.
+ */
+export function formForPickedItem<Form extends SwitchableForm>(
+  forms: readonly Form[],
+  currentForm: string,
+  game: string | null,
+  item: string | null | undefined,
+): Form | null {
+  const target = item ? formsByItem(forms, game).get(item) : undefined;
+  if (target) return target.name === currentForm ? null : target;
+  const current = forms.find((form) => form.name === currentForm);
+  if (current && !current.isDefault && formItem(current.name, game)) {
+    return forms.find((form) => form.isDefault) ?? null;
+  }
+  return null;
+}

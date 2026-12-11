@@ -55,6 +55,7 @@ describe("PokemonDetails", () => {
 
   it("stretches the stats section to the height of the evolution section", () => {
     const detail = {
+      forms: [],
       stats: [{ name: "hp", value: 45 }],
       evolution: {},
       types: ["grass", "poison"],
@@ -73,6 +74,7 @@ describe("PokemonDetails", () => {
 
   it("shows clearly qualified offensive and defensive examples for supported games", () => {
     const detail = {
+      forms: [],
       stats: [
         { name: "hp", value: 80 },
         { name: "attack", value: 130 },
@@ -277,6 +279,7 @@ describe("PokemonDetails", () => {
 
   it("shows game-specific suggestions and does not show stale moves while loading", () => {
     const detail = {
+      forms: [],
       stats: [
         { name: "hp", value: 80 },
         { name: "attack", value: 130 },
@@ -367,6 +370,7 @@ describe("PokemonDetails", () => {
 
   it("keeps the offensive example when defensive stats are missing", () => {
     const detail = {
+      forms: [],
       stats: [
         { name: "hp", value: 80 },
         { name: "attack", value: 130 },
@@ -390,6 +394,7 @@ describe("PokemonDetails", () => {
 
   it("explains when traditional EV advice is unavailable for the selected game", () => {
     const detail = {
+      forms: [],
       stats: [
         { name: "hp", value: 80 },
         { name: "attack", value: 100 },
@@ -411,6 +416,7 @@ describe("PokemonDetails", () => {
 
   it("shows game descriptions by default and offers the general-effect mode", () => {
     const detail = {
+      forms: [],
       stats: [],
       evolution: {},
       name: "charizard",
@@ -531,6 +537,7 @@ describe("PokemonDetails", () => {
 
   it("uses the English full effect fallback when no other description exists", () => {
     const detail = {
+      forms: [],
       stats: [],
       evolution: {},
       name: "bulbasaur",
@@ -559,6 +566,7 @@ describe("PokemonDetails", () => {
 
   it("does not repeat a full effect identical to the existing description", () => {
     const detail = {
+      forms: [],
       stats: [],
       evolution: {},
       name: "bulbasaur",
@@ -586,6 +594,7 @@ describe("PokemonDetails", () => {
 
   it("shows the no-description fallback when both ability texts are missing", () => {
     const detail = {
+      forms: [],
       stats: [],
       evolution: {},
       name: "bulbasaur",
@@ -613,6 +622,7 @@ describe("PokemonDetails", () => {
 
   it("offers a toggle between the Pokémon's own types and its learnable moves", () => {
     const detail = {
+      forms: [],
       stats: [{ name: "hp", value: 45 }],
       evolution: {},
       name: "bulbasaur",

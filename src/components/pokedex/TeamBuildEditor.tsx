@@ -16,7 +16,12 @@ import {
 import { pickText } from "@/lib/i18n/languages";
 import type { MessageKey } from "@/lib/i18n/messages";
 import { formatName } from "@/lib/pokedex/format";
-import { battleItemsForGame } from "@/lib/pokedex/battle-items";
+import {
+  battleItemsForForms,
+  battleItemsForGame,
+  formForPickedItem,
+  formItem,
+} from "@/lib/pokedex/battle-items";
 import { formatGame } from "@/lib/pokedex/games";
 import { learnableMoves } from "@/lib/pokedex/learnable-moves";
 import {
@@ -92,14 +97,25 @@ const ROW =
  */
 export function TeamBuildEditor({ id, name, build, onChange, onClose }: Props) {
   const { language, t } = useLanguage();
-  const { detail, failed, retry } = usePokemonDetail(id, null);
+  // The form the Pokémon is in; an item can change it (a Mega Stone, an orb, a plate).
+  const normal = usePokemonDetail(id, null);
+  const formId =
+    normal.detail?.forms.find((form) => form.name === build?.form)?.id ?? null;
+  const shown = usePokemonDetail(id, formId);
+  const detail = formId === null ? normal.detail : shown.detail;
+  const failed = formId === null ? normal.failed : shown.failed;
+  const retry = formId === null ? normal.retry : shown.retry;
   const moves = usePokemonMoves(
     id,
     detail?.pokemonId ?? null,
     build?.game ?? null,
   );
   const game = moves.data?.game ?? null;
-  const items = battleItemsForGame(game, detail?.name);
+  // The AI only gets the items this form can hold; the list also has the items that switch form.
+  const adviceItems = battleItemsForGame(game, detail?.name);
+  const items = detail
+    ? battleItemsForForms(game, detail.name, detail.forms)
+    : adviceItems;
   const itemInfo = useBattleItems(
     build?.item && !items.includes(build.item) ? [...items, build.item] : items,
   );
@@ -142,7 +158,7 @@ export function TeamBuildEditor({ id, name, build, onChange, onClose }: Props) {
           value,
         })),
         abilities: detail.abilities.map(({ name: ability }) => ability),
-        items,
+        items: adviceItems,
         moves: adviceMovesOf(learnableMoves(moves.data, { eggMoves: false })),
         game,
         kind,
@@ -150,7 +166,13 @@ export function TeamBuildEditor({ id, name, build, onChange, onClose }: Props) {
       },
       (advice) => {
         setProposal({ advice, previous: latestBuild.current });
-        onChange(buildChangeFromAdvice(advice));
+        // A Mega can only be a Mega while holding its stone.
+        const stone = /-mega(-|$)/.test(detail.name)
+          ? formItem(detail.name, game)
+          : null;
+        onChange(
+          buildChangeFromAdvice({ ...advice, item: stone ?? advice.item }),
+        );
       },
     );
   };
@@ -365,9 +387,22 @@ export function TeamBuildEditor({ id, name, build, onChange, onClose }: Props) {
               <select
                 value={build?.item ?? ""}
                 disabled={items.length === 0}
-                onChange={(event) =>
-                  onChange({ item: event.target.value || undefined })
-                }
+                onChange={(event) => {
+                  const item = event.target.value || undefined;
+                  const target = detail
+                    ? formForPickedItem(detail.forms, detail.name, game, item)
+                    : null;
+                  // The Pokémon takes the form of the item, or its normal form again.
+                  onChange(
+                    target
+                      ? {
+                          item,
+                          form: target.isDefault ? undefined : target.name,
+                          ability: undefined,
+                        }
+                      : { item },
+                  );
+                }}
                 className={SELECT}
               >
                 <option value="">{t("teamBuild.noItem")}</option>

@@ -1,6 +1,8 @@
 import {
   useCallback,
+  useEffect,
   useId,
+  useRef,
   useState,
   type MouseEvent,
   type ReactNode,
@@ -50,7 +52,9 @@ import {
   type TrainingBuildKind,
 } from "@/lib/pokedex/training-builds";
 import {
+  battleItemsForForms,
   battleItemsForGame,
+  formForPickedItem,
   suggestedBattleItem,
 } from "@/lib/pokedex/battle-items";
 import { AiBuildAdvisor } from "./AiBuildAdvisor";
@@ -268,6 +272,7 @@ function BuildCard({
   game,
   kind,
   buildKey,
+  onMoveBuild,
   showCalculatedStats,
   valueMode,
   onToggleValues,
@@ -283,6 +288,8 @@ function BuildCard({
   kind: TrainingBuildKind;
   /** Where this build is stored; null while no game is chosen. */
   buildKey: string | null;
+  /** Called after the build moved to another form of the Pokémon (the item it holds changed it). */
+  onMoveBuild?: (key: string, formId: number) => void;
   showCalculatedStats: boolean;
   valueMode: TrainingValueMode;
   onToggleValues: () => void;
@@ -293,7 +300,7 @@ function BuildCard({
     return key ? t(key) : formatName(name);
   };
   const natureGroups = trainingNatureGroups(kind, language, t);
-  const { builds, save } = useSavedBuilds();
+  const { builds, save, remove } = useSavedBuilds();
   const fieldId = useId();
   const suggested: BuildValues | null = recommended
     ? suggestedBuildValues(recommended)
@@ -308,6 +315,48 @@ function BuildCard({
   const ivValues = current?.ivs ?? {};
   const updateBuild = (change: SavedBuild) => {
     if (suggested && buildKey) save(buildKey, change, suggested);
+  };
+  const latestBuilds = useRef(builds);
+  useEffect(() => {
+    latestBuilds.current = builds;
+  });
+  // The build follows the Pokémon to its other form. A form can share the
+  // Pokémon of another (Arceus's plates), so what the form is called in the
+  // build key is only known once it has loaded.
+  const moveBuildToForm = (from: string, formId: number, item: string) => {
+    const parts = parseBuildKey(from);
+    if (!parts || !onMoveBuild) return;
+    fetch(`/api/pokemon/${parts.speciesId}?form=${formId}`)
+      .then((response) => {
+        if (!response.ok) throw new Error(String(response.status));
+        return response.json() as Promise<PokemonDetail>;
+      })
+      .then((target) => {
+        const current = latestBuilds.current;
+        let newKey = makeBuildKey(
+          parts.speciesId,
+          target.pokemonId,
+          parts.game,
+          parts.kind,
+          parts.slot,
+        );
+        if (newKey !== from) {
+          // A default build that is taken there becomes an extra build.
+          if (current[newKey]) {
+            newKey = makeBuildKey(
+              parts.speciesId,
+              target.pokemonId,
+              parts.game,
+              parts.kind,
+              newBuildSlot(),
+            );
+          }
+          save(newKey, { ...current[from], item }, null);
+          remove(from);
+        }
+        onMoveBuild(newKey, formId);
+      })
+      .catch(() => {});
   };
   const changeLevel = (value: number) =>
     buildKey ? updateBuild({ level: value }) : setLocalLevel(value);
@@ -369,7 +418,9 @@ function BuildCard({
       ? now - before
       : undefined;
   };
-  const itemOptions = battleItemsForGame(game, detail.name);
+  // The AI only gets the items this form can hold; the list also has the items that switch form.
+  const adviceItemOptions = battleItemsForGame(game, detail.name);
+  const itemOptions = battleItemsForForms(game, detail.name, detail.forms);
   const suggestedItem = advice
     ? suggestedBattleItem(advice, detail, kind, game)
     : null;
@@ -424,7 +475,7 @@ function BuildCard({
         moves={moves}
         game={game}
         kind={kind}
-        itemOptions={itemOptions}
+        itemOptions={adviceItemOptions}
         suggestedItem={suggestedItem}
         suggestedAbility={suggestedAbility}
         saved={buildKey ? builds[buildKey] : undefined}
@@ -487,11 +538,19 @@ function BuildCard({
                   suggested={suggestedItem}
                   value={item}
                   // The suggestion is not stored, so it keeps following the rules.
-                  onChange={(picked) =>
+                  onChange={(picked) => {
+                    // The item is selected at once; the form follows.
                     updateBuild({
                       item: picked === suggestedItem ? undefined : picked,
-                    })
-                  }
+                    });
+                    const target = formForPickedItem(
+                      detail.forms,
+                      detail.name,
+                      game,
+                      picked,
+                    );
+                    if (target && buildKey) moveBuildToForm(buildKey, target.id, picked);
+                  }}
                 />
               </div>
             )}
@@ -746,12 +805,15 @@ export function TrainingGuide({
   moves,
   game,
   initialBuildKey = null,
+  onSelectForm,
 }: {
   detail: PokemonDetail;
   moves: PokemonMovesState;
   game: string | null;
   /** The build to open on, as when a build card is opened. */
   initialBuildKey?: string | null;
+  /** Shows another form of the Pokémon, as when a Mega Stone is picked. */
+  onSelectForm?: (formId: number) => void;
 }) {
   const { t } = useLanguage();
   const [valueMode, setValueMode] = useState<TrainingValueMode>("stats");
@@ -855,6 +917,14 @@ export function TrainingGuide({
           game={game}
           kind={selected.kind}
           buildKey={game ? selected.key : null}
+          onMoveBuild={
+            onSelectForm
+              ? (key, formId) => {
+                  setChosenKey(key);
+                  onSelectForm(formId);
+                }
+              : undefined
+          }
           showCalculatedStats={showCalculatedStats}
           valueMode={valueMode}
           onToggleValues={toggleValues}
