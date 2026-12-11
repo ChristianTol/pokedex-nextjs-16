@@ -1,8 +1,6 @@
 import {
   useCallback,
-  useEffect,
   useId,
-  useRef,
   useState,
   type MouseEvent,
   type ReactNode,
@@ -272,7 +270,8 @@ function BuildCard({
   game,
   kind,
   buildKey,
-  onMoveBuild,
+  onSwitchForm,
+  returnKey,
   showCalculatedStats,
   valueMode,
   onToggleValues,
@@ -288,8 +287,10 @@ function BuildCard({
   kind: TrainingBuildKind;
   /** Where this build is stored; null while no game is chosen. */
   buildKey: string | null;
-  /** Called after the build moved to another form of the Pokémon (the item it holds changed it). */
-  onMoveBuild?: (key: string, formId: number) => void;
+  /** Switches to the build of another form of the Pokémon (the item picked changed it); `remember` is the build to return to, null to forget it, undefined to keep it. */
+  onSwitchForm?: (key: string, formId: number, remember: string | null | undefined) => void;
+  /** The build of the normal form that was left for another form. */
+  returnKey?: string | null;
   showCalculatedStats: boolean;
   valueMode: TrainingValueMode;
   onToggleValues: () => void;
@@ -300,7 +301,7 @@ function BuildCard({
     return key ? t(key) : formatName(name);
   };
   const natureGroups = trainingNatureGroups(kind, language, t);
-  const { builds, save, remove } = useSavedBuilds();
+  const { builds, save } = useSavedBuilds();
   const fieldId = useId();
   const suggested: BuildValues | null = recommended
     ? suggestedBuildValues(recommended)
@@ -316,47 +317,46 @@ function BuildCard({
   const updateBuild = (change: SavedBuild) => {
     if (suggested && buildKey) save(buildKey, change, suggested);
   };
-  const latestBuilds = useRef(builds);
-  useEffect(() => {
-    latestBuilds.current = builds;
-  });
-  // The build follows the Pokémon to its other form. A form can share the
-  // Pokémon of another (Arceus's plates), so what the form is called in the
-  // build key is only known once it has loaded.
-  const moveBuildToForm = (from: string, formId: number, item: string) => {
+  // The item shown while the form it belongs to is loading.
+  const [pendingItem, setPendingItem] = useState<string | null>(null);
+  // Picking an item can switch the Pokémon to another form (a Mega Stone, an
+  // orb, a plate). Nothing is copied: the form's own build is selected, and
+  // going back to the normal form selects the build that was left, with the
+  // newly picked item. A form can share the Pokémon of another (Arceus's
+  // plates), so the key of its builds is only known once it has loaded.
+  const switchForm = (from: string, formId: number, picked: string) => {
     const parts = parseBuildKey(from);
-    if (!parts || !onMoveBuild) return;
+    if (!parts || !onSwitchForm) return;
+    const toNormal = detail.forms.find((form) => form.id === formId)?.isDefault;
+    const fromNormal = detail.forms.find(
+      (form) => form.name === detail.name,
+    )?.isDefault;
+    setPendingItem(picked);
     fetch(`/api/pokemon/${parts.speciesId}?form=${formId}`)
       .then((response) => {
         if (!response.ok) throw new Error(String(response.status));
         return response.json() as Promise<PokemonDetail>;
       })
       .then((target) => {
-        const current = latestBuilds.current;
-        let newKey = makeBuildKey(
-          parts.speciesId,
-          target.pokemonId,
-          parts.game,
-          parts.kind,
-          parts.slot,
-        );
-        if (newKey !== from) {
-          // A default build that is taken there becomes an extra build.
-          if (current[newKey]) {
-            newKey = makeBuildKey(
-              parts.speciesId,
-              target.pokemonId,
-              parts.game,
-              parts.kind,
-              newBuildSlot(),
-            );
-          }
-          save(newKey, { ...current[from], item }, null);
-          remove(from);
-        }
-        onMoveBuild(newKey, formId);
+        const back = returnKey ? parseBuildKey(returnKey) : null;
+        const key =
+          target.pokemonId === parts.formId
+            ? from
+            : back && back.formId === target.pokemonId
+              ? (returnKey as string)
+              : makeBuildKey(
+                  parts.speciesId,
+                  target.pokemonId,
+                  parts.game,
+                  defaultBuildKind(target.stats),
+                );
+        if (toNormal) save(key, { item: picked }, null);
+        onSwitchForm(key, formId, toNormal ? null : fromNormal ? from : undefined);
       })
-      .catch(() => {});
+      .catch(() => {
+        setPendingItem(null);
+        updateBuild({ item: picked === suggestedItem ? undefined : picked });
+      });
   };
   const changeLevel = (value: number) =>
     buildKey ? updateBuild({ level: value }) : setLocalLevel(value);
@@ -424,7 +424,7 @@ function BuildCard({
   const suggestedItem = advice
     ? suggestedBattleItem(advice, detail, kind, game)
     : null;
-  const item = current?.item ?? suggestedItem;
+  const item = pendingItem ?? current?.item ?? suggestedItem;
   const suggestedAbility =
     (detail.abilities.find((entry) => !entry.hidden) ?? detail.abilities[0])
       ?.name ?? null;
@@ -539,17 +539,19 @@ function BuildCard({
                   value={item}
                   // The suggestion is not stored, so it keeps following the rules.
                   onChange={(picked) => {
-                    // The item is selected at once; the form follows.
-                    updateBuild({
-                      item: picked === suggestedItem ? undefined : picked,
-                    });
                     const target = formForPickedItem(
                       detail.forms,
                       detail.name,
                       game,
                       picked,
                     );
-                    if (target && buildKey) moveBuildToForm(buildKey, target.id, picked);
+                    if (target && buildKey && onSwitchForm) {
+                      switchForm(buildKey, target.id, picked);
+                      return;
+                    }
+                    updateBuild({
+                      item: picked === suggestedItem ? undefined : picked,
+                    });
                   }}
                 />
               </div>
@@ -830,6 +832,8 @@ export function TrainingGuide({
   const defaultKind = defaultBuildKind(detail.stats);
   const [chosenKey, setChosenKey] = useState<string | null>(initialBuildKey);
   const [renamingKey, setRenamingKey] = useState<string | null>(null);
+  // The build of the normal form that an item (a Mega Stone, say) switched away from.
+  const [returnKey, setReturnKey] = useState<string | null>(null);
   // Without a game nothing can be stored, so only the default suggestion shows.
   const entries: BuildEntry[] = game
     ? buildInventory(builds, detail.id, detail.pokemonId, game, defaultKind)
@@ -917,10 +921,12 @@ export function TrainingGuide({
           game={game}
           kind={selected.kind}
           buildKey={game ? selected.key : null}
-          onMoveBuild={
+          returnKey={returnKey}
+          onSwitchForm={
             onSelectForm
-              ? (key, formId) => {
+              ? (key, formId, remember) => {
                   setChosenKey(key);
+                  if (remember !== undefined) setReturnKey(remember);
                   onSelectForm(formId);
                 }
               : undefined
