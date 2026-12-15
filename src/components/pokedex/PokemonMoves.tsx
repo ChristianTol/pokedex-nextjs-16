@@ -350,6 +350,19 @@ export function PokemonMoves({ moves, types }: Props) {
                 </option>
               ))}
             </select>
+            {(query !== "" || activeType !== "" || activeClass !== "") && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  setTypeFilter("");
+                  setClassFilter("");
+                }}
+                className="rounded-lg border border-border/50 px-2.5 py-1.5 text-base text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-selected md:text-sm"
+              >
+                {t("filters.clear")}
+              </button>
+            )}
           </div>
         )}
         {rows.length === 0 ? (

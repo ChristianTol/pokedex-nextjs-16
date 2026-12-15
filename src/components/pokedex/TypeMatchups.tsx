@@ -159,7 +159,7 @@ function TypeGrid({
       })}
       {normal.length > 0 && (
         <div className="flex flex-col gap-2">
-          <h5 className="text-xs font-medium text-muted">
+          <h5 className="text-sm font-medium text-muted">
             {t("matchup.normal")}
           </h5>
           <ul className="flex flex-wrap gap-1">
@@ -167,9 +167,9 @@ function TypeGrid({
               <li
                 key={type}
                 title={nameOf(type)}
-                className="flex items-center gap-1 rounded-full border border-border/30 py-px pr-1.5 pl-px text-[0.5625rem] font-medium uppercase tracking-wide text-muted"
+                className="flex items-center gap-1 rounded-full border border-border/30 py-0.5 pr-2 pl-0.5 text-xs font-medium uppercase tracking-wide text-muted"
               >
-                <TypeIcon type={type} size={14} className="opacity-60 grayscale" />
+                <TypeIcon type={type} size={18} className="opacity-70 grayscale" />
                 {nameOf(type)}
               </li>
             ))}
@@ -221,7 +221,7 @@ export function TypeMatchups({
       >
         <TypeGrid values={matchups.defense} side="defense" />
       </Group>
-      <p className="col-span-full text-xs text-muted">
+      <p className="col-span-full text-sm text-muted">
         {t("matchup.multiplierLegend")}
       </p>
     </div>
