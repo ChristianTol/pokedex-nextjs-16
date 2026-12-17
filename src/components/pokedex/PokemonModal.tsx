@@ -580,7 +580,7 @@ export function PokemonModal({
       >
         <div
           data-training-modal-header
-          className="sticky top-0 z-10 flex items-center justify-between gap-2 bg-surface/60 px-4 py-3 backdrop-blur-md sm:px-6"
+          className="sticky top-0 z-10 flex items-center justify-between gap-2 bg-surface/60 px-4 py-3 backdrop-blur-md sm:pl-6 sm:pr-8"
         >
           <div className="flex items-center gap-1">
             <NeighborButton
