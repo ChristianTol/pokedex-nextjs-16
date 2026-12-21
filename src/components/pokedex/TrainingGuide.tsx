@@ -56,6 +56,9 @@ import {
   suggestedBattleItem,
 } from "@/lib/pokedex/battle-items";
 import { AiBuildAdvisor } from "./AiBuildAdvisor";
+import { PkhexDownload } from "./PkhexDownload";
+import { usePkhexRules } from "@/hooks/usePkhexRules";
+import { abilityAllowed, movesAllowedByRules } from "@/lib/pkhex/rules-client";
 import { ResetBuildButton } from "./ResetBuildButton";
 import { BattleItemSelect } from "./BattleItem";
 import {
@@ -170,6 +173,36 @@ function FieldHeader({
  * The build's moves: the suggestion until the user changes one, after which
  * their own list (up to four learnable moves) is shown and saved.
  */
+/**
+ * The moves a build shows: the saved ones this game can still teach, else the
+ * suggested ones. Null while the moves of this game are not (yet) known.
+ */
+function buildMovesOf(
+  advice: TrainingAdvice,
+  detail: PokemonDetail,
+  moves: PokemonMovesState,
+  game: string | null,
+  kind: TrainingBuildKind,
+  savedMoves: string[] | undefined,
+) {
+  if (!moves.data || moves.data.game !== game) return null;
+  const learnable = learnableMoves(moves.data);
+  const learnableByName = new Map(learnable.map((move) => [move.name, move]));
+  const suggestions = suggestedMovesForBuild(
+    advice,
+    detail.stats,
+    detail.types,
+    moves.data,
+    game,
+    kind,
+  );
+  // Saved moves that this game cannot teach (anymore) are left out.
+  const shown = savedMoves
+    ? savedMoves.flatMap((name) => learnableByName.get(name) ?? [])
+    : suggestions;
+  return { learnable, shown };
+}
+
 function BuildMoves({
   advice,
   detail,
@@ -199,24 +232,12 @@ function BuildMoves({
       <p className="text-sm text-muted">{t("detail.suggestedMovesError")}</p>
     );
   }
-  if (!moves.data || moves.data.game !== game) {
+
+  const selection = buildMovesOf(advice, detail, moves, game, kind, savedMoves);
+  if (!selection) {
     return <p className="text-sm text-muted">{t("detail.noSuggestedMoves")}</p>;
   }
-
-  const learnable = learnableMoves(moves.data);
-  const learnableByName = new Map(learnable.map((move) => [move.name, move]));
-  const suggestions = suggestedMovesForBuild(
-    advice,
-    detail.stats,
-    detail.types,
-    moves.data,
-    game,
-    kind,
-  );
-  // Saved moves that this game cannot teach (anymore) are left out.
-  const shown = savedMoves
-    ? savedMoves.flatMap((name) => learnableByName.get(name) ?? [])
-    : suggestions;
+  const { learnable, shown } = selection;
   const options = learnable.filter(
     (move) => !shown.some(({ name }) => name === move.name),
   );
@@ -266,8 +287,9 @@ function BuildCard({
   icon,
   advice: recommended,
   detail,
-  moves,
+  moves: allMoves,
   game,
+  shiny,
   kind,
   buildKey,
   onSwitchForm,
@@ -284,6 +306,8 @@ function BuildCard({
   detail: PokemonDetail;
   moves: PokemonMovesState;
   game: string | null;
+  /** The Pokémon is shown shiny; the file for PKHeX is then a shiny one. */
+  shiny: boolean;
   kind: TrainingBuildKind;
   /** Where this build is stored; null while no game is chosen. */
   buildKey: string | null;
@@ -312,6 +336,14 @@ function BuildCard({
   // The level is part of the build; without a game nothing is stored, so it stays local.
   const [localLevel, setLocalLevel] = useState(DEFAULT_BUILD_LEVEL);
   const level = current ? current.level : localLevel;
+  // Only moves and abilities a file for PKHeX can hold in this game are suggested and sent to the AI.
+  const pkhexRules = usePkhexRules(game, detail.id);
+  const moves = allMoves.data
+    ? { ...allMoves, data: movesAllowedByRules(allMoves.data, pkhexRules, level) }
+    : allMoves;
+  const adviceAbilities = detail.abilities
+    .filter(({ name }) => abilityAllowed(pkhexRules, name))
+    .map(({ name }) => name);
   const evValues = current?.evs ?? {};
   const ivValues = current?.ivs ?? {};
   const updateBuild = (change: SavedBuild) => {
@@ -435,6 +467,10 @@ function BuildCard({
   const abilityDescription = abilityEntry
     ? abilityDescriptionForGame(abilityEntry, game, language)
     : null;
+  // The moves the file gets are the ones on screen.
+  const exportMoves = advice
+    ? (buildMovesOf(advice, detail, moves, game, kind, current?.moves)?.shown ?? null)
+    : null;
   // Resets nature, EVs and IVs; the moves have their own reset.
   const resetBuild = () =>
     updateBuild({ nature: undefined, evs: undefined, ivs: undefined });
@@ -478,6 +514,7 @@ function BuildCard({
         itemOptions={adviceItemOptions}
         suggestedItem={suggestedItem}
         suggestedAbility={suggestedAbility}
+        abilityOptions={adviceAbilities}
         saved={buildKey ? builds[buildKey] : undefined}
         onApply={updateBuild}
         onPendingChange={setPending}
@@ -748,6 +785,22 @@ function BuildCard({
       ) : (
         <p className="text-sm text-muted">{t("detail.noTrainingAdvice")}</p>
       )}
+      {advice && game && (
+        <PkhexDownload
+          moves={exportMoves?.map((move) => move.name) ?? null}
+          build={{
+            speciesId: detail.id,
+            formId: detail.pokemonId,
+            game,
+            level,
+            shiny,
+            nature: advice.nature,
+            evs: evValues,
+            ivs: ivValues,
+            ability,
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -816,6 +869,7 @@ export function TrainingGuide({
   moves,
   game,
   initialBuildKey = null,
+  shiny = false,
   onSelectForm,
 }: {
   detail: PokemonDetail;
@@ -823,6 +877,8 @@ export function TrainingGuide({
   game: string | null;
   /** The build to open on, as when a build card is opened. */
   initialBuildKey?: string | null;
+  /** The Pokémon is shown shiny. */
+  shiny?: boolean;
   /** Shows another form of the Pokémon, as when a Mega Stone is picked. */
   onSelectForm?: (formId: number) => void;
 }) {
@@ -928,6 +984,7 @@ export function TrainingGuide({
           detail={detail}
           moves={moves}
           game={game}
+          shiny={shiny}
           kind={selected.kind}
           buildKey={game ? selected.key : null}
           returnKey={returnKey}

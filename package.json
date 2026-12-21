@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "build:index": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/build-stats-index.ts",
+    "build:pkhex": "node scripts/build-pkhex-data.mjs",
     "test": "vitest run --passWithNoTests",
     "test:watch": "vitest"
   },

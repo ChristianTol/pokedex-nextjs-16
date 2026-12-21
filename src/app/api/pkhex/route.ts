@@ -1,0 +1,46 @@
+import { NextResponse } from "next/server";
+import { fetchPokeApi } from "@/lib/pokeapi/client";
+import { getPokemonDetail } from "@/lib/pokeapi/detail";
+import { exportPokemon, parseExportBody } from "@/lib/pkhex/export";
+
+/**
+ * The Pokémon file of a build, for PKHeX. The file is only made here, on the
+ * server, from the rules in lib/pkhex, so no request can get a file that
+ * breaks them. Nothing about the trainer is stored.
+ */
+export async function POST(request: Request) {
+  let raw: unknown;
+  try {
+    raw = await request.json();
+  } catch {
+    return NextResponse.json({ issues: [{ code: "invalid" }] }, { status: 400 });
+  }
+  const body = parseExportBody(raw);
+  if (!body) return NextResponse.json({ issues: [{ code: "invalid" }] }, { status: 400 });
+
+  const result = await exportPokemon(
+    body,
+    {
+      random: () => crypto.getRandomValues(new Uint32Array(1))[0],
+      now: new Date(),
+    },
+    {
+      detail: (speciesId, formId) => getPokemonDetail(speciesId, formId),
+      movePp: async (slug) => (await fetchPokeApi<{ pp: number | null }>(`/move/${slug}`)).pp,
+    },
+  );
+
+  if (!result.ok) {
+    const unavailable = result.issues.some((issue) => issue.code === "unavailable");
+    return NextResponse.json({ issues: result.issues }, { status: unavailable ? 502 : 422 });
+  }
+  return new Response(result.file.bytes as BodyInit, {
+    headers: {
+      "Content-Type": "application/octet-stream",
+      "Content-Disposition": `attachment; filename="${result.file.fileName}"`,
+      "Cache-Control": "no-store",
+      // What the file does differently from the build, for the page to say.
+      ...(result.notes?.length ? { "X-Pkhex-Notes": result.notes.map((note) => note.code).join(",") } : {}),
+    },
+  });
+}

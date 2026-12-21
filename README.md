@@ -12,6 +12,8 @@ Een Pokédex-website met data van [PokéAPI](https://pokeapi.co), gebouwd met Ne
 - **Team** (`/team`): kies zes Pokémon en zie waar het team als geheel zwak tegen is, welke types niemand sterk raakt, en per type wie zwak of resistent is.
 - **Vergelijken** (`/compare?compare=25,6`): twee Pokémon naast elkaar met stats, het onderlinge sterk/zwak en beschermd/kwetsbaar, abilities en matchups, per game. De keuze staat in de URL.
 - **Typetabel** (`/types`): de volledige tabel van aanvallend tegen verdedigend type, per generatie (`?gen=1`).
+- **Trainer** (`/trainer`): stel per game je OT, TID en SID in. Ze zijn optioneel, staan in de browser en worden op de achtergrond gebruikt voor de bestanden van je builds in die game; een uitbreiding gebruikt de gegevens van zijn basisgame.
+- **Download voor PKHeX:** een build in de TrainingGuide is te downloaden als `.pk8` (Sword/Shield), `.pk9` (Scarlet/Violet) of `.pa9` (Legends: Z-A). Zie "PKHeX-bestanden" hieronder.
 - **Favorieten** per Pokémon of vorm, bewaard in de browser.
 - **Talen:** Nederlands, Engels, Duits en Frans. PokéAPI heeft geen Nederlandse Pokémonnamen of -uitleg; die vallen terug op Engels.
 - **Light/dark mode**, die het systeem volgt tot je zelf kiest.
@@ -35,6 +37,7 @@ npm run dev      # http://localhost:3000
 | `npm run test:watch`  | tests bij elke wijziging               |
 | `npm run lint`        | ESLint                                 |
 | `npm run build:index` | bouwt de stats-index (zie hieronder)   |
+| `npm run build:pkhex` | haalt de PKHeX-data op (zie hieronder)  |
 
 ## Opbouw
 
@@ -88,3 +91,14 @@ OLLAMA_MODEL=llama3.1
 The key is only read on the server. The proposal is checked against the Pokémon's own abilities, items and learnable moves before it can be applied.
 
 The team page has an "AI team advice" button that uses the same provider. The server works out the team's weaknesses and coverage gaps from the type chart and ranks candidate Pokémon on what they add; the model only picks from those candidates and explains the choice, so it cannot suggest a Pokémon that does not exist. The advice does not depend on a game.
+
+## PKHeX-bestanden
+
+Een build is te downloaden als Pokémon-bestand voor [PKHeX](https://github.com/kwsch/PKHeX). PKHeX keurt een Pokémon af als iets niet klopt met een echte herkomst, dus het bestand wordt alleen op de server gemaakt (`POST /api/pkhex`, `lib/pkhex/`) en alleen als alles in orde is. Wat niet kan, komt terug als een melding bij de knop.
+
+- **Herkomst:** elke Pokémon is uitgebroed uit een ei, met de trainer (OT, TID, SID) van de game. Dat is de enige herkomst die voor elke soort die kweekt zonder een tabel met echte encounters kan.
+- **Ondersteund:** Sword/Shield (`.pk8`), Scarlet/Violet (`.pk9`) en Legends: Z-A (`.pa9`), met hun uitbreidingen, alleen de normale vorm. Het gehouden item zit niet in het bestand.
+- **Legends: Z-A:** daar zijn geen eieren, dus de Pokémon is in het wild gevangen (op de plek en het level van een echte encounter uit PKHeX; een Pokémon die niet in het wild is, komt van de eerste evolutiestap die dat wel is). PKHeX eist dat PID, EC, IV's, ability, gender, nature en grootte uit één 64-bit seed komen (`lib/pkhex/lumiose.ts`), dus het bestand wordt van zo'n seed gemaakt. De ability is de eerste of tweede (niet de hidden ability). Een nature met mint (alles behalve Hardy, Docile, Bashful en Quirky) staat als mint op het bestand; die vier moet de Pokémon zelf hebben, wat de seed-zoektocht afdwingt. IV's onder 31 moeten exact uit de seed komen; IV's van 31 komen uit de seed of uit hyper training (vanaf level 50). Lukt dat niet, dan zegt de pagina welke IV's afwijken. De "plus"-vlaggen van moves die het spel zelf geeft worden gezet.
+- **Wat wordt afgedwongen:** de soort moet in de game zitten en uit een ei kunnen komen; evoluties die ruilen of een teller nodig hebben (Gengar, Annihilape, …) en het minimale level van de evolutie; alleen moves die de soort in die game kan hebben (level-up, TM/TR, tutor, ei-moves) met de bijbehorende TR/TM-vlaggen en relearn-moves; een ability die de soort heeft; EV/IV-grenzen; een geldige OT (maximaal 12 tekens, geen `PKHeX`, niet meer dan vijf cijfers) en een TID en SID die samen in 32 bit passen; een niet-shiny PID en een EC die geen veelvoud van 100 is.
+- **Wat niet wordt gecontroleerd:** PKHeX's woordfilter voor de OT. Een bestand dat PKHeX toch afkeurt is een fout; meld het met de soort en de build.
+- **Data:** `src/data/pkhex/*.json` komt uit PKHeX's eigen resource-bestanden (personal-tabellen, level-up- en ei-moves), want PKHeX vergelijkt een bestand daar exact mee, ook met de volgorde van de moves waarmee een Pokémon uitkomt. `npm run build:pkhex` maakt ze opnieuw uit één vastgezette commit. PKHeX valt onder de GPL-3.0: neem dat mee als je de code deelt.

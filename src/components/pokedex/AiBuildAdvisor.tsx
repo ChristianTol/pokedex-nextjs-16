@@ -34,6 +34,8 @@ type Props = {
   itemOptions: string[];
   suggestedItem: string | null;
   suggestedAbility: string | null;
+  /** The abilities the AI may choose from; all of them when absent or empty. */
+  abilityOptions?: string[];
   /** What the user has saved now; it is what Decline goes back to. */
   saved: SavedBuild | undefined;
   /** Writes the fields into the build, like the manual editors do. */
@@ -61,6 +63,7 @@ export function AiBuildAdvisor({
   itemOptions,
   suggestedItem,
   suggestedAbility,
+  abilityOptions,
   saved,
   onApply,
   onPendingChange,
@@ -92,7 +95,7 @@ export function AiBuildAdvisor({
       pokemon: detail.name,
       types: [...detail.types],
       stats: detail.stats.map(({ name, value }) => ({ name, value })),
-      abilities: detail.abilities.map(({ name }) => name),
+      abilities: abilityOptions?.length ? abilityOptions : detail.abilities.map(({ name }) => name),
       items: itemOptions,
       moves: adviceMovesOf(learnableMoves(moves.data)),
       game,

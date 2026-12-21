@@ -11,6 +11,7 @@ const LINKS = [
   { href: "/teams", label: "nav.team" },
   { href: "/compare", label: "nav.compare" },
   { href: "/types", label: "nav.types" },
+  { href: "/trainer", label: "nav.trainer" },
 ] as const;
 
 export function AppHeader() {

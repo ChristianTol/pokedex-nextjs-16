@@ -216,6 +216,7 @@ Rules:
 - EVs: whole numbers per stat, at most ${MAX_EV_PER_STAT} per stat and at most ${MAX_TOTAL_EVS} in total. Spend them all, in the usual pattern 252/252/4 (or 252 in one stat and the rest spread over two). Never spread them evenly. Give every stat a value (0 if unused).
 - Moves: include one or two STAB attacks and, if useful, one coverage move. Physical attackers use physical moves, special attackers special moves.
 - Only use mechanics that exist in the given game.
+- The given abilities and moves are exactly what a Pokémon of this game can have in a file for PKHeX (wild catch in Legends: Z-A, hatched from an egg in Sword/Shield and Scarlet/Violet). Never choose or assume anything else.
 - "role" is a short label of at most five words. "reason" is two to four sentences on why these choices fit together. Write both in the requested language.`;
 
 const KIND_BRIEF: Record<BuildAdviceKind, string> = {

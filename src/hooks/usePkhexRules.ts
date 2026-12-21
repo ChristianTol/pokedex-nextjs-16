@@ -1,0 +1,33 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import type { PkhexRules } from "@/lib/pkhex/rules-client";
+
+/** Rules fetched so far by game and species; null is "there is no file for this". */
+const cache = new Map<string, PkhexRules | null>();
+
+/**
+ * What a PKHeX file can hold for this species in this game, or null while it
+ * loads and when no file can be made there (then nothing is limited).
+ */
+export function usePkhexRules(game: string | null, species: number): PkhexRules | null {
+  const key = `${game}:${species}`;
+  const [, refresh] = useState(0);
+
+  useEffect(() => {
+    if (!game || cache.has(key)) return;
+    let cancelled = false;
+    fetch(`/api/pkhex/moves?${new URLSearchParams({ game, species: String(species) })}`)
+      .then((response) => (response.ok ? (response.json() as Promise<PkhexRules>) : null))
+      .catch(() => null)
+      .then((rules) => {
+        cache.set(key, rules);
+        if (!cancelled) refresh((count) => count + 1);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [game, species, key]);
+
+  return cache.get(key) ?? null;
+}

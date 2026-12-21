@@ -421,6 +421,7 @@ export function PokemonDetails({
           moves={moves}
           game={game}
           initialBuildKey={initialBuildKey}
+          shiny={shinyIds.has(detail.id) && detail.shinyArtwork !== null}
           onSelectForm={(formId) => onSelectPokemon(detail.id, formId)}
         />
       </Section>
