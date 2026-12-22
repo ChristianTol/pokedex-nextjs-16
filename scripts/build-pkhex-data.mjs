@@ -184,6 +184,7 @@ const [species, moveNames, abilityNames] = await Promise.all([
   lines("text/other/en/text_Moves_en.txt"),
   lines("text/other/en/text_Abilities_en.txt"),
 ]);
+const noHatch = await noHatchSpecies();
 await writeFile(
   new URL("names.json", OUT),
   JSON.stringify({
@@ -191,7 +192,7 @@ await writeFile(
     species,
     moves: moveNames,
     abilities: abilityNames,
-    noHatch: await noHatchSpecies(),
+    noHatch,
   }),
 );
 
@@ -217,6 +218,189 @@ async function zaEncounters() {
   return result;
 }
 
+/**
+ * The Mystery Gifts that are the only way to get a species shiny: a species that cannot hatch, given
+ * as a shiny (always star or square) in its normal form, with a trainer of its own. These Pokémon keep
+ * the trainer name, TID and SID of the gift, so they come from here and not from an egg or the wild.
+ */
+const GIFT_RIBBONS = [26]; // Classic Ribbon; the only one the file builder knows where to put
+const SHINY_TYPES = [2, 3]; // always star, always square
+const GIFT_LAYOUT = {
+  swsh: {
+    file: "wc8.pkl",
+    size: 0x2d0,
+    card: 0x08,
+    restrict: 0x0e,
+    id: 0x20, // TID and SID, 16 bits each
+    origin: 0x24,
+    pid: 0x2c,
+    ot: 0x12c,
+    nickname: 0x30,
+    location: 0x22a,
+    ball: 0x22c,
+    moves: 0x230,
+    relearn: 0x238,
+    species: 0x240,
+    form: 0x242,
+    gender: 0x243,
+    level: 0x244,
+    isEgg: 0x245,
+    nature: 0x246,
+    ability: 0x247,
+    pidType: 0x248,
+    metLevel: 0x249,
+    dynamax: 0x24a,
+    ribbons: [0x24c, 0x14],
+    ivs: 0x26c,
+    otGender: 0x272,
+    memory: 0x279,
+    dates: "WC8Gifts",
+  },
+  sv: {
+    file: "wc9.pkl",
+    size: 0x2c8,
+    card: 0x08,
+    restrict: 0x0e,
+    scale: 0x0c,
+    id: 0x18, // TID and SID as one 32-bit number
+    origin: 0x1c,
+    pid: 0x24,
+    ot: 0x124,
+    nickname: 0x28,
+    location: 0x222,
+    ball: 0x224,
+    moves: 0x228,
+    relearn: 0x230,
+    species: 0x238,
+    form: 0x23a,
+    gender: 0x23b,
+    level: 0x23c,
+    isEgg: 0x23d,
+    nature: 0x23e,
+    ability: 0x23f,
+    pidType: 0x240,
+    metLevel: 0x241,
+    tera: 0x242,
+    height: 0x244,
+    weight: 0x246,
+    ribbons: [0x248, 0x20],
+    ivs: 0x268,
+    otGender: 0x26e,
+    memory: 0x275,
+    dates: "WC9Gifts",
+  },
+};
+
+/** The national dex number of a species number as the Scarlet/Violet gifts keep it. */
+async function internalToNational9() {
+  const code = await source("PKM/Util/Conversion/SpeciesConverter.cs");
+  const first = 917; // FirstUnalignedInternal9
+  const start = code.lastIndexOf("Table9InternalToNational");
+  const body = code.slice(code.indexOf("[", start), code.indexOf("];", start)).replace(/\/\/.*$/gm, "");
+  const table = [...body.matchAll(/-?\d+/g)].map((match) => Number(match[0]));
+  return (raw) => (raw >= first && raw - first < table.length ? raw + table[raw - first] : raw);
+}
+
+/** The days a gift can be received, as [year, month, day] and an end [year, month, day] when there is one. */
+function giftWindows(code, name) {
+  const start = code.indexOf(`${name} = new()`);
+  const body = code.slice(start, code.indexOf("};", start));
+  const result = new Map();
+  for (const match of body.matchAll(/\{\s*(\d+),\s*new\(([^)]*)\)\s*\}/g)) {
+    const numbers = match[2].split(",").map((part) => Number(part.trim()));
+    result.set(Number(match[1]), numbers.length >= 6 ? numbers.slice(0, 6) : numbers.slice(0, 3));
+  }
+  return result;
+}
+
+async function giftData(noHatch, present) {
+  const unhatchable = new Set(noHatch);
+  const national = await internalToNational9();
+  const windows = await source("Legality/Encounters/Data/Live/EncounterServerDate.cs");
+  const result = {};
+  for (const [game, layout] of Object.entries(GIFT_LAYOUT)) {
+    const data = await bytes(`legality/mgdb/${layout.file}`);
+    const dates = giftWindows(windows, layout.dates);
+    const list = (result[game] = {});
+    for (let at = 0; at + layout.size <= data.length; at += layout.size) {
+      const entry = data.subarray(at, at + layout.size);
+      const card = entry.readUInt16LE(layout.card);
+      const species = game === "sv" ? national(entry.readUInt16LE(layout.species)) : entry.readUInt16LE(layout.species);
+      const text = (offset) => {
+        let value = "";
+        for (let i = 0; i < 13 && entry.readUInt16LE(offset + i * 2) !== 0; i++) value += String.fromCharCode(entry.readUInt16LE(offset + i * 2));
+        return value;
+      };
+      const ribbons = [...entry.subarray(layout.ribbons[0], layout.ribbons[0] + layout.ribbons[1])].filter((byte) => byte !== 0xff);
+      const ivs = [...entry.subarray(layout.ivs, layout.ivs + 6)];
+      const memory = entry.subarray(layout.memory, layout.memory + 5);
+      const english = 1;
+      const ot = text(layout.ot + english * 0x1c);
+      const window = dates.get(card) ?? null;
+      if (
+        entry[0x11] !== 1 || // a Pokémon, not an item
+        entry[layout.isEgg] !== 0 ||
+        !unhatchable.has(species) ||
+        !present[game].has(species) ||
+        entry[layout.form] !== 0 ||
+        !SHINY_TYPES.includes(entry[layout.pidType]) ||
+        entry[layout.gender] > 2 ||
+        entry[layout.nature] >= 25 ||
+        entry[layout.ability] > 4 ||
+        entry[layout.otGender] > 1 ||
+        entry[layout.level] === 0 ||
+        ivs.some((iv) => iv > 31) ||
+        ribbons.some((ribbon) => !GIFT_RIBBONS.includes(ribbon)) ||
+        memory.some((byte) => byte !== 0) ||
+        ot === "" ||
+        text(layout.nickname + english * 0x1c) !== "" || // a nickname given by the gift
+        // Gifts from before the ID handling of patch 2.0.1 (13 September 2023) keep a different ID.
+        (game === "sv" && window && Date.UTC(window[0], window[1] - 1, window[2]) <= Date.UTC(2023, 8, 13))
+      ) {
+        continue;
+      }
+      const id32 = game === "sv" ? entry.readUInt32LE(layout.id) : null;
+      const restrict = entry[layout.restrict];
+      const origin = entry.readInt32LE(layout.origin);
+      const version = origin !== 0 ? origin : game === "sv" ? (restrict === 2 ? 51 : 50) : restrict === 2 ? 45 : 44;
+      (list[species] ??= []).push({
+        card,
+        version,
+        level: entry[layout.level],
+        metLevel: entry[layout.metLevel] || entry[layout.level],
+        ball: entry.readUInt16LE(layout.ball) || 4,
+        location: entry.readUInt16LE(layout.location),
+        nature: entry[layout.nature],
+        ability: entry[layout.ability],
+        gender: entry[layout.gender],
+        shiny: entry[layout.pidType],
+        pidLow: entry.readUInt32LE(layout.pid) & 0xffff,
+        tid: id32 === null ? entry.readUInt16LE(layout.id) : id32 & 0xffff,
+        sid: id32 === null ? entry.readUInt16LE(layout.id + 2) : id32 >>> 16,
+        ot,
+        otGender: entry[layout.otGender],
+        ivs,
+        moves: [0, 1, 2, 3].map((i) => entry.readUInt16LE(layout.moves + i * 2)).filter((move) => move !== 0),
+        relearn: [0, 1, 2, 3].map((i) => entry.readUInt16LE(layout.relearn + i * 2)),
+        ribbons,
+        ...(game === "swsh" ? { dynamax: entry[layout.dynamax] } : {}),
+        ...(game === "sv"
+          ? {
+              tera: entry[layout.tera],
+              scale: entry.readUInt16LE(layout.scale),
+              height: entry[layout.height],
+              weight: entry[layout.weight],
+            }
+          : {}),
+        ...(window ? { window } : {}),
+      });
+    }
+  }
+  return result;
+}
+
+const presentSpecies = { swsh: new Set(), sv: new Set(), za: new Set() };
+
 for (const [game, config] of Object.entries(GAMES)) {
   const table = await bytes(config.personal);
   const levelups = binLinker(await bytes(config.levelup[0]), config.levelup[1]);
@@ -232,6 +416,7 @@ for (const [game, config] of Object.entries(GAMES)) {
   for (let id = 1; id <= config.maxSpecies; id++) {
     const { record, learn } = personal(game, table.subarray(id * config.size, (id + 1) * config.size), zaMachines);
     if (!record.present) continue;
+    presentSpecies[game].add(id);
     out[id] = {
       ...record,
       ...learn,
@@ -251,3 +436,6 @@ for (const [game, config] of Object.entries(GAMES)) {
   await writeFile(new URL(`${game}.json`, OUT), JSON.stringify({ commit: COMMIT, machines, species: out, ...extra }));
   console.log(game, Object.keys(out).length, "species");
 }
+
+await writeFile(new URL("gifts.json", OUT), JSON.stringify({ commit: COMMIT, ...(await giftData(noHatch, presentSpecies)) }));
+console.log("gifts written");

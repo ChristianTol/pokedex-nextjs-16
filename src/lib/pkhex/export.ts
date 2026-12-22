@@ -5,9 +5,10 @@ import {
   type Environment,
   type MoveRequest,
 } from "./build";
-import { abilityIdOf, moveIdOf, speciesData } from "./data";
+import { abilityIdOf, giftsOf, moveIdOf, speciesData } from "./data";
 import { pkhexGameOf } from "./games";
 import { evolutionRequirement, pathTo } from "./evolution";
+import { buildGiftFile } from "./gift";
 import { buildZaFile } from "./za";
 import { FILE_STATS } from "./stats";
 
@@ -168,6 +169,21 @@ export async function exportPokemon(
         evolutionFrom: (from, startLevel) =>
           evolutionRequirement(detail.evolution, from, body.speciesId, body.game, startLevel),
       },
+      environment,
+    );
+  }
+  // A shiny of a Pokémon that is only shiny through a Mystery Gift is that gift: its trainer, nature, ability and moves.
+  const gifts = body.shiny ? giftsOf(game, body.speciesId) : [];
+  if (gifts.length > 0) {
+    const pps = new Map<number, number>();
+    await Promise.all(
+      [...new Set(gifts.flatMap((gift) => gift.moves))].map(async (id) => {
+        const pp = await sources.movePp(String(id)).catch(() => null);
+        if (pp) pps.set(id, pp);
+      }),
+    );
+    return buildGiftFile(
+      { game, species: body.speciesId, level: body.level, evs: body.evs, ivs: body.ivs, pp: (move) => pps.get(move) ?? 5 },
       environment,
     );
   }

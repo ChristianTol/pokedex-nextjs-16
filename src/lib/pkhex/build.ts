@@ -37,7 +37,11 @@ export type IssueCode =
   | "ivs-from-seed"
   | "game-unsupported"
   | "form-unsupported"
-  | "unavailable";
+  | "unavailable"
+  // Not reasons to refuse a file but things to say about it.
+  | "mystery-gift"
+  | "gift-ivs"
+  | "gift-nature";
 
 export type Issue = { code: IssueCode; detail?: string | number };
 
@@ -138,10 +142,10 @@ export function isValidTrainerName(name: string): boolean {
   return chars.length <= 5 || digits <= 5;
 }
 
-type MoveSource = "level-up" | "machine" | "record" | "tutor" | "egg" | null;
+export type MoveSource = "level-up" | "machine" | "record" | "tutor" | "egg" | null;
 
 /** Where the Pokémon can have a move from: level-up (up to its level), a machine or tutor, or the egg. */
-function moveSource(
+export function moveSource(
   data: SpeciesData,
   hatch: SpeciesData,
   level: number,
@@ -414,7 +418,7 @@ function pickPid(random: () => number, tid16: number, sid16: number, shiny: bool
  * Never 0, never the PID, and never a multiple of 100: Dudunsparce and
  * Maushold take their form from that, and the normal one is the one we say.
  */
-function pickEncryptionConstant(random: () => number, pid: number): number {
+export function pickEncryptionConstant(random: () => number, pid: number): number {
   for (;;) {
     const ec = random() >>> 0;
     if (ec !== 0 && ec !== pid && ec % 100 !== 0) return ec;

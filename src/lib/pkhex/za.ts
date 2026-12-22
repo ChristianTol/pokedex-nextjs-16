@@ -79,7 +79,7 @@ const SEED_ATTEMPTS_LOOSE = 100_000;
 /** Where the stats are in the order the file keeps them (HP, Atk, Def, Spe, SpA, SpD) in the order the game draws them (HP, Atk, Def, SpA, SpD, Spe). */
 const DRAW_ORDER = [0, 1, 2, 4, 5, 3];
 /** Hyper training flags by file order: HP, Atk, Def, SpA, SpD, Spe are bits 0 to 5. */
-const HYPER_BIT = [0, 1, 2, 5, 3, 4];
+export const HYPER_BIT = [0, 1, 2, 5, 3, 4];
 
 type Source = "level-up" | "machine" | null;
 
