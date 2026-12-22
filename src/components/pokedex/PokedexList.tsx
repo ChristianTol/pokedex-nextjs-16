@@ -378,6 +378,7 @@ export function PokedexList({ entries, types, regions }: Props) {
                         builds={builds}
                         showGame={buildGame === ALL_BUILD_GAMES}
                         shiny={shinyIds.has(entry.id)}
+                        onToggleShiny={() => toggleShiny(entry.id)}
                         onSelect={(rect, buildKey) =>
                           openPokemon(entry, rect, {
                             formId: builds.formId,

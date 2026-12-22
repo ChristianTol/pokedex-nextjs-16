@@ -1,6 +1,7 @@
 import {
   useCallback,
   useId,
+  useRef,
   useState,
   type MouseEvent,
   type ReactNode,
@@ -56,8 +57,8 @@ import {
   suggestedBattleItem,
 } from "@/lib/pokedex/battle-items";
 import { AiBuildAdvisor } from "./AiBuildAdvisor";
-import { PkhexDownload } from "./PkhexDownload";
 import { usePkhexRules } from "@/hooks/usePkhexRules";
+import { LegalBuildIndicator } from "./LegalBuildIndicator";
 import { abilityAllowed, movesAllowedByRules } from "@/lib/pkhex/rules-client";
 import { ResetBuildButton } from "./ResetBuildButton";
 import { BattleItemSelect } from "./BattleItem";
@@ -221,6 +222,8 @@ function BuildMoves({
   onChangeMoves: (moves: string[] | undefined) => void;
 }) {
   const { t } = useLanguage();
+  // The list of moves to add opens to the right of the moves.
+  const anchorRef = useRef<HTMLDivElement>(null);
 
   if (moves.loading) {
     return (
@@ -248,7 +251,11 @@ function BuildMoves({
   }
 
   return (
-    <div data-pokemon-swipe-exempt className="flex flex-col items-start gap-2">
+    <div
+      ref={anchorRef}
+      data-pokemon-swipe-exempt
+      className="flex flex-col items-start gap-2"
+    >
       {shown.length === 0 && !savedMoves && (
         <p className="text-sm text-muted">{t("detail.noSuggestedMoves")}</p>
       )}
@@ -270,6 +277,7 @@ function BuildMoves({
       <div className="flex flex-wrap items-center gap-2">
         {shown.length < MAX_BUILD_MOVES && options.length > 0 && (
           <MovePicker
+            anchorRef={anchorRef}
             moves={options}
             onPick={(picked) =>
               change([...shown.map(({ name }) => name), picked])
@@ -306,7 +314,7 @@ function BuildCard({
   detail: PokemonDetail;
   moves: PokemonMovesState;
   game: string | null;
-  /** The Pokémon is shown shiny; the file for PKHeX is then a shiny one. */
+  /** The Pokémon is shown shiny; the check for PKHeX is then of a shiny one. */
   shiny: boolean;
   kind: TrainingBuildKind;
   /** Where this build is stored; null while no game is chosen. */
@@ -786,20 +794,22 @@ function BuildCard({
         <p className="text-sm text-muted">{t("detail.noTrainingAdvice")}</p>
       )}
       {advice && game && (
-        <PkhexDownload
-          moves={exportMoves?.map((move) => move.name) ?? null}
-          build={{
-            speciesId: detail.id,
-            formId: detail.pokemonId,
-            game,
-            level,
-            shiny,
-            nature: advice.nature,
-            evs: evValues,
-            ivs: ivValues,
-            ability,
-          }}
-        />
+        <div className="border-t border-border/50 pt-3">
+          <LegalBuildIndicator
+            moves={exportMoves?.map((move) => move.name) ?? null}
+            build={{
+              speciesId: detail.id,
+              formId: detail.pokemonId,
+              game,
+              level,
+              shiny,
+              nature: advice.nature,
+              evs: evValues,
+              ivs: ivValues,
+              ability,
+            }}
+          />
+        </div>
       )}
     </div>
   );

@@ -34,6 +34,13 @@ export async function POST(request: Request) {
     const unavailable = result.issues.some((issue) => issue.code === "unavailable");
     return NextResponse.json({ issues: result.issues }, { status: unavailable ? 502 : 422 });
   }
+  // `?check` only says whether the file can be made, so the page can show a build is legal before it is downloaded.
+  if (new URL(request.url).searchParams.has("check")) {
+    return NextResponse.json(
+      { ok: true, notes: result.notes?.map((note) => note.code) ?? [] },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  }
   return new Response(result.file.bytes as BodyInit, {
     headers: {
       "Content-Type": "application/octet-stream",

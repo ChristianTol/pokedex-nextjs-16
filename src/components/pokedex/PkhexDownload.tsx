@@ -9,7 +9,7 @@ import type { ExportBody } from "@/lib/pkhex/export";
 import { FILE_EXTENSION, pkhexGameOf } from "@/lib/pkhex/games";
 import { trainerForGame } from "@/lib/pokedex/trainer";
 
-type Issue = { code: string; detail?: string | number };
+export type Issue = { code: string; detail?: string | number };
 
 /** The sentence for a reason the server gave; codes the page never causes get a general one. */
 const KNOWN_ISSUES = new Set([
@@ -35,6 +35,13 @@ function issueKey(code: string): MessageKey {
   return `pkhex.issue.${KNOWN_ISSUES.has(known) ? known : "invalid"}` as MessageKey;
 }
 
+/** The sentence for one reason the server gave. */
+export function issueText(t: (key: MessageKey) => string, issue: Issue): string {
+  return t(issueKey(issue.code))
+    .replace("{level}", String(issue.detail ?? ""))
+    .replace("{move}", String(issue.detail ?? ""));
+}
+
 /**
  * The button that downloads a build as a Pokémon file for PKHeX. The file is
  * made on the server, which only makes legal ones, and the trainer of the
@@ -51,7 +58,6 @@ export function PkhexDownload({
   const { t } = useLanguage();
   const { trainers } = useTrainers();
   const [busy, setBusy] = useState(false);
-  const [infoOpen, setInfoOpen] = useState(false);
   const [issues, setIssues] = useState<Issue[] | null>(null);
   /** What the file did differently from the build; the server names it in a header. */
   const [notes, setNotes] = useState<string[]>([]);
@@ -95,7 +101,7 @@ export function PkhexDownload({
 
   return (
     <section className="grid gap-2 border-t border-border/50 pt-3 text-sm">
-      {/* The button is as wide as the fields above it; the explanation opens only on request. */}
+      {/* The button is as wide as the fields above it. */}
       <div className="grid gap-x-5 @2xl:grid-cols-2">
         <div className="flex items-center gap-2">
           <button
@@ -118,24 +124,8 @@ export function PkhexDownload({
               </>
             )}
           </button>
-          <button
-            type="button"
-            onClick={() => setInfoOpen((open) => !open)}
-            aria-expanded={infoOpen}
-            aria-controls="pkhex-info"
-            aria-label={t("pkhex.moreInfo")}
-            title={t("pkhex.moreInfo")}
-            className="flex size-6 shrink-0 items-center justify-center rounded-full border border-current text-[11px] font-semibold leading-none text-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-selected"
-          >
-            i
-          </button>
         </div>
       </div>
-      {infoOpen && (
-        <p id="pkhex-info" className="text-xs text-muted">
-          {t(game === "za" ? "pkhex.hintWild" : "pkhex.hint")}
-        </p>
-      )}
       {!hasTrainer && <p className="text-xs text-muted">{t("pkhex.noTrainer")}</p>}
       {notes.length > 0 && (
         <div role="status" className="grid gap-1 text-xs text-muted">
@@ -153,9 +143,7 @@ export function PkhexDownload({
           <ul className="list-disc pl-5">
             {issues.map((issue, index) => (
               <li key={`${issue.code}-${index}`}>
-                {t(issueKey(issue.code))
-                  .replace("{level}", String(issue.detail ?? ""))
-                  .replace("{move}", String(issue.detail ?? ""))}
+                {issueText(t, issue)}
               </li>
             ))}
           </ul>

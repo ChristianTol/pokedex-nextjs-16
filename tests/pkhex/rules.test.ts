@@ -79,4 +79,15 @@ describe("PKHeX rules of a species", () => {
     const sv = speciesData("sv", 133)!;
     expect(abilityAllowed(pkhexRules("sv", 133), NAMES.abilities[sv.abilities[2]])).toBe(true);
   });
+
+  it("take the machine moves of Legends: Z-A from PKHeX's list at the right place", () => {
+    // Venusaur learns these by TM; a list that is off by a few places gives it Ice Punch and Hurricane instead.
+    const venusaur = pkhexRules("za", 3)!;
+    for (const move of ["earthquake", "toxic", "earth-power", "energy-ball", "sludge-bomb", "giga-drain"]) {
+      expect(moveAllowed(venusaur, move, 50), move).toBe(true);
+    }
+    for (const move of ["ice-punch", "hurricane", "fire-punch"]) {
+      expect(moveAllowed(venusaur, move, 100), move).toBe(false);
+    }
+  });
 });

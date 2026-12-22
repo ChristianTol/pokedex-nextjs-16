@@ -189,6 +189,12 @@ const nl = {
   "pkhex.noTrainer": "Geen trainer ingesteld voor deze game: het bestand krijgt een standaardtrainer. Stel je eigen OT, TID en SID in op de pagina Trainer.",
   "pkhex.unsupported": "Bestanden voor PKHeX kunnen worden gemaakt voor Sword/Shield, Scarlet/Violet en Legends: Z-A. Kies een van die games bij de build.",
   "pkhex.problems": "Dit bestand kan niet worden gemaakt:",
+
+  "pkhex.legal": "Legale build: te downloaden voor PKHeX",
+
+  "pkhex.checking": "Legaliteit controleren…",
+
+  "pkhex.illegal": "Geen legale build:",
   "pkhex.issue.not-in-game": "Deze Pokémon komt niet voor in deze game.",
   "pkhex.issue.cannot-hatch": "Deze Pokémon kan niet uit een ei komen, dus er is geen legaal bestand van te maken.",
   "pkhex.issue.evolution-trade": "Deze Pokémon evolueert alleen door te ruilen, dus er is geen legaal bestand van te maken.",
@@ -744,6 +750,12 @@ const en: Messages = {
   "pkhex.noTrainer": "No trainer is set for this game: the file gets a default trainer. Set your own OT, TID and SID on the Trainer page.",
   "pkhex.unsupported": "Files for PKHeX can be made for Sword/Shield, Scarlet/Violet and Legends: Z-A. Choose one of those games for the build.",
   "pkhex.problems": "This file cannot be made:",
+
+  "pkhex.legal": "Legal build: can be downloaded for PKHeX",
+
+  "pkhex.checking": "Checking legality…",
+
+  "pkhex.illegal": "Not a legal build:",
   "pkhex.issue.not-in-game": "This Pokémon is not in this game.",
   "pkhex.issue.cannot-hatch": "This Pokémon cannot hatch from an egg, so there is no legal file for it.",
   "pkhex.issue.evolution-trade": "This Pokémon only evolves by trading, so there is no legal file for it.",
@@ -1295,6 +1307,12 @@ const de: Messages = {
   "pkhex.noTrainer": "Für dieses Spiel ist kein Trainer festgelegt: die Datei erhält einen Standardtrainer. Lege deinen eigenen OT, TID und SID auf der Seite Trainer fest.",
   "pkhex.unsupported": "Dateien für PKHeX gibt es für Schwert/Schild, Karmesin/Purpur und Legenden: Z-A. Wähle eines dieser Spiele für den Build.",
   "pkhex.problems": "Diese Datei kann nicht erstellt werden:",
+
+  "pkhex.legal": "Legaler Build: für PKHeX herunterladbar",
+
+  "pkhex.checking": "Legalität wird geprüft…",
+
+  "pkhex.illegal": "Kein legaler Build:",
   "pkhex.issue.not-in-game": "Dieses Pokémon gibt es in diesem Spiel nicht.",
   "pkhex.issue.cannot-hatch": "Dieses Pokémon kann nicht aus einem Ei schlüpfen, daher gibt es keine legale Datei dafür.",
   "pkhex.issue.evolution-trade": "Dieses Pokémon entwickelt sich nur durch Tausch, daher gibt es keine legale Datei dafür.",
@@ -1846,6 +1864,12 @@ const fr: Messages = {
   "pkhex.noTrainer": "Aucun dresseur n'est défini pour ce jeu : le fichier reçoit un dresseur par défaut. Définis ton DO, ton ID et ton ID secret sur la page Dresseur.",
   "pkhex.unsupported": "Des fichiers PKHeX peuvent être créés pour Épée/Bouclier, Écarlate/Violet et Légendes : Z-A. Choisis l'un de ces jeux pour le build.",
   "pkhex.problems": "Ce fichier ne peut pas être créé :",
+
+  "pkhex.legal": "Build légal : téléchargeable pour PKHeX",
+
+  "pkhex.checking": "Vérification de la légalité…",
+
+  "pkhex.illegal": "Build non légal :",
   "pkhex.issue.not-in-game": "Ce Pokémon n'est pas dans ce jeu.",
   "pkhex.issue.cannot-hatch": "Ce Pokémon ne peut pas éclore d'un œuf, il n'existe donc pas de fichier légal pour lui.",
   "pkhex.issue.evolution-trade": "Ce Pokémon n'évolue que par échange, il n'existe donc pas de fichier légal pour lui.",
@@ -2397,6 +2421,12 @@ const ja: Messages = {
   "pkhex.noTrainer": "このゲームのトレーナーが未設定のため、標準のトレーナーが使われます。トレーナーページで親の名前、ID、裏IDを設定してください。",
   "pkhex.unsupported": "PKHeX用のファイルは、ソード・シールド、スカーレット・バイオレット、Pokémon LEGENDS Z-Aで作成できます。ビルドのゲームをそのいずれかにしてください。",
   "pkhex.problems": "このファイルは作成できません:",
+
+  "pkhex.legal": "正規ビルド: PKHeX用にダウンロードできます",
+
+  "pkhex.checking": "正規かどうかを確認中…",
+
+  "pkhex.illegal": "正規ビルドではありません:",
   "pkhex.issue.not-in-game": "このポケモンはこのゲームに登場しません。",
   "pkhex.issue.cannot-hatch": "このポケモンはタマゴから生まれないため、合法なファイルを作れません。",
   "pkhex.issue.evolution-trade": "このポケモンは通信交換でしか進化しないため、合法なファイルを作れません。",
@@ -2946,6 +2976,12 @@ const es: Messages = {
   "pkhex.noTrainer": "No hay entrenador definido para este juego: el archivo recibe uno predeterminado. Define tu EO, TID y SID en la página Entrenador.",
   "pkhex.unsupported": "Se pueden crear archivos de PKHeX para Espada/Escudo, Escarlata/Púrpura y Leyendas: Z-A. Elige uno de esos juegos para el build.",
   "pkhex.problems": "No se puede crear este archivo:",
+
+  "pkhex.legal": "Build legal: se puede descargar para PKHeX",
+
+  "pkhex.checking": "Comprobando legalidad…",
+
+  "pkhex.illegal": "No es un build legal:",
   "pkhex.issue.not-in-game": "Este Pokémon no está en este juego.",
   "pkhex.issue.cannot-hatch": "Este Pokémon no puede salir de un huevo, así que no hay un archivo legal para él.",
   "pkhex.issue.evolution-trade": "Este Pokémon solo evoluciona por intercambio, así que no hay un archivo legal para él.",
@@ -3498,6 +3534,12 @@ const it: Messages = {
   "pkhex.noTrainer": "Nessun allenatore impostato per questo gioco: il file riceve un allenatore predefinito. Imposta AO, TID e SID nella pagina Allenatore.",
   "pkhex.unsupported": "I file per PKHeX si possono creare per Spada/Scudo, Scarlatto/Violetto e Leggende: Z-A. Scegli uno di questi giochi per il build.",
   "pkhex.problems": "Questo file non può essere creato:",
+
+  "pkhex.legal": "Build legale: scaricabile per PKHeX",
+
+  "pkhex.checking": "Verifica della legalità…",
+
+  "pkhex.illegal": "Build non legale:",
   "pkhex.issue.not-in-game": "Questo Pokémon non è in questo gioco.",
   "pkhex.issue.cannot-hatch": "Questo Pokémon non può nascere da un uovo, quindi non esiste un file legale per lui.",
   "pkhex.issue.evolution-trade": "Questo Pokémon si evolve solo con lo scambio, quindi non esiste un file legale per lui.",
@@ -4050,6 +4092,12 @@ const ko: Messages = {
   "pkhex.noTrainer": "이 게임에 설정된 트레이너가 없어 기본 트레이너가 사용됩니다. 트레이너 페이지에서 OT, TID, SID를 설정하세요.",
   "pkhex.unsupported": "PKHeX용 파일은 소드·실드, 스칼렛·바이올렛, Pokémon LEGENDS Z-A에서 만들 수 있습니다. 빌드의 게임을 그중 하나로 선택하세요.",
   "pkhex.problems": "이 파일을 만들 수 없습니다:",
+
+  "pkhex.legal": "합법 빌드: PKHeX용으로 다운로드할 수 있습니다",
+
+  "pkhex.checking": "합법 여부 확인 중…",
+
+  "pkhex.illegal": "합법 빌드가 아닙니다:",
   "pkhex.issue.not-in-game": "이 포켓몬은 이 게임에 나오지 않습니다.",
   "pkhex.issue.cannot-hatch": "이 포켓몬은 알에서 태어날 수 없어 합법적인 파일을 만들 수 없습니다.",
   "pkhex.issue.evolution-trade": "이 포켓몬은 통신 교환으로만 진화하므로 합법적인 파일을 만들 수 없습니다.",

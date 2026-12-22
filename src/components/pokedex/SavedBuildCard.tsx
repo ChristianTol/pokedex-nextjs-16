@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useRef, useState, type PointerEvent } from "react";
 import { useLanguage } from "@/hooks/useLanguage";
+import { usePkhexRules } from "@/hooks/usePkhexRules";
 import { usePokemonDetail } from "@/hooks/usePokemonDetail";
 import { usePokemonMoves } from "@/hooks/usePokemonMoves";
 import { pickText } from "@/lib/i18n/languages";
@@ -28,11 +29,14 @@ import {
   suggestedMovesForBuild,
   trainingAdviceForKind,
 } from "@/lib/pokedex/training-builds";
+import { movesAllowedByRules } from "@/lib/pkhex/rules-client";
 import { typeBackground } from "@/lib/pokedex/type-colors";
 import { BattleItemChip } from "./BattleItem";
 import { kindLabel } from "./BuildInventory";
 import { EvRadarChart } from "./EvRadarChart";
 import { MoveChip } from "./MoveChip";
+import { PkhexDownload } from "./PkhexDownload";
+import { SparkleIcon } from "./SparkleIcon";
 import { STAT_COLORS, STAT_LABELS } from "./stat-style";
 import {
   toggleTrainingValueMode,
@@ -52,6 +56,7 @@ type Props = {
   /** Names the game on the card, for a list that spans several games. */
   showGame?: boolean;
   shiny: boolean;
+  onToggleShiny: () => void;
   /** Receives the card's position, so the detail window can grow out of it, and the build shown. */
   onSelect: (rect: DOMRect, buildKey: string) => void;
 };
@@ -83,6 +88,7 @@ export function SavedBuildCard({
   builds,
   showGame = false,
   shiny,
+  onToggleShiny,
   onSelect,
 }: Props) {
   const { language, t } = useLanguage();
@@ -90,6 +96,7 @@ export function SavedBuildCard({
   const [valueMode, setValueMode] = useState<TrainingValueMode>("stats");
   const { detail } = usePokemonDetail(speciesId, builds.formId);
   const moves = usePokemonMoves(speciesId, builds.formId, game);
+  const pkhexRules = usePkhexRules(game, speciesId);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const { entries } = builds;
   const [chosen, setChosen] = useState<string | null>(null);
@@ -161,8 +168,14 @@ export function SavedBuildCard({
 
   let shownMoves = null;
   if (detail && advice && resolved && moves.data?.game === game) {
+    // Only moves a file for PKHeX can hold, as in the detail window.
+    const allowedMoves = movesAllowedByRules(
+      moves.data,
+      pkhexRules,
+      resolved.level,
+    );
     const byName = new Map(
-      learnableMoves(moves.data).map((move) => [move.name, move]),
+      learnableMoves(allowedMoves).map((move) => [move.name, move]),
     );
     shownMoves = resolved.moves
       ? resolved.moves.flatMap((name) => byName.get(name) ?? [])
@@ -170,7 +183,7 @@ export function SavedBuildCard({
           advice,
           detail.stats,
           detail.types,
-          moves.data,
+          allowedMoves,
           game,
           kind,
         );
@@ -228,6 +241,21 @@ export function SavedBuildCard({
           }}
           className="absolute inset-0 z-10 cursor-pointer rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-selected"
         />
+        {/* A badge in the corner, above the stretched card button. */}
+        <button
+          type="button"
+          onClick={onToggleShiny}
+          aria-pressed={shiny}
+          aria-label={`${name} ${t(shiny ? "shiny.hide" : "shiny.show")}`}
+          className={`absolute right-3 top-3 z-20 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-selected ${
+            shiny
+              ? "border-selected bg-selected text-selected-text"
+              : "border-border bg-surface hover:bg-surface-muted"
+          }`}
+        >
+          <SparkleIcon />
+          {t("detail.shiny")}
+        </button>
         <div className="flex items-start gap-3">
           <div className="shrink-0">
             {artwork && (
@@ -242,7 +270,7 @@ export function SavedBuildCard({
               />
             )}
           </div>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 pr-20">
             <p className="text-xs font-medium text-muted">
               {formatNumber(speciesId)}
             </p>
@@ -411,6 +439,23 @@ export function SavedBuildCard({
                 ))}
               </ul>
             )}
+            {/* Above the stretched card button, so they can be used. */}
+            <div className="relative z-20">
+              <PkhexDownload
+                moves={shownMoves ? shownMoves.map((move) => move.name) : null}
+                build={{
+                  speciesId,
+                  formId: builds.formId,
+                  game,
+                  level: resolved.level,
+                  shiny,
+                  nature: resolved.nature,
+                  evs: resolved.evs,
+                  ivs: resolved.ivs,
+                  ability: abilityEntry ? abilityEntry.name : null,
+                }}
+              />
+            </div>
           </>
         )}
         {showGame && (

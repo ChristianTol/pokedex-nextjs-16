@@ -3,6 +3,12 @@
 import { useEffect, useState } from "react";
 import type { PkhexRules } from "@/lib/pkhex/rules-client";
 
+/**
+ * Changes when the data the rules come from changes: the answers are cached for
+ * a day by the browser, and an old answer would keep the old moves.
+ */
+const DATA_VERSION = "2";
+
 /** Rules fetched so far by game and species; null is "there is no file for this". */
 const cache = new Map<string, PkhexRules | null>();
 
@@ -17,7 +23,7 @@ export function usePkhexRules(game: string | null, species: number): PkhexRules 
   useEffect(() => {
     if (!game || cache.has(key)) return;
     let cancelled = false;
-    fetch(`/api/pkhex/moves?${new URLSearchParams({ game, species: String(species) })}`)
+    fetch(`/api/pkhex/moves?${new URLSearchParams({ game, species: String(species), v: DATA_VERSION })}`)
       .then((response) => (response.ok ? (response.json() as Promise<PkhexRules>) : null))
       .catch(() => null)
       .then((rules) => {

@@ -113,7 +113,7 @@ const SV_TM = [
   250, 330, 916, 527, 813, 811, 482, 815, 297, 248, 797, 806, 800, 675, 784, 319, 174, 912, 913, 914, 917, 918,
 ];
 
-/** The numbers in a C# array of PKHeX's source, comments and "ZA DLC" markers left out. */
+/** The numbers in a C# array of PKHeX's source, comments and "ZA DLC" markers left out. `name` is the declaration up to its `=>`: a use of the same name earlier in the file would start in the wrong place. */
 function sourceNumbers(code, name) {
   const start = code.indexOf(name);
   const body = code.slice(code.indexOf("[", start), code.indexOf("];", start));
@@ -409,7 +409,7 @@ for (const [game, config] of Object.entries(GAMES)) {
   let plus = [];
   if (game === "za") {
     const code = await source("PersonalInfo/Info/PersonalInfo9ZA.cs");
-    zaMachines = { tm: sourceNumbers(code, "MachineMoves"), plus: sourceNumbers(code, "PlusMoves") };
+    zaMachines = { tm: sourceNumbers(code, "MachineMoves =>"), plus: sourceNumbers(code, "PlusMoves =>") };
     plus = binLinker(await bytes("legality/misc/plus_za.pkl"), "za");
   }
   const out = {};
