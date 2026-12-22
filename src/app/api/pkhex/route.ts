@@ -18,6 +18,7 @@ export async function POST(request: Request) {
   const body = parseExportBody(raw);
   if (!body) return NextResponse.json({ issues: [{ code: "invalid" }] }, { status: 400 });
 
+  const checkOnly = new URL(request.url).searchParams.has("check");
   const result = await exportPokemon(
     body,
     {
@@ -26,7 +27,8 @@ export async function POST(request: Request) {
     },
     {
       detail: (speciesId, formId) => getPokemonDetail(speciesId, formId),
-      movePp: async (slug) => (await fetchPokeApi<{ pp: number | null }>(`/move/${slug}`)).pp,
+      // The PP of a move is no part of what makes a file legal, so a check does not wait for PokéAPI for it.
+      movePp: async (slug) => (checkOnly ? null : (await fetchPokeApi<{ pp: number | null }>(`/move/${slug}`)).pp),
     },
   );
 
@@ -35,7 +37,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ issues: result.issues }, { status: unavailable ? 502 : 422 });
   }
   // `?check` only says whether the file can be made, so the page can show a build is legal before it is downloaded.
-  if (new URL(request.url).searchParams.has("check")) {
+  if (checkOnly) {
     return NextResponse.json(
       { ok: true, notes: result.notes?.map((note) => note.code) ?? [] },
       { headers: { "Cache-Control": "no-store" } },

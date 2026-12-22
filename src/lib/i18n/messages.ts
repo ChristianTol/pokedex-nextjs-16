@@ -187,7 +187,7 @@ const nl = {
   "pkhex.preparing": "Bestand maken…",
   "pkhex.hint": "Een Pokémon-bestand voor PKHeX: uitgebroed uit een ei, met de trainer van deze game. Het item zit er niet in.",
   "pkhex.noTrainer": "Geen trainer ingesteld voor deze game: het bestand krijgt een standaardtrainer. Stel je eigen OT, TID en SID in op de pagina Trainer.",
-  "pkhex.unsupported": "Bestanden voor PKHeX kunnen worden gemaakt voor Sword/Shield, Scarlet/Violet en Legends: Z-A. Kies een van die games bij de build.",
+  "pkhex.unsupported": "Voor deze game kan geen PKHeX-bestand worden gemaakt. Dat kan alleen voor Sword/Shield, Scarlet/Violet en Legends: Z-A.",
   "pkhex.problems": "Dit bestand kan niet worden gemaakt:",
 
   "pkhex.legal": "Legale build: te downloaden voor PKHeX",
@@ -748,7 +748,7 @@ const en: Messages = {
   "pkhex.preparing": "Making file…",
   "pkhex.hint": "A Pokémon file for PKHeX: hatched from an egg, with the trainer of this game. The held item is not in it.",
   "pkhex.noTrainer": "No trainer is set for this game: the file gets a default trainer. Set your own OT, TID and SID on the Trainer page.",
-  "pkhex.unsupported": "Files for PKHeX can be made for Sword/Shield, Scarlet/Violet and Legends: Z-A. Choose one of those games for the build.",
+  "pkhex.unsupported": "A PKHeX file cannot be made for this game. That is only possible for Sword/Shield, Scarlet/Violet and Legends: Z-A.",
   "pkhex.problems": "This file cannot be made:",
 
   "pkhex.legal": "Legal build: can be downloaded for PKHeX",
@@ -1305,7 +1305,7 @@ const de: Messages = {
   "pkhex.preparing": "Datei wird erstellt…",
   "pkhex.hint": "Eine Pokémon-Datei für PKHeX: aus einem Ei geschlüpft, mit dem Trainer dieses Spiels. Das Item ist nicht enthalten.",
   "pkhex.noTrainer": "Für dieses Spiel ist kein Trainer festgelegt: die Datei erhält einen Standardtrainer. Lege deinen eigenen OT, TID und SID auf der Seite Trainer fest.",
-  "pkhex.unsupported": "Dateien für PKHeX gibt es für Schwert/Schild, Karmesin/Purpur und Legenden: Z-A. Wähle eines dieser Spiele für den Build.",
+  "pkhex.unsupported": "Für dieses Spiel kann keine PKHeX-Datei erstellt werden. Das geht nur für Schwert/Schild, Karmesin/Purpur und Legenden: Z-A.",
   "pkhex.problems": "Diese Datei kann nicht erstellt werden:",
 
   "pkhex.legal": "Legaler Build: für PKHeX herunterladbar",
@@ -1862,7 +1862,7 @@ const fr: Messages = {
   "pkhex.preparing": "Création du fichier…",
   "pkhex.hint": "Un fichier Pokémon pour PKHeX : éclos d'un œuf, avec le dresseur de ce jeu. L'objet n'y est pas.",
   "pkhex.noTrainer": "Aucun dresseur n'est défini pour ce jeu : le fichier reçoit un dresseur par défaut. Définis ton DO, ton ID et ton ID secret sur la page Dresseur.",
-  "pkhex.unsupported": "Des fichiers PKHeX peuvent être créés pour Épée/Bouclier, Écarlate/Violet et Légendes : Z-A. Choisis l'un de ces jeux pour le build.",
+  "pkhex.unsupported": "Aucun fichier PKHeX ne peut être créé pour ce jeu. C'est possible seulement pour Épée/Bouclier, Écarlate/Violet et Légendes : Z-A.",
   "pkhex.problems": "Ce fichier ne peut pas être créé :",
 
   "pkhex.legal": "Build légal : téléchargeable pour PKHeX",
@@ -2419,7 +2419,7 @@ const ja: Messages = {
   "pkhex.preparing": "ファイルを作成中…",
   "pkhex.hint": "PKHeX用のポケモンファイルです。タマゴから孵化した個体で、このゲームのトレーナー情報が入ります。持ち物は含まれません。",
   "pkhex.noTrainer": "このゲームのトレーナーが未設定のため、標準のトレーナーが使われます。トレーナーページで親の名前、ID、裏IDを設定してください。",
-  "pkhex.unsupported": "PKHeX用のファイルは、ソード・シールド、スカーレット・バイオレット、Pokémon LEGENDS Z-Aで作成できます。ビルドのゲームをそのいずれかにしてください。",
+  "pkhex.unsupported": "このゲームではPKHeXファイルを作成できません。作成できるのは、ソード・シールド、スカーレット・バイオレット、Pokémon LEGENDS Z-Aだけです。",
   "pkhex.problems": "このファイルは作成できません:",
 
   "pkhex.legal": "正規ビルド: PKHeX用にダウンロードできます",
@@ -2974,7 +2974,7 @@ const es: Messages = {
   "pkhex.preparing": "Creando archivo…",
   "pkhex.hint": "Un archivo Pokémon para PKHeX: eclosionado de un huevo, con el entrenador de este juego. El objeto no está incluido.",
   "pkhex.noTrainer": "No hay entrenador definido para este juego: el archivo recibe uno predeterminado. Define tu EO, TID y SID en la página Entrenador.",
-  "pkhex.unsupported": "Se pueden crear archivos de PKHeX para Espada/Escudo, Escarlata/Púrpura y Leyendas: Z-A. Elige uno de esos juegos para el build.",
+  "pkhex.unsupported": "No se puede crear un archivo de PKHeX para este juego. Solo es posible para Espada/Escudo, Escarlata/Púrpura y Leyendas: Z-A.",
   "pkhex.problems": "No se puede crear este archivo:",
 
   "pkhex.legal": "Build legal: se puede descargar para PKHeX",
@@ -3532,7 +3532,7 @@ const it: Messages = {
   "pkhex.preparing": "Creazione del file…",
   "pkhex.hint": "Un file Pokémon per PKHeX: schiuso da un uovo, con l'allenatore di questo gioco. L'oggetto non è incluso.",
   "pkhex.noTrainer": "Nessun allenatore impostato per questo gioco: il file riceve un allenatore predefinito. Imposta AO, TID e SID nella pagina Allenatore.",
-  "pkhex.unsupported": "I file per PKHeX si possono creare per Spada/Scudo, Scarlatto/Violetto e Leggende: Z-A. Scegli uno di questi giochi per il build.",
+  "pkhex.unsupported": "Per questo gioco non si può creare un file per PKHeX. Si può solo per Spada/Scudo, Scarlatto/Violetto e Leggende: Z-A.",
   "pkhex.problems": "Questo file non può essere creato:",
 
   "pkhex.legal": "Build legale: scaricabile per PKHeX",
@@ -4090,7 +4090,7 @@ const ko: Messages = {
   "pkhex.preparing": "파일 만드는 중…",
   "pkhex.hint": "PKHeX용 포켓몬 파일입니다. 알에서 부화한 개체이며, 이 게임의 트레이너 정보가 들어갑니다. 지닌 물건은 포함되지 않습니다.",
   "pkhex.noTrainer": "이 게임에 설정된 트레이너가 없어 기본 트레이너가 사용됩니다. 트레이너 페이지에서 OT, TID, SID를 설정하세요.",
-  "pkhex.unsupported": "PKHeX용 파일은 소드·실드, 스칼렛·바이올렛, Pokémon LEGENDS Z-A에서 만들 수 있습니다. 빌드의 게임을 그중 하나로 선택하세요.",
+  "pkhex.unsupported": "이 게임에서는 PKHeX 파일을 만들 수 없습니다. 소드·실드, 스칼렛·바이올렛, Pokémon LEGENDS Z-A에서만 만들 수 있습니다.",
   "pkhex.problems": "이 파일을 만들 수 없습니다:",
 
   "pkhex.legal": "합법 빌드: PKHeX용으로 다운로드할 수 있습니다",

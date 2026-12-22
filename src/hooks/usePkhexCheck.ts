@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTrainers } from "@/hooks/useTrainers";
 import type { ExportBody } from "@/lib/pkhex/export";
 import { pkhexGameOf } from "@/lib/pkhex/games";
@@ -9,7 +9,11 @@ import { trainerForGame } from "@/lib/pokedex/trainer";
 export type Issue = { code: string; detail?: string | number };
 
 /** How long a build has to stay as it is before it is checked, so a slider does not send a request per step. */
-const CHECK_DELAY_MS = 400;
+const CHECK_DELAY_MS = 150;
+
+/** Answers so far by build, so a build that was seen before (a slider back to where it was) is answered at once. */
+const ANSWERS = new Map<string, PkhexCheck>();
+const MAX_ANSWERS = 300;
 
 export type PkhexCheck =
   /** The game has no files, or the moves are still loading: nothing to say. */
@@ -23,6 +27,13 @@ export type PkhexCheck =
 
 type Answer = { key: string; result: PkhexCheck };
 
+function remember(key: string, result: PkhexCheck) {
+  // "Could not say" is no answer to keep: the next try may work.
+  if (result.status === "unavailable") return;
+  if (ANSWERS.size >= MAX_ANSWERS) ANSWERS.delete(ANSWERS.keys().next().value!);
+  ANSWERS.set(key, result);
+}
+
 /**
  * Asks the server whether the file for PKHeX can be made of a build, with the
  * rules the download uses, so a legal answer means the download works.
@@ -34,6 +45,8 @@ export function usePkhexCheck(
 ): PkhexCheck {
   const { trainers } = useTrainers();
   const [answer, setAnswer] = useState<Answer | null>(null);
+  /** Whether this page has asked before: the first question needs no wait. */
+  const answered = useRef(false);
   const supported = pkhexGameOf(build.game) !== null;
   const trainer = trainerForGame(trainers, build.game);
   const body =
@@ -46,8 +59,9 @@ export function usePkhexCheck(
       : null;
 
   useEffect(() => {
-    if (!body) return;
+    if (!body || ANSWERS.has(body)) return;
     const controller = new AbortController();
+    // The first check of a build is not held back; only the ones that follow a change wait for it to settle.
     const timer = setTimeout(async () => {
       let result: PkhexCheck;
       try {
@@ -72,8 +86,10 @@ export function usePkhexCheck(
         if (controller.signal.aborted) return;
         result = { status: "unavailable" };
       }
+      remember(body, result);
       setAnswer({ key: body, result });
-    }, CHECK_DELAY_MS);
+    }, answered.current ? CHECK_DELAY_MS : 0);
+    answered.current = true;
     return () => {
       clearTimeout(timer);
       controller.abort();
@@ -82,5 +98,5 @@ export function usePkhexCheck(
 
   if (!body) return { status: "none" };
   // The answer of an earlier build is no answer for this one.
-  return answer?.key === body ? answer.result : { status: "checking" };
+  return ANSWERS.get(body) ?? (answer?.key === body ? answer.result : { status: "checking" });
 }

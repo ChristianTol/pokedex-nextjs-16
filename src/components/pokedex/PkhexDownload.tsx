@@ -65,8 +65,10 @@ export function PkhexDownload({
   const [notes, setNotes] = useState<string[]>([]);
   const check = usePkhexCheck(build, moves);
   const game = pkhexGameOf(build.game);
-  // A game without files (such as Brilliant Diamond and Shining Pearl) gets no download at all.
-  if (!game) return null;
+  if (!game) {
+    // Say why there is no button, instead of leaving it out.
+    return <p className="text-xs text-muted">{t("pkhex.unsupported")}</p>;
+  }
 
   const trainer = trainerForGame(trainers, build.game);
   const hasTrainer = Object.keys(trainer).length > 0;
