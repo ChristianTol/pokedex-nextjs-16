@@ -2,14 +2,13 @@
 
 import { useState } from "react";
 import { useLanguage } from "@/hooks/useLanguage";
+import { usePkhexCheck, type Issue } from "@/hooks/usePkhexCheck";
 import { useTrainers } from "@/hooks/useTrainers";
 import { downloadBlob } from "@/lib/download-file";
 import type { MessageKey } from "@/lib/i18n/messages";
 import type { ExportBody } from "@/lib/pkhex/export";
 import { FILE_EXTENSION, pkhexGameOf } from "@/lib/pkhex/games";
 import { trainerForGame } from "@/lib/pokedex/trainer";
-
-export type Issue = { code: string; detail?: string | number };
 
 /** The sentence for a reason the server gave; codes the page never causes get a general one. */
 const KNOWN_ISSUES = new Set([
@@ -36,7 +35,10 @@ function issueKey(code: string): MessageKey {
 }
 
 /** The sentence for one reason the server gave. */
-export function issueText(t: (key: MessageKey) => string, issue: Issue): string {
+export function issueText(
+  t: (key: MessageKey) => string,
+  issue: Issue,
+): string {
   return t(issueKey(issue.code))
     .replace("{level}", String(issue.detail ?? ""))
     .replace("{move}", String(issue.detail ?? ""));
@@ -61,15 +63,10 @@ export function PkhexDownload({
   const [issues, setIssues] = useState<Issue[] | null>(null);
   /** What the file did differently from the build; the server names it in a header. */
   const [notes, setNotes] = useState<string[]>([]);
+  const check = usePkhexCheck(build, moves);
   const game = pkhexGameOf(build.game);
-  if (!game) {
-    // Say why there is no button, instead of leaving it out.
-    return (
-      <section className="rounded-xl border border-border/50 p-3 text-xs text-muted">
-        {t("pkhex.unsupported")}
-      </section>
-    );
-  }
+  // A game without files (such as Brilliant Diamond and Shining Pearl) gets no download at all.
+  if (!game) return null;
 
   const trainer = trainerForGame(trainers, build.game);
   const hasTrainer = Object.keys(trainer).length > 0;
@@ -82,16 +79,31 @@ export function PkhexDownload({
       const response = await fetch("/api/pkhex", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...build, moves, trainer: hasTrainer ? trainer : undefined }),
+        body: JSON.stringify({
+          ...build,
+          moves,
+          trainer: hasTrainer ? trainer : undefined,
+        }),
       });
       if (!response.ok) {
-        const data = (await response.json().catch(() => null)) as { issues?: Issue[] } | null;
-        setIssues(data?.issues?.length ? data.issues : [{ code: "unavailable" }]);
+        const data = (await response.json().catch(() => null)) as {
+          issues?: Issue[];
+        } | null;
+        setIssues(
+          data?.issues?.length ? data.issues : [{ code: "unavailable" }],
+        );
         return;
       }
-      const name = /filename="([^"]+)"/.exec(response.headers.get("Content-Disposition") ?? "")?.[1];
-      setNotes(response.headers.get("X-Pkhex-Notes")?.split(",").filter(Boolean) ?? []);
-      downloadBlob(name ?? `pokemon.${FILE_EXTENSION[game!]}`, await response.blob());
+      const name = /filename="([^"]+)"/.exec(
+        response.headers.get("Content-Disposition") ?? "",
+      )?.[1];
+      setNotes(
+        response.headers.get("X-Pkhex-Notes")?.split(",").filter(Boolean) ?? [],
+      );
+      downloadBlob(
+        name ?? `pokemon.${FILE_EXTENSION[game!]}`,
+        await response.blob(),
+      );
     } catch {
       setIssues([{ code: "unavailable" }]);
     } finally {
@@ -101,32 +113,51 @@ export function PkhexDownload({
 
   return (
     <section className="grid gap-2 border-t border-border/50 pt-3 text-sm">
-      {/* The button is as wide as the fields above it. */}
-      <div className="grid gap-x-5 @2xl:grid-cols-2">
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => void download()}
-            disabled={busy || moves === null}
-            aria-label={busy ? undefined : `${t("pkhex.download")} (.${FILE_EXTENSION[game]})`}
-            className="inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg border border-border bg-surface px-3 font-medium transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-selected disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
-            </svg>
-            {/* A phone has little room: there only the format, with the icon saying it is a download. */}
-            {busy ? (
-              <span className="truncate">{t("pkhex.preparing")}</span>
-            ) : (
-              <>
-                <span className="truncate sm:hidden">PKHeX (.{FILE_EXTENSION[game]})</span>
-                <span className="hidden truncate sm:inline">{`${t("pkhex.download")} (.${FILE_EXTENSION[game]})`}</span>
-              </>
-            )}
-          </button>
+      {/* The button is as wide as the fields above it. A build that cannot be made has no button, only the reasons below. */}
+      {check.status !== "illegal" && (
+        <div className="grid gap-x-5 @2xl:grid-cols-2">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void download()}
+              disabled={busy || moves === null}
+              aria-label={
+                busy
+                  ? undefined
+                  : `${t("pkhex.download")} (.${FILE_EXTENSION[game]})`
+              }
+              className="inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg border border-border bg-surface px-3 font-medium transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-selected disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                className="size-5 shrink-0"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+              </svg>
+              {/* A phone has little room: there only the format, with the icon saying it is a download. */}
+              {busy ? (
+                <span className="truncate">{t("pkhex.preparing")}</span>
+              ) : (
+                <>
+                  <span className="truncate sm:hidden">
+                    PKHeX (.{FILE_EXTENSION[game]})
+                  </span>
+                  <span className="hidden truncate sm:inline">{`${t("pkhex.download")} (.${FILE_EXTENSION[game]})`}</span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
-      </div>
-      {!hasTrainer && <p className="text-xs text-muted">{t("pkhex.noTrainer")}</p>}
+      )}
+      {!hasTrainer && (
+        <p className="text-xs text-muted">{t("pkhex.noTrainer")}</p>
+      )}
       {notes.length > 0 && (
         <div role="status" className="grid gap-1 text-xs text-muted">
           <p className="font-medium">{t("pkhex.notes")}</p>
@@ -137,14 +168,28 @@ export function PkhexDownload({
           </ul>
         </div>
       )}
+      {check.status === "illegal" && (
+        <div
+          role="status"
+          className="grid gap-1 text-xs text-red-600 dark:text-red-400"
+        >
+          <p className="font-medium">{t("pkhex.illegal")}</p>
+          <ul className="list-disc pl-5">
+            {check.issues.map((issue, index) => (
+              <li key={`${issue.code}-${index}`}>{issueText(t, issue)}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       {issues && (
-        <div role="alert" className="grid gap-1 text-xs text-red-600 dark:text-red-400">
+        <div
+          role="alert"
+          className="grid gap-1 text-xs text-red-600 dark:text-red-400"
+        >
           <p className="font-medium">{t("pkhex.problems")}</p>
           <ul className="list-disc pl-5">
             {issues.map((issue, index) => (
-              <li key={`${issue.code}-${index}`}>
-                {issueText(t, issue)}
-              </li>
+              <li key={`${issue.code}-${index}`}>{issueText(t, issue)}</li>
             ))}
           </ul>
         </div>
