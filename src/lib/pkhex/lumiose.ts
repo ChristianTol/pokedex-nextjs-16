@@ -61,7 +61,7 @@ function shinyXor(a: number, b: number): number {
 }
 
 /** The gender ratios that are not fixed, and the percentage of draws that is female. */
-const FEMALE_PERCENT: Record<number, number> = { 31: 12, 63: 25, 127: 50, 191: 75, 225: 89 };
+export const FEMALE_PERCENT: Record<number, number> = { 31: 12, 63: 25, 127: 50, 191: 75, 225: 89 };
 
 export const RATIO_MALE_ONLY = 0;
 export const RATIO_FEMALE_ONLY = 254;

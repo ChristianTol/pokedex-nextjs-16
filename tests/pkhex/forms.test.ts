@@ -5,6 +5,7 @@ import { exportPokemon, type ExportBody } from "@/lib/pkhex/export";
 import { formNameOf, formNumberOf } from "@/lib/pkhex/forms";
 import { giftsOf, speciesData, staticsOf } from "@/lib/pkhex/data";
 import { Xoroshiro128Plus } from "@/lib/pkhex/lumiose";
+import { seedGivesEncounter } from "@/lib/pkhex/raid";
 
 const environment = {
   random: (() => {
@@ -194,7 +195,7 @@ describe("an encounter in the overworld of Sword/Shield", () => {
 
   it("is made from a seed: the EC, PID, IVs and size of the file are what the seed gives", async () => {
     const result = await make(
-      body({ speciesId: 146, formId: 10_146, level: 70, nature: "timid", ivs: { hp: 31, attack: 0, defense: 31, speed: 31, "special-attack": 31, "special-defense": 31 } }),
+      body({ speciesId: 146, formId: 10_146, level: 70, nature: "timid", ivs: { hp: 12, attack: 7, defense: 19, speed: 3, "special-attack": 25, "special-defense": 30 } }),
       detail(146, "moltres-galar", ["berserk", "berserk", "berserk"], node(146, "moltres", [])),
     );
     if (!result.ok) throw new Error(JSON.stringify(result));
@@ -230,5 +231,94 @@ describe("an encounter in the overworld of Sword/Shield", () => {
     expect(cobalion.ok).toBe(true);
     const ditto = await make(body({ speciesId: 132, formId: 10_132, level: 50, nature: "jolly" }), detail(132, "ditto", ["limber", "limber", "imposter"], node(132, "ditto", []), true));
     expect(ditto.ok).toBe(true);
+  });
+});
+
+describe("a Pokémon whose line needs a trade but that is met in the overworld", () => {
+  const gastly = node(92, "gastly", [], [node(93, "haunter", [method({ level: 25 })], [node(94, "gengar", [method({ trigger: "trade" })])])]);
+  const elekid = node(239, "elekid", [], [node(125, "electabuzz", [method({ level: 30 })], [node(466, "electivire", [method({ trigger: "trade" })])])]);
+
+  it("is made as Gengar near the Giant's Cap, not as an egg", async () => {
+    const result = await make(body({ speciesId: 94, formId: 10_094, level: 60, nature: "timid" }), detail(94, "gengar", ["cursed-body", "cursed-body", "cursed-body"], gastly, true));
+    if (!result.ok) throw new Error(JSON.stringify(result));
+    const v = view(result.file.bytes);
+    expect(v.getUint16(0x122, true)).toBe(152);
+    expect(v.getUint16(0x120, true)).toBe(0);
+    expect(result.notes?.map((n) => n.code)).toContain("static");
+  });
+
+  it("is made as Electivire in the Giant's Bed", async () => {
+    const result = await make(body({ speciesId: 466, formId: 10_466, level: 65, nature: "jolly" }), detail(466, "electivire", ["motor-drive", "motor-drive", "vital-spirit"], elekid, true));
+    if (!result.ok) throw new Error(JSON.stringify(result));
+    expect(view(result.file.bytes).getUint16(0x122, true)).toBe(210);
+    const low = await make(body({ speciesId: 466, formId: 10_466, level: 50 }), detail(466, "electivire", ["motor-drive", "motor-drive", "vital-spirit"], elekid, true));
+    expect(low.ok).toBe(false);
+  });
+
+  it("is refused in Scarlet/Violet below the level of the raid", async () => {
+    const result = await make(body({ speciesId: 94, formId: 10_094, game: "scarlet-violet", level: 60 }), detail(94, "gengar", ["cursed-body", "cursed-body", "cursed-body"], gastly, true));
+    expect(result).toEqual({ ok: false, issues: [{ code: "level-too-low", detail: 75 }] });
+  });
+
+  it("is made as a Tera Raid Gengar in Scarlet/Violet, from a raid seed", async () => {
+    const result = await make(
+      body({ speciesId: 94, formId: 10_094, game: "scarlet-violet", level: 75, nature: "timid", ivs: { hp: 31, attack: 0, defense: 31, speed: 31, "special-attack": 31, "special-defense": 31 } }),
+      detail(94, "gengar", ["cursed-body", "cursed-body", "cursed-body"], gastly, true),
+    );
+    if (!result.ok) throw new Error(JSON.stringify(result));
+    const bytes = result.file.bytes;
+    const v = view(bytes);
+    expect(v.getUint16(0x122, true)).toBe(30_024);
+    const ec = v.getUint32(0x00, true);
+    const seed = (ec - 0x229d6a5b) >>> 0;
+    // The raid seed gives one of the two raids of Gengar: its stars and opponent come from it.
+    const raids = staticsOf("sv", 94).filter((e) => e.raid);
+    expect(raids.some((e) => seedGivesEncounter(seed, { ...e.raid!, flawless: e.flawless, ability: e.ability, gender: e.gender, tera: e.raid!.gem, shinyNever: false }))).toBe(true);
+    // Its EC, PID, IVs, nature and size are the draws of that seed.
+    const rng = new Xoroshiro128Plus(0, seed);
+    expect(rng.nextInt(0xffffffff)).toBe(ec);
+    rng.nextInt(0xffffffff); // the made-up trainer
+    const pid = rng.nextInt(0xffffffff);
+    expect(((pid >>> 16) ^ (pid & 0xffff) ^ v.getUint16(0x0c, true) ^ v.getUint16(0x0e, true)) & 0xffff).toBeGreaterThanOrEqual(16);
+    expect(v.getUint32(0x1c, true)).toBe(pid);
+    const raid = raids.find((e) => e.level === 75 && seedGivesEncounter(seed, { ...e.raid!, flawless: e.flawless, ability: e.ability, gender: e.gender, tera: e.raid!.gem, shinyNever: false }))!;
+    const drawn = [-1, -1, -1, -1, -1, -1];
+    for (let i = 0; i < raid.flawless; i++) {
+      let index: number;
+      do index = rng.nextInt(6);
+      while (drawn[index] !== -1);
+      drawn[index] = 31;
+    }
+    for (let i = 0; i < 6; i++) if (drawn[i] === -1) drawn[i] = rng.nextInt(32);
+    const bits = v.getUint32(0x8c, true);
+    const stored = [0, 1, 2, 3, 4, 5].map((i) => (bits >>> (5 * i)) & 31);
+    expect(stored).toEqual([drawn[0], drawn[1], drawn[2], drawn[5], drawn[3], drawn[4]]);
+    expect(stored.filter((iv) => iv === 31).length).toBeGreaterThanOrEqual(raid.flawless);
+    if (raid.ability < 0) rng.nextInt(3);
+    rng.nextInt(100); // gender
+    const nature = rng.nextInt(25);
+    expect(bytes[0x20]).toBe(nature);
+    expect(bytes[0x21]).toBe(10); // a mint makes it Timid
+    expect(bytes[0x48]).toBe(rng.nextInt(0x81) + rng.nextInt(0x80));
+    expect(bytes[0x49]).toBe(rng.nextInt(0x81) + rng.nextInt(0x80));
+    expect(bytes[0x4a]).toBe(rng.nextInt(0x81) + rng.nextInt(0x80));
+    expect(bytes[0x95]).toBe(19);
+  });
+
+  it("is made as a Tera Raid Electivire from the Blueberry raids", async () => {
+    const electivire = detail(466, "electivire", ["motor-drive", "motor-drive", "vital-spirit"], elekid, true);
+    const result = await make(body({ speciesId: 466, formId: 10_466, game: "scarlet-violet", level: 75, nature: "jolly" }), electivire);
+    expect(result.ok).toBe(true);
+  });
+
+  it("is made shiny with a raid seed that rolled shiny", async () => {
+    const result = await make(
+      body({ speciesId: 94, formId: 10_094, game: "scarlet-violet", level: 75, nature: "timid", shiny: true }),
+      detail(94, "gengar", ["cursed-body", "cursed-body", "cursed-body"], gastly, true),
+    );
+    if (!result.ok) throw new Error(JSON.stringify(result));
+    const v = view(result.file.bytes);
+    const pid = v.getUint32(0x1c, true);
+    expect(((pid >>> 16) ^ (pid & 0xffff) ^ v.getUint16(0x0c, true) ^ v.getUint16(0x0e, true)) & 0xffff).toBeLessThan(16);
   });
 });

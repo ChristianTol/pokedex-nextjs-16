@@ -62,11 +62,11 @@ describe("the data of the fixed encounters", () => {
   });
 
   it("leaves out the ones that need more than one line of data", () => {
-    // Raids and overworld Pokémon, Ogerpon and Terapagos, and anything that can hatch.
+    // Raids, Ogerpon and Terapagos, and Pokémon that are not met as a fixed encounter.
     expect(staticsOf("swsh", 150)).toEqual([]);
     expect(staticsOf("sv", 1017)).toEqual([]);
     expect(staticsOf("sv", 1024)).toEqual([]);
-    expect(staticsOf("swsh", 25)).toEqual([]);
+    expect(staticsOf("swsh", 1)).toEqual([]);
   });
 });
 

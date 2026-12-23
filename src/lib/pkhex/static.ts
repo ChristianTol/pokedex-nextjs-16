@@ -16,6 +16,7 @@ import {
 import { MAX_LEVEL, storedExp } from "./experience";
 import { FILE_STATS, calculateStats, natureIndex } from "./stats";
 import { findOverworldSeed } from "./overworld";
+import { findRaidSeed } from "./raid";
 import { HYPER_BIT } from "./za";
 import { isValidTrainerIds, storedTrainerIds } from "@/lib/pokedex/trainer";
 
@@ -169,7 +170,41 @@ function buildFromEncounter(request: StaticFileRequest, encounter: StaticData, e
   const seed = encounter.overworld
     ? findOverworldSeed(random, { flawless: encounter.flawless, ivs: wantedIvs, hyperTrain: level >= hyperLevel, tid16: ids.tid16, sid16: ids.sid16 })
     : null;
-  if (seed) {
+  // In a Tera Raid the raid seed decides the Pokémon: IVs, nature, gender, size and Tera type.
+  const raid = encounter.raid
+    ? findRaidSeed(
+        random,
+        {
+          ...encounter.raid,
+          flawless: encounter.flawless,
+          ability: encounter.ability,
+          gender: encounter.gender,
+          tera: encounter.raid.gem,
+          shinyNever: encounter.shinyNever,
+        },
+        {
+          ivs: wantedIvs,
+          hyperTrain: level >= hyperLevel,
+          nature: wantedNature,
+          natureNeedsSeed: NO_MINT.has(wantedNature),
+          abilityNumber,
+          shiny: request.shiny === true,
+          tid16: ids.tid16,
+          sid16: ids.sid16,
+          genderRatio: data.gender,
+          types: [data.types[0], data.types[1] ?? data.types[0]],
+        },
+      )
+    : null;
+  if (encounter.raid && !raid) return { ok: false, issues: [{ code: "cannot-hatch" }] };
+  if (raid) {
+    raid.ivs.forEach((iv, index) => {
+      stored[index] = iv;
+      if (iv === wantedIvs[index]) return;
+      if (wantedIvs[index] === MAX_IV && level >= hyperLevel) hyperTrained |= 1 << HYPER_BIT[index];
+      else ivsDiffer = true;
+    });
+  } else if (seed) {
     seed.ivs.forEach((iv, index) => {
       stored[index] = iv;
       if (iv === wantedIvs[index]) return;
@@ -199,25 +234,28 @@ function buildFromEncounter(request: StaticFileRequest, encounter: StaticData, e
   // The nature of the encounter is fixed in some; the stats follow the build's nature through a mint.
   let nature = wantedNature;
   let natureDiffers = false;
-  if (encounter.nature >= 0 && encounter.nature !== wantedNature) {
+  const encounterNature = raid ? raid.nature : encounter.nature;
+  if (encounterNature >= 0 && encounterNature !== wantedNature) {
     if (NO_MINT.has(wantedNature)) natureDiffers = true;
-    nature = natureDiffers ? encounter.nature : wantedNature;
+    nature = natureDiffers ? encounterNature : wantedNature;
   }
-  const ownNature = encounter.nature >= 0 ? encounter.nature : nature;
+  const ownNature = encounterNature >= 0 ? encounterNature : nature;
 
   const notes: Issue[] = [{ code: "static" }];
   if (ivsDiffer) notes.push({ code: "static-ivs" });
   if (natureDiffers) notes.push({ code: "static-nature" });
 
   let pid: number;
-  if (seed) {
+  if (raid) {
+    pid = raid.pid;
+  } else if (seed) {
     // A shiny one is the shiny of the PID the seed gives.
     const low = seed.pid & 0xffff;
     pid = request.shiny ? ((((ids.tid16 ^ ids.sid16 ^ low) & 0xffff) << 16) | low) >>> 0 : seed.pid;
   } else {
     pid = pickPid(random, ids.tid16, ids.sid16, request.shiny === true);
   }
-  const ec = seed ? seed.ec : pickEncryptionConstant(random, pid);
+  const ec = raid ? raid.ec : seed ? seed.ec : pickEncryptionConstant(random, pid);
   const evs = FILE_STATS.map((stat) => request.evs[stat] ?? 0);
   const stats = calculateStats(data.stats, stored, evs, level, nature);
 
@@ -242,7 +280,8 @@ function buildFromEncounter(request: StaticFileRequest, encounter: StaticData, e
   u32(0x1c, pid);
   u8(0x20, ownNature);
   u8(0x21, nature);
-  u8(0x22, (sv ? gender << 1 : gender << 2) | (encounter.fateful ? 1 : 0));
+  const fileGender = raid ? raid.gender : gender;
+  u8(0x22, (sv ? fileGender << 1 : fileGender << 2) | (encounter.fateful ? 1 : 0));
   FILE_STATS.forEach((_, index) => u8(0x26 + index, evs[index]));
   text(0x58, NAMES.species[request.species]);
   known.slice(0, 4).forEach((move, index) => {
@@ -269,10 +308,10 @@ function buildFromEncounter(request: StaticFileRequest, encounter: StaticData, e
     u8(0xd4, NO_RIBBON);
     u8(0xd5, LANGUAGE_ENGLISH);
     u8(0x11f, encounter.level); // obedience level of a Pokémon that was not traded
-    u8(0x48, scalar());
-    u8(0x49, scalar());
-    u8(0x4a, encounter.size === 0 ? scalar() : encounter.size);
-    u8(0x94, encounter.tera >= 2 ? encounter.tera - 2 : data.types[0]);
+    u8(0x48, raid ? raid.height : scalar());
+    u8(0x49, raid ? raid.weight : scalar());
+    u8(0x4a, raid ? raid.scale : encounter.size === 0 ? scalar() : encounter.size);
+    u8(0x94, raid ? raid.tera : encounter.tera >= 2 ? encounter.tera - 2 : data.types[0]);
     u8(0x95, TERA_NO_OVERRIDE);
     for (const move of flagged) {
       const index = machineMoves("sv").tm.indexOf(move);

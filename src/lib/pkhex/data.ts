@@ -135,6 +135,8 @@ export type StaticData = {
   form?: number;
   /** In the overworld of Sword/Shield: the EC, PID, IVs and size come from one 32-bit seed. */
   overworld?: boolean;
+  /** A Tera Raid of Scarlet/Violet: the raid seed decides the Pokémon (see raid.ts). */
+  raid?: { stars: number; rate: number; minScarlet: number; minViolet: number; map: number; gem: number };
   /** The moves it starts with; empty is the last four it learns by that level. */
   moves: number[];
   /** The relearn moves the encounter has. */

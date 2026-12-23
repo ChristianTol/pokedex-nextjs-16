@@ -26,8 +26,6 @@ async function source(path) {
 }
 
 const read = async (name) => JSON.parse(await readFile(new URL(name, OUT), "utf8"));
-const names = await read("names.json");
-const noHatch = new Set(names.noHatch);
 
 const NATURES = [
   "Hardy", "Lonely", "Brave", "Adamant", "Naughty", "Bold", "Docile", "Relaxed", "Impish", "Lax", "Timid", "Hasty", "Serious",
@@ -111,7 +109,8 @@ function parse(code, arrays, game, hatchOf, hasForm) {
     const parsed = parseLine(line, game);
     if (!parsed || (parsed.form !== 0 && !hasForm(parsed.species, parsed.form))) continue;
     const hatch = hatchOf(parsed.species);
-    if (hatch === undefined || !noHatch.has(hatch)) continue;
+    // A Pokémon that can hatch is only met this way when its egg cannot become it (a trade evolution, say).
+    if (hatch === undefined) continue;
     const { flags } = parsed;
     if (flags.gift || flags.titan || flags.egg || flags.shinyAlways) continue;
     if (game === "swsh" && !flags.scripted) parsed.entry.overworld = true;
@@ -120,6 +119,63 @@ function parse(code, arrays, game, hatchOf, hasForm) {
     (result[parsed.species] ??= []).push(parsed.entry);
   }
   return result;
+}
+
+/** The Tera Raids of Scarlet/Violet: PKHeX keeps them as 0x18 bytes each, one file per map. */
+const RAID_FILES = [
+  ["Gen9/encounter_gem_paldea.pkl", 0],
+  ["Gen9/encounter_gem_kitakami.pkl", 1],
+  ["Gen9/encounter_gem_blueberry.pkl", 2],
+];
+const RAID_ABILITY = [0, -1, 1, 2, 4];
+const TERA_CAVERN = 30024;
+const FORM_DYNAMIC = 30;
+
+async function raids(sv, result) {
+  for (const [file, map] of RAID_FILES) {
+    const response = await fetch(`${SOURCE}/Resources/legality/wild/${file}`);
+    if (!response.ok) throw new Error(`${file}: ${response.status}`);
+    const bytes = Buffer.from(await response.arrayBuffer());
+    for (let at = 0; at + 0x18 <= bytes.length; at += 0x18) {
+      const species = bytes.readUInt16LE(at);
+      const form = bytes[at + 2];
+      const index = bytes[at + 0x11];
+      const shiny = bytes[at + 6];
+      const entry = sv.species[species];
+      // Event raids, raids that are shiny by force, random forms and the ones with a special nature are left out.
+      if (!entry || index !== 0 || shiny === 2 || form >= FORM_DYNAMIC || species === 849) continue;
+      if (form !== 0 && !sv.forms?.[`${species}-${form}`]) continue;
+      const moves = [8, 10, 12, 14].map((offset) => bytes.readUInt16LE(at + offset)).filter(Boolean);
+      const since = map === 1 ? DLC_SINCE.kitakami : map === 2 ? DLC_SINCE.blueberry : undefined;
+      (result[species] ??= []).push({
+        version: VERSION.SV,
+        level: bytes[at + 7],
+        location: TERA_CAVERN,
+        ...(form !== 0 ? { form } : {}),
+        moves,
+        relearn: [],
+        ability: RAID_ABILITY[bytes[at + 4]],
+        flawless: bytes[at + 5],
+        ivs: null,
+        gender: bytes[at + 3] === 0 ? -1 : bytes[at + 3] - 1,
+        nature: -1,
+        shinyNever: shiny === 1,
+        dynamax: 0,
+        fateful: false,
+        tera: 0,
+        size: 0,
+        ...(since ? { since } : {}),
+        raid: {
+          stars: bytes[at + 0x12],
+          rate: bytes[at + 0x13],
+          minScarlet: bytes.readInt16LE(at + 0x14),
+          minViolet: bytes.readInt16LE(at + 0x16),
+          map,
+          gem: bytes[at + 0x10],
+        },
+      });
+    }
+  }
 }
 
 const swsh = await read("swsh.json");
@@ -132,5 +188,6 @@ const data = {
   swsh: parse(e8, ["StaticSWSH", "StaticSW", "StaticSH"], "swsh", (s) => swsh.species[s]?.hatchSpecies, (s, f) => !!swsh.forms?.[`${s}-${f}`]),
   sv: parse(e9, ["Encounter_SV", "StaticSL", "StaticVL"], "sv", (s) => sv.species[s]?.hatchSpecies, (s, f) => !!sv.forms?.[`${s}-${f}`]),
 };
+await raids(sv, data.sv);
 await writeFile(new URL("statics.json", OUT), JSON.stringify(data));
 console.log("statics written:", Object.keys(data.swsh).length, "swsh,", Object.keys(data.sv).length, "sv species");

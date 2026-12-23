@@ -35,8 +35,8 @@ const MAX_SEEDS = 1_500_000;
 /** Two seeds give this EC: PKHeX cannot tell the seed of such a Pokémon, so it is never made. */
 const TWO_SEEDS_EC = 0xf8572ebe;
 const SEED_ENDS = 0xffffffff;
-/** The order of the seed's IVs (HP, Atk, Def, SpA, SpD, Spe) against that of the file (HP, Atk, Def, Spe, SpA, SpD). */
-const FILE_INDEX = [0, 1, 2, 4, 5, 3];
+/** Where the file order (HP, Atk, Def, Spe, SpA, SpD) takes its IVs from in the seed order (HP, Atk, Def, SpA, SpD, Spe). */
+const FILE_INDEX = [0, 1, 2, 5, 3, 4];
 
 /**
  * Looks for a seed that gives the IVs of the wish, and returns the best one it finds: the first that gives

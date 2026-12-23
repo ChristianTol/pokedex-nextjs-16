@@ -196,8 +196,13 @@ export async function exportPokemon(
       environment,
     );
   }
-  // A Pokémon that cannot hatch is met as a fixed encounter, where the game has one.
-  const statics = canHatchAsEgg(data.hatchSpecies) ? [] : staticsOf(game, body.speciesId, form);
+  const evolution = evolutionRequirement(detail.evolution, data.hatchSpecies, body.speciesId, body.game, 1, {
+    hatchForm: data.hatchForm,
+    targetForm: form,
+  });
+  // A Pokémon whose egg cannot become it (it cannot hatch, or its line needs a trade) is met as a fixed encounter, where the game has one.
+  const eggWorks = canHatchAsEgg(data.hatchSpecies) && !("blocked" in evolution) && (form === 0 || data.regional);
+  const statics = eggWorks ? [] : staticsOf(game, body.speciesId, form);
   if (statics.length > 0) {
     const pps = new Map<number, number>();
     await Promise.all(
@@ -237,10 +242,7 @@ export async function exportPokemon(
       moves,
       trainer: body.trainer,
       shiny: body.shiny,
-      evolution: evolutionRequirement(detail.evolution, data.hatchSpecies, body.speciesId, body.game, 1, {
-        hatchForm: data.hatchForm,
-        targetForm: form,
-      }),
+      evolution,
     },
     environment,
   );
