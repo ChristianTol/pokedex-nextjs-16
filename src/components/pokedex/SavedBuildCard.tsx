@@ -208,9 +208,9 @@ export function SavedBuildCard({
       : artworkUrl(speciesId, shiny));
 
   return (
-    <div ref={wrapperRef} data-pokemon-card={speciesId}>
+    <div ref={wrapperRef} data-pokemon-card={speciesId} className="flex flex-col">
       <article
-        className="relative isolate flex touch-pan-y flex-col gap-3 rounded-2xl border border-border bg-surface p-4 shadow-sm"
+        className="relative isolate flex flex-1 touch-pan-y flex-col gap-3 rounded-2xl border border-border bg-surface p-4 shadow-sm"
         onPointerDown={startSwipe}
         onPointerUp={endSwipe}
         onPointerCancel={() => {
@@ -460,7 +460,7 @@ export function SavedBuildCard({
           </>
         )}
         {showGame && (
-          <p className="text-center text-xs text-muted">
+          <p className="mt-auto pt-1 text-center text-xs text-muted">
             {formatGame(game, language)}
           </p>
         )}
