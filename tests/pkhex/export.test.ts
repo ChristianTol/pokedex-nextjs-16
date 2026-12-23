@@ -54,8 +54,9 @@ describe("what an egg needs to become a species", () => {
   });
 
   it("refuses regional, Union Circle and counter evolutions", () => {
-    const regional = node(1, [], [node(2, [method({ requiredForm: "meowth-galar" })])]);
-    expect(evolutionRequirement(regional, 1, 2, null)).toEqual({ blocked: "special" });
+    // Perrserker (863) from a Meowth (52) that is not the Galarian one.
+    const regional = node(52, [], [node(863, [method({ requiredForm: "meowth-galar", level: 28 })])]);
+    expect(evolutionRequirement(regional, 52, 863, null)).toEqual({ blocked: "special" });
     const union = node(1, [], [node(2, [method({ multiplayer: true })])]);
     expect(evolutionRequirement(union, 1, 2, null)).toEqual({ blocked: "special" });
     // Annihilape (979) needs a counter in the file.

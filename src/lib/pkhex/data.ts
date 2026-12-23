@@ -19,6 +19,10 @@ export type SpeciesData = {
   abilities: [number, number, number]; // 1, 2, hidden
   /** The first stage of the line: the species an egg of this one hatches as. */
   hatchSpecies: number;
+  /** The form of that first stage the egg hatches as (a regional form hatches as its own form). */
+  hatchForm: number;
+  /** A regional form, which can be bred; other forms cannot. */
+  regional: boolean;
   tm: number[];
   /** Sword/Shield only. */
   tr?: number[];
@@ -35,6 +39,8 @@ export type SpeciesData = {
 type GameData = {
   machines: { tm: number[]; tr?: number[]; plus?: number[] };
   species: Record<string, SpeciesData>;
+  /** The forms of form-names.json the game has, by "species-form". */
+  forms?: Record<string, SpeciesData>;
   /** Legends: Z-A only: species → [location, lowest level, highest level, gender, in Hyperspace]. */
   encounters?: Record<string, [number, number, number, number, number][]>;
   /** Legends: Z-A only: PP of each move by its id. */
@@ -61,8 +67,9 @@ export function canHatchAsEgg(species: number): boolean {
   return !NO_HATCH.has(species);
 }
 
-/** A species of the game, by national dex number; null when the game does not have it. */
-export function speciesData(game: PkhexGame, species: number): SpeciesData | null {
+/** A species of the game, by national dex number, in a form; null when the game does not have it (or we do not know the form). */
+export function speciesData(game: PkhexGame, species: number, form = 0): SpeciesData | null {
+  if (form !== 0) return GAME_DATA[game].forms?.[`${species}-${form}`] ?? null;
   return GAME_DATA[game].species[species] ?? null;
 }
 
@@ -72,13 +79,15 @@ export function speciesData(game: PkhexGame, species: number): SpeciesData | nul
  */
 export type GiftData = {
   card: number;
+  /** The form of the gift; absent is the normal form. */
+  form?: number;
   /** The game version the gift comes from (44 Sword, 45 Shield, 50 Scarlet, 51 Violet). */
   version: number;
   level: number;
   metLevel: number;
   ball: number;
   location: number;
-  /** The nature of the Pokémon itself. */
+  /** The nature of the Pokémon itself; -1 when the gift lets the trainer have any. */
   nature: number;
   /** 0, 1 and 2: that ability only; 3: either of the first two; 4: any of the three. */
   ability: number;
@@ -94,8 +103,10 @@ export type GiftData = {
   ot: string;
   /** 0 male, 1 female. */
   otGender: number;
-  /** In the order of the file: HP, Atk, Def, Spe, SpA, SpD. */
+  /** In the order of the file: HP, Atk, Def, Spe, SpA, SpD; -1 is a random IV. */
   ivs: number[];
+  /** At least this many of the random IVs are 31. */
+  flawless?: number;
   moves: number[];
   relearn: number[];
   /** Ribbon numbers of the games' ribbon list. */
@@ -120,6 +131,10 @@ export type StaticData = {
   version: number;
   level: number;
   location: number;
+  /** The form of the encounter; absent is the normal form. */
+  form?: number;
+  /** In the overworld of Sword/Shield: the EC, PID, IVs and size come from one 32-bit seed. */
+  overworld?: boolean;
   /** The moves it starts with; empty is the last four it learns by that level. */
   moves: number[];
   /** The relearn moves the encounter has. */
@@ -148,15 +163,15 @@ export type StaticData = {
 const STATICS = staticsJson as unknown as Record<EggGame, Record<string, StaticData[]>>;
 
 /** The fixed encounters of a species in a game; empty when it has none we can make. */
-export function staticsOf(game: EggGame, species: number): readonly StaticData[] {
-  return STATICS[game]?.[species] ?? [];
+export function staticsOf(game: EggGame, species: number, form = 0): readonly StaticData[] {
+  return (STATICS[game]?.[species] ?? []).filter((encounter) => (encounter.form ?? 0) === form);
 }
 
 const GIFTS = giftsJson as unknown as Partial<Record<PkhexGame, Record<string, GiftData[]>>>;
 
 /** The shiny Mystery Gifts of a species in a game; empty when it has none. */
-export function giftsOf(game: PkhexGame, species: number): readonly GiftData[] {
-  return GIFTS[game]?.[species] ?? [];
+export function giftsOf(game: PkhexGame, species: number, form = 0): readonly GiftData[] {
+  return (GIFTS[game]?.[species] ?? []).filter((gift) => (gift.form ?? 0) === form);
 }
 
 /** Where a species can be met in the wild in Legends: Z-A. */

@@ -58,8 +58,10 @@ export type MoveRequest = {
 
 export type PokemonFileRequest = {
   game: EggGame;
-  /** National dex number; only the normal form can be made. */
+  /** National dex number. */
   species: number;
+  /** The form the game numbers it by; absent is the normal form. */
+  form?: number;
   level: number;
   /** PokéAPI nature slug. */
   nature: string;
@@ -213,10 +215,12 @@ export function buildPokemonFile(
 ): BuildResult {
   const issues: Issue[] = [];
   const config = CONFIG[request.game];
-  const data = speciesData(request.game, request.species);
+  const form = request.form ?? 0;
+  const data = speciesData(request.game, request.species, form);
   if (!data) return { ok: false, issues: [{ code: "not-in-game" }] };
-  const hatch = speciesData(request.game, data.hatchSpecies);
-  if (!hatch || !canHatchAsEgg(data.hatchSpecies)) {
+  // Only a regional form can be bred; a normal form hatches as itself.
+  const hatch = speciesData(request.game, data.hatchSpecies, data.hatchForm);
+  if (!hatch || !canHatchAsEgg(data.hatchSpecies) || (form !== 0 && !data.regional)) {
     return { ok: false, issues: [{ code: "cannot-hatch" }] };
   }
 
@@ -329,6 +333,7 @@ export function buildPokemonFile(
 
   u32(0x00, ec);
   u16(0x08, request.species);
+  u16(0x24, form);
   u16(0x0c, ids.tid16);
   u16(0x0e, ids.sid16);
   u32(0x10, storedExp(data.growth, level));

@@ -67,7 +67,6 @@ describe("the data of the fixed encounters", () => {
     expect(staticsOf("sv", 1017)).toEqual([]);
     expect(staticsOf("sv", 1024)).toEqual([]);
     expect(staticsOf("swsh", 25)).toEqual([]);
-    expect(staticsOf("swsh", 638)).toEqual([]); // Cobalion in Sword/Shield is an overworld encounter
   });
 });
 

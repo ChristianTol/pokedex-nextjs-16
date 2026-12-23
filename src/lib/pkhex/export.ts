@@ -8,6 +8,7 @@ import {
 import { abilityIdOf, canHatchAsEgg, giftsOf, moveIdOf, speciesData, staticsOf } from "./data";
 import { pkhexGameOf } from "./games";
 import { evolutionRequirement, pathTo } from "./evolution";
+import { formNumberOf } from "./forms";
 import { buildGiftFile } from "./gift";
 import { buildStaticFile } from "./static";
 import { buildZaFile } from "./za";
@@ -134,10 +135,16 @@ export async function exportPokemon(
   } catch {
     return { ok: false, issues: [{ code: "unavailable" }] };
   }
-  const isNormalForm = detail.forms.find((form) => form.name === detail.name)?.isDefault;
-  if (detail.id !== body.speciesId || detail.pokemonId !== body.formId || !isNormalForm) {
+  const isNormalForm = detail.forms.find((entry) => entry.name === detail.name)?.isDefault;
+  if (detail.id !== body.speciesId || detail.pokemonId !== body.formId) {
     return { ok: false, issues: [{ code: "form-unsupported" }] };
   }
+  // A form other than the normal one is made when we know the number the game gives it.
+  const form = isNormalForm ? 0 : formNumberOf(detail.name, body.speciesId);
+  if (form === null || (form !== 0 && game === "za")) {
+    return { ok: false, issues: [{ code: "form-unsupported" }] };
+  }
+  if (!speciesData(game, body.speciesId, form)) return { ok: false, issues: [{ code: "not-in-game" }] };
 
   let ability: number | undefined;
   // Legends: Z-A has no abilities: the file gets the Pokémon's first, whatever the build says.
@@ -151,7 +158,7 @@ export async function exportPokemon(
 
   const moves: MoveRequest[] = moveIds.map((id, index) => ({ id, pp: movePps[index] ?? 5 }));
 
-  const data = speciesData(game, body.speciesId);
+  const data = speciesData(game, body.speciesId, form)!;
   if (game === "za") {
     // No eggs in Legends: Z-A: the Pokémon is met in the wild, as itself or as an earlier stage of its line.
     const line = pathTo(detail.evolution, body.speciesId)?.map((node) => node.id);
@@ -175,7 +182,7 @@ export async function exportPokemon(
     );
   }
   // A shiny of a Pokémon that is only shiny through a Mystery Gift is that gift: its trainer, nature, ability and moves.
-  const gifts = body.shiny ? giftsOf(game, body.speciesId) : [];
+  const gifts = body.shiny ? giftsOf(game, body.speciesId, form) : [];
   if (gifts.length > 0) {
     const pps = new Map<number, number>();
     await Promise.all(
@@ -185,12 +192,12 @@ export async function exportPokemon(
       }),
     );
     return buildGiftFile(
-      { game, species: body.speciesId, level: body.level, evs: body.evs, ivs: body.ivs, pp: (move) => pps.get(move) ?? 5 },
+      { game, species: body.speciesId, form, level: body.level, nature: body.nature, evs: body.evs, ivs: body.ivs, pp: (move) => pps.get(move) ?? 5 },
       environment,
     );
   }
   // A Pokémon that cannot hatch is met as a fixed encounter, where the game has one.
-  const statics = canHatchAsEgg(data!.hatchSpecies) ? [] : staticsOf(game, body.speciesId);
+  const statics = canHatchAsEgg(data.hatchSpecies) ? [] : staticsOf(game, body.speciesId, form);
   if (statics.length > 0) {
     const pps = new Map<number, number>();
     await Promise.all(
@@ -203,6 +210,7 @@ export async function exportPokemon(
       {
         game,
         species: body.speciesId,
+        form,
         level: body.level,
         nature: body.nature,
         evs: body.evs,
@@ -220,6 +228,7 @@ export async function exportPokemon(
     {
       game,
       species: body.speciesId,
+      form,
       level: body.level,
       nature: body.nature,
       evs: body.evs,
@@ -228,7 +237,10 @@ export async function exportPokemon(
       moves,
       trainer: body.trainer,
       shiny: body.shiny,
-      evolution: evolutionRequirement(detail.evolution, data!.hatchSpecies, body.speciesId, body.game),
+      evolution: evolutionRequirement(detail.evolution, data.hatchSpecies, body.speciesId, body.game, 1, {
+        hatchForm: data.hatchForm,
+        targetForm: form,
+      }),
     },
     environment,
   );

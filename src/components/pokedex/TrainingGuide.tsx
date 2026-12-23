@@ -16,6 +16,7 @@ import type { PokemonDetail } from "@/lib/pokeapi/detail";
 import { formatName } from "@/lib/pokedex/format";
 import { abilityDescriptionForGame } from "@/lib/pokedex/game-detail";
 import { gameHasAbilities } from "@/lib/pokedex/games";
+import { formNumberOf } from "@/lib/pkhex/forms";
 import { pkhexGameOf } from "@/lib/pkhex/games";
 import {
   natureStatEffect,
@@ -347,7 +348,7 @@ function BuildCard({
   const [localLevel, setLocalLevel] = useState(DEFAULT_BUILD_LEVEL);
   const level = current ? current.level : localLevel;
   // Only moves and abilities a file for PKHeX can hold in this game are suggested and sent to the AI.
-  const pkhexRules = usePkhexRules(game, detail.id);
+  const pkhexRules = usePkhexRules(game, detail.id, formNumberOf(detail.name, detail.id) ?? 0);
   const moves = allMoves.data
     ? { ...allMoves, data: movesAllowedByRules(allMoves.data, pkhexRules, level) }
     : allMoves;

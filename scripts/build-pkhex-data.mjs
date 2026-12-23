@@ -10,7 +10,7 @@
  * PKHeX is licensed under GPL-3.0 (https://github.com/kwsch/PKHeX); the data it
  * ships is pinned to one commit below.
  */
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 
 const COMMIT = "64cacb530903be80f5048c866e042cd58bc814ba";
 const RAW = `https://raw.githubusercontent.com/kwsch/PKHeX/${COMMIT}/PKHeX.Core/Resources`;
@@ -124,6 +124,10 @@ const GAMES = {
   swsh: {
     personal: "byte/personal/personal_swsh",
     size: 0xb0,
+    formStats: 0x1e, // where the entries of the other forms start, and how many forms there are
+    formCount: 0x20,
+    regional: 0x5a, // flags (bit 0: a regional form) and the form its offspring hatch as
+    regionalForm: 0x5e,
     levelup: ["byte/levelup/lvlmove_swsh.pkl", "ss"],
     egg: ["byte/eggmove/eggmove_swsh.pkl", "ss"],
     maxSpecies: 898,
@@ -138,13 +142,17 @@ const GAMES = {
   sv: {
     personal: "byte/personal/personal_sv",
     size: 0x50,
+    formStats: 0x18,
+    formCount: 0x1a,
+    regional: 0x28,
+    regionalForm: 0x2a,
     levelup: ["byte/levelup/lvlmove_sv.pkl", "sv"],
     egg: ["byte/eggmove/eggmove_sv.pkl", "sv"],
     maxSpecies: 1025,
   },
 };
 
-function personal(game, entry, machines) {
+function personal(game, config, entry, machines) {
   const swsh = game === "swsh";
   const at = swsh
     ? { gender: 0x12, hatch: 0x13, friend: 0x14, growth: 0x15, egg: 0x16, ability: 0x18, present: 0x21, hatchSpecies: 0x56 }
@@ -161,6 +169,9 @@ function personal(game, entry, machines) {
     eggGroups: [entry[at.egg], entry[at.egg + 1]],
     abilities: [0, 2, 4].map((n) => entry.readUInt16LE(at.ability + n)),
     hatchSpecies: entry.readUInt16LE(at.hatchSpecies),
+    // The form an offspring of this entry hatches as: that of a regional form, otherwise the normal one.
+    hatchForm: config.regional && (entry.readUInt16LE(config.regional) & 1) === 1 ? entry.readUInt16LE(config.regionalForm) : 0,
+    regional: config.regional ? (entry.readUInt16LE(config.regional) & 1) === 1 : false,
   };
   const learn = swsh
     ? {
@@ -313,7 +324,7 @@ function giftWindows(code, name) {
   return result;
 }
 
-async function giftData(noHatch, present) {
+async function giftData(noHatch, present, presentForms) {
   const unhatchable = new Set(noHatch);
   const national = await internalToNational9();
   const windows = await source("Legality/Encounters/Data/Live/EncounterServerDate.cs");
@@ -332,7 +343,9 @@ async function giftData(noHatch, present) {
         return value;
       };
       const ribbons = [...entry.subarray(layout.ribbons[0], layout.ribbons[0] + layout.ribbons[1])].filter((byte) => byte !== 0xff);
-      const ivs = [...entry.subarray(layout.ivs, layout.ivs + 6)];
+      const rawIvs = [...entry.subarray(layout.ivs, layout.ivs + 6)];
+      const ivs = rawIvs.map((iv) => (iv > 31 ? -1 : iv));
+      const flawless = rawIvs[0] >= 0xfc && rawIvs[0] <= 0xfe ? rawIvs[0] - 0xfb : 0;
       const memory = entry.subarray(layout.memory, layout.memory + 5);
       const english = 1;
       const ot = text(layout.ot + english * 0x1c);
@@ -342,14 +355,15 @@ async function giftData(noHatch, present) {
         entry[layout.isEgg] !== 0 ||
         !unhatchable.has(species) ||
         !present[game].has(species) ||
-        entry[layout.form] !== 0 ||
+        (entry[layout.form] !== 0 && !presentForms[game].has(`${species}-${entry[layout.form]}`)) ||
         !SHINY_TYPES.includes(entry[layout.pidType]) ||
         entry[layout.gender] > 2 ||
-        entry[layout.nature] >= 25 ||
+        (entry[layout.nature] >= 25 && entry[layout.nature] !== 255) || // 255: any nature
         entry[layout.ability] > 4 ||
         entry[layout.otGender] > 1 ||
         entry[layout.level] === 0 ||
-        ivs.some((iv) => iv > 31) ||
+        // 0xFC-0xFE in the first IV: that many perfect IVs, the others random; 0xFF: random.
+        ivs.some((iv) => iv > 31 && iv < 0xfc) ||
         ribbons.some((ribbon) => !GIFT_RIBBONS.includes(ribbon)) ||
         memory.some((byte) => byte !== 0) ||
         ot === "" ||
@@ -366,11 +380,12 @@ async function giftData(noHatch, present) {
       (list[species] ??= []).push({
         card,
         version,
+        ...(entry[layout.form] !== 0 ? { form: entry[layout.form] } : {}),
         level: entry[layout.level],
         metLevel: entry[layout.metLevel] || entry[layout.level],
         ball: entry.readUInt16LE(layout.ball) || 4,
         location: entry.readUInt16LE(layout.location),
-        nature: entry[layout.nature],
+        nature: entry[layout.nature] === 255 ? -1 : entry[layout.nature],
         ability: entry[layout.ability],
         gender: entry[layout.gender],
         shiny: entry[layout.pidType],
@@ -380,6 +395,7 @@ async function giftData(noHatch, present) {
         ot,
         otGender: entry[layout.otGender],
         ivs,
+        ...(flawless > 0 ? { flawless } : {}),
         moves: [0, 1, 2, 3].map((i) => entry.readUInt16LE(layout.moves + i * 2)).filter((move) => move !== 0),
         relearn: [0, 1, 2, 3].map((i) => entry.readUInt16LE(layout.relearn + i * 2)),
         ribbons,
@@ -400,6 +416,8 @@ async function giftData(noHatch, present) {
 }
 
 const presentSpecies = { swsh: new Set(), sv: new Set(), za: new Set() };
+const presentForms = { swsh: new Set(), sv: new Set(), za: new Set() };
+const formNames = JSON.parse(await readFile(new URL("form-names.json", OUT), "utf8"));
 
 for (const [game, config] of Object.entries(GAMES)) {
   const table = await bytes(config.personal);
@@ -414,7 +432,7 @@ for (const [game, config] of Object.entries(GAMES)) {
   }
   const out = {};
   for (let id = 1; id <= config.maxSpecies; id++) {
-    const { record, learn } = personal(game, table.subarray(id * config.size, (id + 1) * config.size), zaMachines);
+    const { record, learn } = personal(game, config, table.subarray(id * config.size, (id + 1) * config.size), zaMachines);
     if (!record.present) continue;
     presentSpecies[game].add(id);
     out[id] = {
@@ -425,6 +443,25 @@ for (const [game, config] of Object.entries(GAMES)) {
       ...(game === "za" ? { plusLevels: levelUp(plus[id] ?? Buffer.alloc(0)) } : {}),
     };
   }
+  // The forms of the table in form-names.json that the game has: they have entries of their own.
+  const forms = {};
+  if (config.formStats !== undefined) {
+    for (const [, [formSpecies, form]] of Object.entries(formNames)) {
+      const key = `${formSpecies}-${form}`;
+      const base = table.subarray(formSpecies * config.size, (formSpecies + 1) * config.size);
+      if (forms[key] || form >= base[config.formCount]) continue;
+      const index = base.readUInt16LE(config.formStats) + form - 1;
+      const { record, learn } = personal(game, config, table.subarray(index * config.size, (index + 1) * config.size), zaMachines);
+      if (!record.present) continue;
+      presentForms[game].add(key);
+      forms[key] = {
+        ...record,
+        ...learn,
+        levelUp: levelUp(levelups[index] ?? Buffer.alloc(0)),
+        eggMoves: eggMoves(eggs[index] ?? Buffer.alloc(0)),
+      };
+    }
+  }
   // The move behind each bit flag: a file has to set the flag of a TR (Sword/Shield) or TM (Scarlet/Violet) move it knows.
   const machines =
     game === "swsh" ? { tm: SWSH_TM, tr: SWSH_TR } : game === "za" ? { tm: zaMachines.tm, plus: zaMachines.plus } : { tm: SV_TM };
@@ -433,9 +470,9 @@ for (const [game, config] of Object.entries(GAMES)) {
     game === "za"
       ? { encounters: await zaEncounters(), pp: sourceNumbers(await source("Moves/MoveInfo9a.cs"), "PP =>") }
       : {};
-  await writeFile(new URL(`${game}.json`, OUT), JSON.stringify({ commit: COMMIT, machines, species: out, ...extra }));
+  await writeFile(new URL(`${game}.json`, OUT), JSON.stringify({ commit: COMMIT, machines, species: out, ...(Object.keys(forms).length > 0 ? { forms } : {}), ...extra }));
   console.log(game, Object.keys(out).length, "species");
 }
 
-await writeFile(new URL("gifts.json", OUT), JSON.stringify({ commit: COMMIT, ...(await giftData(noHatch, presentSpecies)) }));
+await writeFile(new URL("gifts.json", OUT), JSON.stringify({ commit: COMMIT, ...(await giftData(noHatch, presentSpecies, presentForms)) }));
 console.log("gifts written");

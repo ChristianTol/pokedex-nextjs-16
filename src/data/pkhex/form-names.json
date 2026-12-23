@@ -1,0 +1,19 @@
+{
+  "rattata-alola": [19, 1], "raticate-alola": [20, 1], "sandshrew-alola": [27, 1], "sandslash-alola": [28, 1],
+  "vulpix-alola": [37, 1], "ninetales-alola": [38, 1], "diglett-alola": [50, 1], "dugtrio-alola": [51, 1],
+  "meowth-alola": [52, 1], "persian-alola": [53, 1], "geodude-alola": [74, 1], "graveler-alola": [75, 1],
+  "golem-alola": [76, 1], "grimer-alola": [88, 1], "muk-alola": [89, 1], "exeggutor-alola": [103, 1],
+  "marowak-alola": [105, 1],
+  "meowth-galar": [52, 2], "ponyta-galar": [77, 1], "rapidash-galar": [78, 1], "slowpoke-galar": [79, 1],
+  "slowbro-galar": [80, 2], "farfetchd-galar": [83, 1], "weezing-galar": [110, 1], "mr-mime-galar": [122, 1],
+  "articuno-galar": [144, 1], "zapdos-galar": [145, 1], "moltres-galar": [146, 1], "slowking-galar": [199, 1],
+  "corsola-galar": [222, 1], "zigzagoon-galar": [263, 1], "linoone-galar": [264, 1], "darumaka-galar": [554, 1],
+  "darmanitan-galar": [555, 2], "darmanitan-galar-standard": [555, 2], "yamask-galar": [562, 1],
+  "stunfisk-galar": [618, 1],
+  "growlithe-hisui": [58, 1], "arcanine-hisui": [59, 1], "voltorb-hisui": [100, 1], "electrode-hisui": [101, 1],
+  "typhlosion-hisui": [157, 1], "qwilfish-hisui": [211, 1], "sneasel-hisui": [215, 1], "samurott-hisui": [503, 1],
+  "lilligant-hisui": [549, 1], "zorua-hisui": [570, 1], "zoroark-hisui": [571, 1], "braviary-hisui": [628, 1],
+  "sliggoo-hisui": [705, 1], "goodra-hisui": [706, 1], "avalugg-hisui": [713, 1], "decidueye-hisui": [724, 1],
+  "tauros-paldea-combat-breed": [128, 1], "tauros-paldea-blaze-breed": [128, 2], "tauros-paldea-aqua-breed": [128, 3],
+  "wooper-paldea": [194, 1]
+}

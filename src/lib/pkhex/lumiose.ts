@@ -13,7 +13,7 @@
 const CONSTANT_HIGH = 0x82a2b175;
 const CONSTANT_LOW = 0x229d6a5b;
 
-class Xoroshiro128Plus {
+export class Xoroshiro128Plus {
   private s0h: number;
   private s0l: number;
   private s1h = CONSTANT_HIGH;

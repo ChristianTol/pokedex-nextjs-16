@@ -35,6 +35,7 @@ import { BattleItemChip } from "./BattleItem";
 import { kindLabel } from "./BuildInventory";
 import { EvRadarChart } from "./EvRadarChart";
 import { MoveChip } from "./MoveChip";
+import { formNumberOf } from "@/lib/pkhex/forms";
 import { PkhexDownload } from "./PkhexDownload";
 import { SparkleIcon } from "./SparkleIcon";
 import { STAT_COLORS, STAT_LABELS } from "./stat-style";
@@ -96,7 +97,7 @@ export function SavedBuildCard({
   const [valueMode, setValueMode] = useState<TrainingValueMode>("stats");
   const { detail } = usePokemonDetail(speciesId, builds.formId);
   const moves = usePokemonMoves(speciesId, builds.formId, game);
-  const pkhexRules = usePkhexRules(game, speciesId);
+  const pkhexRules = usePkhexRules(game, speciesId, detail ? (formNumberOf(detail.name, detail.id) ?? 0) : 0);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const { entries } = builds;
   const [chosen, setChosen] = useState<string | null>(null);

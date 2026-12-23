@@ -7,8 +7,8 @@ import type { PkhexRules } from "./rules-client";
 export type { PkhexRules };
 
 /** The rules of a species in a game; null when no file can be made of it there, so nothing is limited. */
-export function pkhexRules(game: PkhexGame, species: number): PkhexRules | null {
-  const data = speciesData(game, species);
+export function pkhexRules(game: PkhexGame, species: number, form = 0): PkhexRules | null {
+  const data = speciesData(game, species, form);
   if (!data) return null;
   const moves: Record<string, number> = {};
   const allow = (id: number, level: number) => {
@@ -26,8 +26,8 @@ export function pkhexRules(game: PkhexGame, species: number): PkhexRules | null 
 
   data.tr?.forEach((id) => allow(id, 1));
   data.tutor?.forEach((id) => allow(id, 1));
-  const hatch = speciesData(game, data.hatchSpecies);
-  if (!hatch || !canHatchAsEgg(data.hatchSpecies)) return null;
+  const hatch = speciesData(game, data.hatchSpecies, data.hatchForm);
+  if (!hatch || !canHatchAsEgg(data.hatchSpecies) || (form !== 0 && !data.regional)) return null;
   // A starting move the evolved Pokémon no longer learns cannot be told apart from an egg move in the file.
   const start = baseMoves(hatch);
   hatch.eggMoves.filter((id) => !start.includes(id)).forEach((id) => allow(id, 1));

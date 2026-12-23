@@ -15,6 +15,7 @@ import {
 } from "./build";
 import { MAX_LEVEL, storedExp } from "./experience";
 import { FILE_STATS, calculateStats, natureIndex } from "./stats";
+import { findOverworldSeed } from "./overworld";
 import { HYPER_BIT } from "./za";
 import { isValidTrainerIds, storedTrainerIds } from "@/lib/pokedex/trainer";
 
@@ -26,8 +27,10 @@ import { isValidTrainerIds, storedTrainerIds } from "@/lib/pokedex/trainer";
  */
 export type StaticFileRequest = {
   game: EggGame;
-  /** National dex number; only the normal form can be made. */
+  /** National dex number. */
   species: number;
+  /** The form the game numbers it by; absent is the normal form. */
+  form?: number;
   level: number;
   /** PokéAPI nature slug. */
   nature: string;
@@ -75,7 +78,7 @@ function allowedAbilityNumbers(permission: number): readonly number[] {
 
 /** Makes the file of a Pokémon met as a fixed encounter, or says why it cannot. */
 export function buildStaticFile(request: StaticFileRequest, environment: Environment): BuildResult {
-  const encounters = staticsOf(request.game, request.species);
+  const encounters = staticsOf(request.game, request.species, request.form ?? 0);
   if (encounters.length === 0) return { ok: false, issues: [{ code: "cannot-hatch" }] };
   let failed: BuildResult | null = null;
   for (const encounter of encounters) {
@@ -88,7 +91,7 @@ export function buildStaticFile(request: StaticFileRequest, environment: Environ
 
 function buildFromEncounter(request: StaticFileRequest, encounter: StaticData, environment: Environment): BuildResult {
   const issues: Issue[] = [];
-  const data = speciesData(request.game, request.species);
+  const data = speciesData(request.game, request.species, request.form ?? 0);
   if (!data) return { ok: false, issues: [{ code: "not-in-game" }] };
 
   const level = request.level;
@@ -161,7 +164,19 @@ function buildFromEncounter(request: StaticFileRequest, encounter: StaticData, e
   const stored = [...wantedIvs];
   let hyperTrained = 0;
   let ivsDiffer = false;
-  if (encounter.ivs) {
+  const random = environment.random;
+  // In the overworld of Sword/Shield everything the encounter has at random comes from one seed.
+  const seed = encounter.overworld
+    ? findOverworldSeed(random, { flawless: encounter.flawless, ivs: wantedIvs, hyperTrain: level >= hyperLevel, tid16: ids.tid16, sid16: ids.sid16 })
+    : null;
+  if (seed) {
+    seed.ivs.forEach((iv, index) => {
+      stored[index] = iv;
+      if (iv === wantedIvs[index]) return;
+      if (wantedIvs[index] === MAX_IV && level >= hyperLevel) hyperTrained |= 1 << HYPER_BIT[index];
+      else ivsDiffer = true;
+    });
+  } else if (encounter.ivs) {
     encounter.ivs.forEach((iv, index) => {
       stored[index] = iv;
       if (iv === wantedIvs[index]) return;
@@ -194,9 +209,15 @@ function buildFromEncounter(request: StaticFileRequest, encounter: StaticData, e
   if (ivsDiffer) notes.push({ code: "static-ivs" });
   if (natureDiffers) notes.push({ code: "static-nature" });
 
-  const random = environment.random;
-  const pid = pickPid(random, ids.tid16, ids.sid16, request.shiny === true);
-  const ec = pickEncryptionConstant(random, pid);
+  let pid: number;
+  if (seed) {
+    // A shiny one is the shiny of the PID the seed gives.
+    const low = seed.pid & 0xffff;
+    pid = request.shiny ? ((((ids.tid16 ^ ids.sid16 ^ low) & 0xffff) << 16) | low) >>> 0 : seed.pid;
+  } else {
+    pid = pickPid(random, ids.tid16, ids.sid16, request.shiny === true);
+  }
+  const ec = seed ? seed.ec : pickEncryptionConstant(random, pid);
   const evs = FILE_STATS.map((stat) => request.evs[stat] ?? 0);
   const stats = calculateStats(data.stats, stored, evs, level, nature);
 
@@ -212,6 +233,7 @@ function buildFromEncounter(request: StaticFileRequest, encounter: StaticData, e
 
   u32(0x00, ec);
   u16(0x08, request.species);
+  u16(0x24, request.form ?? 0);
   u16(0x0c, ids.tid16);
   u16(0x0e, ids.sid16);
   u32(0x10, storedExp(data.growth, level));
@@ -262,8 +284,8 @@ function buildFromEncounter(request: StaticFileRequest, encounter: StaticData, e
     u8(0xe2, LANGUAGE_ENGLISH);
     u8(0xe8, NO_RIBBON);
     u8(0x90, encounter.dynamax);
-    u8(0x50, scalar());
-    u8(0x51, scalar());
+    u8(0x50, seed ? seed.height : scalar());
+    u8(0x51, seed ? seed.weight : scalar());
     for (const move of flagged) {
       const index = (machineMoves("swsh").tr ?? []).indexOf(move);
       out[0x127 + (index >> 3)] |= 1 << (index & 7);

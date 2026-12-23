@@ -8,7 +8,8 @@
  *
  * Left out, because a file of them would need more than the data of one line:
  *   - gifts (a fixed ball), Titans (a mark), Ogerpon and Terapagos (the Tera type follows the form);
- *   - Sword/Shield encounters in the overworld (they come from a 128-bit seed of the game) and every raid.
+ *   - every raid.
+ * Sword/Shield encounters in the overworld are marked `overworld`: PKHeX wants their EC, PID, IVs and size from one 32-bit seed.
  *
  * PKHeX is licensed under GPL-3.0 (https://github.com/kwsch/PKHeX); the data is pinned to one commit.
  */
@@ -61,7 +62,8 @@ function parseLine(line, game) {
   const tera = field(/\bTeraType = GemType\.(\w+)/);
   const gender = number("Gender");
   let since;
-  if (game === "swsh" && location >= 200) since = DLC_SINCE.crown;
+  // The Galarian legendary birds arrived with the Crown Tundra, wherever they are met.
+  if (game === "swsh" && (location >= 200 || [144, 145, 146].includes(species))) since = DLC_SINCE.crown;
   if (game === "sv" && location >= 132 && location <= 170) since = DLC_SINCE.kitakami;
   if (game === "sv" && location >= 172) since = DLC_SINCE.blueberry;
   return {
@@ -78,6 +80,7 @@ function parseLine(line, game) {
       version: VERSION[version],
       level,
       location,
+      ...((number("Form") ?? 0) !== 0 ? { form: number("Form") } : {}),
       moves: moves ? list(moves) : [],
       relearn: relearn ? list(relearn) : [],
       ability: ABILITY[field(/\bAbility = (\w+)/) ?? "Any12"],
@@ -95,7 +98,7 @@ function parseLine(line, game) {
   };
 }
 
-function parse(code, arrays, game, hatchOf) {
+function parse(code, arrays, game, hatchOf, hasForm) {
   const result = {};
   let current = null;
   for (const line of code.split("\n")) {
@@ -106,13 +109,12 @@ function parse(code, arrays, game, hatchOf) {
     }
     if (!current || !/^\s*new\(/.test(line)) continue;
     const parsed = parseLine(line, game);
-    if (!parsed || parsed.form !== 0) continue;
+    if (!parsed || (parsed.form !== 0 && !hasForm(parsed.species, parsed.form))) continue;
     const hatch = hatchOf(parsed.species);
     if (hatch === undefined || !noHatch.has(hatch)) continue;
     const { flags } = parsed;
     if (flags.gift || flags.titan || flags.egg || flags.shinyAlways) continue;
-    // Sword/Shield: only scripted encounters have a PID that is not tied to the overworld.
-    if (game === "swsh" && !flags.scripted) continue;
+    if (game === "swsh" && !flags.scripted) parsed.entry.overworld = true;
     // Ogerpon and Terapagos take their Tera type from the form.
     if (game === "sv" && (parsed.species === 1017 || parsed.species === 1024)) continue;
     (result[parsed.species] ??= []).push(parsed.entry);
@@ -127,8 +129,8 @@ const e9 = await source("Legality/Encounters/Data/Gen9/Encounters9.cs");
 
 const data = {
   commit: COMMIT,
-  swsh: parse(e8, ["StaticSWSH", "StaticSW", "StaticSH"], "swsh", (s) => swsh.species[s]?.hatchSpecies),
-  sv: parse(e9, ["Encounter_SV", "StaticSL", "StaticVL"], "sv", (s) => sv.species[s]?.hatchSpecies),
+  swsh: parse(e8, ["StaticSWSH", "StaticSW", "StaticSH"], "swsh", (s) => swsh.species[s]?.hatchSpecies, (s, f) => !!swsh.forms?.[`${s}-${f}`]),
+  sv: parse(e9, ["Encounter_SV", "StaticSL", "StaticVL"], "sv", (s) => sv.species[s]?.hatchSpecies, (s, f) => !!sv.forms?.[`${s}-${f}`]),
 };
 await writeFile(new URL("statics.json", OUT), JSON.stringify(data));
 console.log("statics written:", Object.keys(data.swsh).length, "swsh,", Object.keys(data.sv).length, "sv species");

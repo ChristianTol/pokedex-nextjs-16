@@ -9,7 +9,7 @@ import {
 } from "./build";
 import { MAX_LEVEL, storedExp } from "./experience";
 import { RELEASE_DATE, type EggGame } from "./games";
-import { FILE_STATS, calculateStats } from "./stats";
+import { FILE_STATS, calculateStats, natureIndex } from "./stats";
 import { HYPER_BIT } from "./za";
 
 /**
@@ -23,9 +23,13 @@ import { HYPER_BIT } from "./za";
  */
 export type GiftFileRequest = {
   game: EggGame;
-  /** National dex number; only the normal form can be made. */
+  /** National dex number. */
   species: number;
+  /** The form the game numbers it by; absent is the normal form. */
+  form?: number;
   level: number;
+  /** PokéAPI nature slug; the nature of a gift that lets the trainer have any. */
+  nature?: string;
   evs: Readonly<Record<string, number>>;
   ivs: Readonly<Record<string, number>>;
   /** PP of a move of the gift without PP Ups. */
@@ -57,7 +61,7 @@ function giftDateStamp(game: EggGame, gift: GiftData): number[] {
 
 /** Makes the file of a shiny Mystery Gift Pokémon, or says why it cannot. */
 export function buildGiftFile(request: GiftFileRequest, environment: Environment): BuildResult {
-  const gifts = giftsOf(request.game, request.species);
+  const gifts = giftsOf(request.game, request.species, request.form ?? 0);
   if (gifts.length === 0) return { ok: false, issues: [{ code: "not-in-game" }] };
   let failed: BuildResult | null = null;
   for (const gift of gifts) {
@@ -70,7 +74,7 @@ export function buildGiftFile(request: GiftFileRequest, environment: Environment
 
 function buildFromGift(request: GiftFileRequest, gift: GiftData, environment: Environment): BuildResult {
   const issues: Issue[] = [];
-  const data = speciesData(request.game, request.species);
+  const data = speciesData(request.game, request.species, request.form ?? 0);
   if (!data) return { ok: false, issues: [{ code: "not-in-game" }] };
 
   // The gift is handed over at its level; a Pokémon cannot be lower than that.
@@ -93,13 +97,19 @@ function buildFromGift(request: GiftFileRequest, gift: GiftData, environment: En
 
   if (issues.length > 0 || !abilityNumber) return { ok: false, issues };
 
+  // A gift with any nature has the nature of the build.
+  const nature = gift.nature >= 0 ? gift.nature : natureIndex(request.nature ?? "");
+  if (nature === null) return { ok: false, issues: [{ code: "nature-unknown" }] };
+
   // The IVs of the gift are fixed. A stat the build wants at 31 is hyper trained when the level allows it.
   const hyperLevel = HYPER_TRAIN_LEVEL[request.game];
-  const effectiveIvs = [...gift.ivs];
+  // An IV the gift leaves random follows the build, as far as the perfect ones the gift promises allow.
+  const stored = gift.ivs.map((iv, index) => (iv >= 0 ? iv : wantedIvs[index]));
+  const effectiveIvs = [...stored];
   let hyperTrained = 0;
   let ivsDiffer = false;
   gift.ivs.forEach((iv, index) => {
-    if (iv === wantedIvs[index]) return;
+    if (iv < 0 || iv === wantedIvs[index]) return;
     if (wantedIvs[index] === MAX_IV && level >= hyperLevel) {
       hyperTrained |= 1 << HYPER_BIT[index];
       effectiveIvs[index] = MAX_IV;
@@ -107,6 +117,16 @@ function buildFromGift(request: GiftFileRequest, gift: GiftData, environment: En
       ivsDiffer = true;
     }
   });
+  let perfect = stored.filter((iv) => iv === MAX_IV).length;
+  const raise = gift.ivs.map((iv, index) => index).filter((index) => gift.ivs[index] < 0).sort((a, b) => stored[b] - stored[a]);
+  for (const index of raise) {
+    if (perfect >= (gift.flawless ?? 0)) break;
+    if (stored[index] === MAX_IV) continue;
+    stored[index] = MAX_IV;
+    effectiveIvs[index] = MAX_IV;
+    perfect++;
+    ivsDiffer = true;
+  }
 
   const notes: Issue[] = [{ code: "mystery-gift" }];
   if (ivsDiffer) notes.push({ code: "gift-ivs" });
@@ -116,7 +136,7 @@ function buildFromGift(request: GiftFileRequest, gift: GiftData, environment: En
   const pid = ((((gift.tid ^ gift.sid ^ gift.pidLow ^ shinyXor) & 0xffff) << 16) | gift.pidLow) >>> 0;
   const ec = pickEncryptionConstant(random, pid);
   const evs = FILE_STATS.map((stat) => request.evs[stat] ?? 0);
-  const stats = calculateStats(data.stats, effectiveIvs, evs, level, gift.nature);
+  const stats = calculateStats(data.stats, effectiveIvs, evs, level, nature);
 
   const out = new Uint8Array(PARTY_SIZE);
   const view = new DataView(out.buffer);
@@ -130,14 +150,15 @@ function buildFromGift(request: GiftFileRequest, gift: GiftData, environment: En
 
   u32(0x00, ec);
   u16(0x08, request.species);
+  u16(0x24, request.form ?? 0);
   u16(0x0c, gift.tid);
   u16(0x0e, gift.sid);
   u32(0x10, storedExp(data.growth, level));
   u16(0x14, abilityId);
   u8(0x16, abilityNumber);
   u32(0x1c, pid);
-  u8(0x20, gift.nature);
-  u8(0x21, gift.nature);
+  u8(0x20, nature);
+  u8(0x21, nature);
   u8(0x22, (sv ? gift.gender << 1 : gift.gender << 2) | 1); // the lowest bit: a fateful encounter
   FILE_STATS.forEach((_, index) => u8(0x26 + index, evs[index]));
   text(0x58, NAMES.species[request.species]);
@@ -148,7 +169,7 @@ function buildFromGift(request: GiftFileRequest, gift: GiftData, environment: En
   // A gift teaches its moves again at the Move Reminder, so the file has to list those and no others.
   gift.relearn.forEach((move, index) => u16(0x82 + index * 2, move));
   u16(0x8a, stats[0]);
-  u32(0x8c, gift.ivs.reduce((bits, iv, index) => bits | (iv << (5 * index)), 0));
+  u32(0x8c, stored.reduce((bits, iv, index) => bits | (iv << (5 * index)), 0));
   text(0xf8, gift.ot);
   u8(0x112, data.friendship);
   const stamp = giftDateStamp(request.game, gift);

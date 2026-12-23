@@ -7,7 +7,8 @@ export function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const game = pkhexGameOf(searchParams.get("game"));
   const species = Number(searchParams.get("species"));
-  const rules = game && Number.isInteger(species) ? pkhexRules(game, species) : null;
+  const form = Number(searchParams.get("form") ?? 0);
+  const rules = game && Number.isInteger(species) && Number.isInteger(form) ? pkhexRules(game, species, form) : null;
   if (!rules) return NextResponse.json({ error: "No file for this" }, { status: 404 });
   return NextResponse.json(rules, { headers: { "Cache-Control": "public, max-age=86400" } });
 }
