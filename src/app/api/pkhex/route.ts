@@ -4,6 +4,23 @@ import { getExportDetail } from "@/lib/pokeapi/detail/export";
 import { exportPokemon, parseExportBody } from "@/lib/pkhex/export";
 
 /**
+ * Random numbers from the system's source, taken a block at a time. The search
+ * for a seed in Legends: Z-A draws two numbers per seed it tries, up to millions
+ * for a shiny; one call to `crypto.getRandomValues` per number was most of that time.
+ */
+function randomSource(): () => number {
+  const block = new Uint32Array(8192);
+  let next = block.length;
+  return () => {
+    if (next === block.length) {
+      crypto.getRandomValues(block);
+      next = 0;
+    }
+    return block[next++];
+  };
+}
+
+/**
  * The Pokémon file of a build, for PKHeX. The file is only made here, on the
  * server, from the rules in lib/pkhex, so no request can get a file that
  * breaks them. Nothing about the trainer is stored.
@@ -22,7 +39,7 @@ export async function POST(request: Request) {
   const result = await exportPokemon(
     body,
     {
-      random: () => crypto.getRandomValues(new Uint32Array(1))[0],
+      random: randomSource(),
       now: new Date(),
     },
     {
