@@ -16,6 +16,7 @@ import type { PokemonDetail } from "@/lib/pokeapi/detail";
 import { formatName } from "@/lib/pokedex/format";
 import { abilityDescriptionForGame } from "@/lib/pokedex/game-detail";
 import { gameHasAbilities } from "@/lib/pokedex/games";
+import { pkhexGameOf } from "@/lib/pkhex/games";
 import {
   natureStatEffect,
   RADAR_CHART_STAT_CEILING,
@@ -794,7 +795,7 @@ function BuildCard({
       ) : (
         <p className="text-sm text-muted">{t("detail.noTrainingAdvice")}</p>
       )}
-      {advice && game && (
+      {advice && game && pkhexGameOf(game) && (
         <div className="border-t border-border/50 pt-3">
           <LegalBuildIndicator
             moves={exportMoves?.map((move) => move.name) ?? null}
