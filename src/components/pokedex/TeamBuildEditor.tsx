@@ -22,7 +22,7 @@ import {
   formForPickedItem,
   formItem,
 } from "@/lib/pokedex/battle-items";
-import { formatGame } from "@/lib/pokedex/games";
+import { formatGame, gameHasAbilities } from "@/lib/pokedex/games";
 import { learnableMoves } from "@/lib/pokedex/learnable-moves";
 import {
   BUILD_STAT_ORDER,
@@ -361,7 +361,7 @@ export function TeamBuildEditor({ id, name, build, onChange, onClose }: Props) {
               </select>
             </label>
 
-            {detail.abilities.length > 0 && (
+            {detail.abilities.length > 0 && gameHasAbilities(game) && (
               <label className={LABEL}>
                 {t("detail.buildAbility")}
                 <select

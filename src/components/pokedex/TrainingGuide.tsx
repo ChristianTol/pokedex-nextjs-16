@@ -15,6 +15,7 @@ import type { MessageKey } from "@/lib/i18n/messages";
 import type { PokemonDetail } from "@/lib/pokeapi/detail";
 import { formatName } from "@/lib/pokedex/format";
 import { abilityDescriptionForGame } from "@/lib/pokedex/game-detail";
+import { gameHasAbilities } from "@/lib/pokedex/games";
 import {
   natureStatEffect,
   RADAR_CHART_STAT_CEILING,
@@ -531,7 +532,7 @@ function BuildCard({
         // Fields on the left and the chart on the right once there is room.
         <div className="grid min-w-0 gap-5 @2xl:grid-cols-2 @2xl:items-start">
           <div className="flex min-w-0 flex-col gap-3">
-            {detail.abilities.length > 0 && (
+            {detail.abilities.length > 0 && gameHasAbilities(game) && (
               <div className="grid min-w-0 gap-1">
                 <FieldHeader
                   label={t("detail.buildAbility")}

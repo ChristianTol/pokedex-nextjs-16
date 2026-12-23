@@ -139,7 +139,8 @@ export async function exportPokemon(
   }
 
   let ability: number | undefined;
-  if (body.ability !== null) {
+  // Legends: Z-A has no abilities: the file gets the Pokémon's first, whatever the build says.
+  if (body.ability !== null && game !== "za") {
     // Only an ability of this Pokémon counts, whatever the id of the slug is.
     const listed = detail.abilities.some((entry) => entry.name === body.ability);
     const id = abilityIdOf(body.ability);

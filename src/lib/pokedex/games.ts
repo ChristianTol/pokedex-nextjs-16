@@ -234,3 +234,11 @@ const SPRITE_KEYS: Record<string, string[]> = {
 export function spriteKeys(versionGroup: string): string[] {
   return SPRITE_KEYS[versionGroup] ?? [versionGroup];
 }
+
+/** The version groups of Legends: Z-A, a game without abilities (PokéAPI lists the general ones). */
+const GAMES_WITHOUT_ABILITIES = new Set(["legends-za", "mega-dimension"]);
+
+/** Whether the game has abilities that a build can choose. */
+export function gameHasAbilities(game: string | null | undefined): boolean {
+  return !game || !GAMES_WITHOUT_ABILITIES.has(game);
+}
