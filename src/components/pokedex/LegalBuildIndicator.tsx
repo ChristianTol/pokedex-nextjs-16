@@ -27,7 +27,11 @@ export function LegalBuildIndicator({
   if (check.status === "checking") {
     return (
       <p role="status" className="flex items-center gap-2 text-xs text-muted">
-        <span aria-hidden="true" className="size-4 shrink-0 animate-pulse rounded-full bg-surface-muted" />
+        {/* Takes the colour of the text (muted), so it stands out in the light and the dark theme. */}
+        <span
+          aria-hidden="true"
+          className="size-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent"
+        />
         {t("pkhex.checking")}
       </p>
     );

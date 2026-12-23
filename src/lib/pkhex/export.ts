@@ -1,4 +1,4 @@
-import type { PokemonDetail } from "@/lib/pokeapi/detail/types";
+import type { ExportDetail } from "@/lib/pokeapi/detail/export";
 import {
   buildPokemonFile,
   type BuildResult,
@@ -95,7 +95,7 @@ export function parseExportBody(raw: unknown): ExportBody | null {
 
 /** What is fetched from PokéAPI; passed in so the rules can be tested without a network. */
 export type ExportSources = {
-  detail: (speciesId: number, formId: number) => Promise<PokemonDetail>;
+  detail: (speciesId: number, formId: number) => Promise<ExportDetail>;
   /** PP of a move without PP Ups; null when PokéAPI has none. */
   movePp: (slug: string) => Promise<number | null>;
 };
@@ -122,7 +122,7 @@ export async function exportPokemon(
     if (id === null) return { ok: false, issues: [{ code: "move-unknown", detail: slug }] };
     moveIds.push(id);
   }
-  let detail: PokemonDetail;
+  let detail: ExportDetail;
   let movePps: (number | null)[];
   try {
     [detail, movePps] = await Promise.all([

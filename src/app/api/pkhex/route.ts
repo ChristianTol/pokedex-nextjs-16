@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { fetchPokeApi } from "@/lib/pokeapi/client";
-import { getPokemonDetail } from "@/lib/pokeapi/detail";
+import { getExportDetail } from "@/lib/pokeapi/detail/export";
 import { exportPokemon, parseExportBody } from "@/lib/pkhex/export";
 
 /**
@@ -26,7 +26,7 @@ export async function POST(request: Request) {
       now: new Date(),
     },
     {
-      detail: (speciesId, formId) => getPokemonDetail(speciesId, formId),
+      detail: (speciesId, formId) => getExportDetail(speciesId, formId),
       // The PP of a move is no part of what makes a file legal, so a check does not wait for PokéAPI for it.
       movePp: async (slug) => (checkOnly ? null : (await fetchPokeApi<{ pp: number | null }>(`/move/${slug}`)).pp),
     },
