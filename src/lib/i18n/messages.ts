@@ -190,7 +190,12 @@ const nl = {
   "pkhex.unsupported": "Voor deze game kan geen PKHeX-bestand worden gemaakt. Dat kan alleen voor Sword/Shield, Scarlet/Violet en Legends: Z-A.",
   "pkhex.problems": "Dit bestand kan niet worden gemaakt:",
 
-  "pkhex.legal": "Legale build: te downloaden voor PKHeX",
+  "pkhex.legal": "Voldoet aan de PKHeX-legaliteitscontrole.",
+  "pkhex.warning.title": "Waarschuwing",
+  "pkhex.warning.text": "Het gebruik van gegenereerde Pokémon kan de regels van Nintendo overtreden en kan leiden tot een ban. Gebruik op eigen risico.",
+  "pkhex.warning.check": "Ik begrijp het risico en ga akkoord",
+  "pkhex.warning.accept": "Downloaden",
+  "pkhex.warning.cancel": "Annuleren",
 
   "pkhex.checking": "Legaliteit controleren…",
 
@@ -751,7 +756,12 @@ const en: Messages = {
   "pkhex.unsupported": "A PKHeX file cannot be made for this game. That is only possible for Sword/Shield, Scarlet/Violet and Legends: Z-A.",
   "pkhex.problems": "This file cannot be made:",
 
-  "pkhex.legal": "Legal build: can be downloaded for PKHeX",
+  "pkhex.legal": "Passes PKHeX legality check.",
+  "pkhex.warning.title": "Warning",
+  "pkhex.warning.text": "Using generated Pokémon may break Nintendo's rules and can get you banned. Use at your own risk.",
+  "pkhex.warning.check": "I understand the risk and accept",
+  "pkhex.warning.accept": "Download",
+  "pkhex.warning.cancel": "Cancel",
 
   "pkhex.checking": "Checking legality…",
 
@@ -1308,7 +1318,12 @@ const de: Messages = {
   "pkhex.unsupported": "Für dieses Spiel kann keine PKHeX-Datei erstellt werden. Das geht nur für Schwert/Schild, Karmesin/Purpur und Legenden: Z-A.",
   "pkhex.problems": "Diese Datei kann nicht erstellt werden:",
 
-  "pkhex.legal": "Legaler Build: für PKHeX herunterladbar",
+  "pkhex.legal": "Besteht die PKHeX-Legalitätsprüfung.",
+  "pkhex.warning.title": "Warnung",
+  "pkhex.warning.text": "Die Verwendung generierter Pokémon kann gegen die Regeln von Nintendo verstoßen und zu einem Bann führen. Nutzung auf eigene Gefahr.",
+  "pkhex.warning.check": "Ich verstehe das Risiko und stimme zu",
+  "pkhex.warning.accept": "Herunterladen",
+  "pkhex.warning.cancel": "Abbrechen",
 
   "pkhex.checking": "Legalität wird geprüft…",
 
@@ -1865,7 +1880,12 @@ const fr: Messages = {
   "pkhex.unsupported": "Aucun fichier PKHeX ne peut être créé pour ce jeu. C'est possible seulement pour Épée/Bouclier, Écarlate/Violet et Légendes : Z-A.",
   "pkhex.problems": "Ce fichier ne peut pas être créé :",
 
-  "pkhex.legal": "Build légal : téléchargeable pour PKHeX",
+  "pkhex.legal": "Réussit la vérification de légalité de PKHeX.",
+  "pkhex.warning.title": "Avertissement",
+  "pkhex.warning.text": "Utiliser des Pokémon générés peut enfreindre les règles de Nintendo et entraîner un bannissement. À utiliser à vos propres risques.",
+  "pkhex.warning.check": "Je comprends le risque et j’accepte",
+  "pkhex.warning.accept": "Télécharger",
+  "pkhex.warning.cancel": "Annuler",
 
   "pkhex.checking": "Vérification de la légalité…",
 
@@ -2422,7 +2442,12 @@ const ja: Messages = {
   "pkhex.unsupported": "このゲームではPKHeXファイルを作成できません。作成できるのは、ソード・シールド、スカーレット・バイオレット、Pokémon LEGENDS Z-Aだけです。",
   "pkhex.problems": "このファイルは作成できません:",
 
-  "pkhex.legal": "正規ビルド: PKHeX用にダウンロードできます",
+  "pkhex.legal": "PKHeXの正規チェックに合格しています。",
+  "pkhex.warning.title": "警告",
+  "pkhex.warning.text": "生成したポケモンの使用はNintendoの規約に違反する可能性があり、BANされる恐れがあります。自己責任でご利用ください。",
+  "pkhex.warning.check": "リスクを理解し、同意します",
+  "pkhex.warning.accept": "ダウンロード",
+  "pkhex.warning.cancel": "キャンセル",
 
   "pkhex.checking": "正規かどうかを確認中…",
 
@@ -2977,7 +3002,12 @@ const es: Messages = {
   "pkhex.unsupported": "No se puede crear un archivo de PKHeX para este juego. Solo es posible para Espada/Escudo, Escarlata/Púrpura y Leyendas: Z-A.",
   "pkhex.problems": "No se puede crear este archivo:",
 
-  "pkhex.legal": "Build legal: se puede descargar para PKHeX",
+  "pkhex.legal": "Supera la comprobación de legalidad de PKHeX.",
+  "pkhex.warning.title": "Advertencia",
+  "pkhex.warning.text": "Usar Pokémon generados puede infringir las normas de Nintendo y puede provocar un baneo. Úsalo bajo tu propio riesgo.",
+  "pkhex.warning.check": "Entiendo el riesgo y lo acepto",
+  "pkhex.warning.accept": "Descargar",
+  "pkhex.warning.cancel": "Cancelar",
 
   "pkhex.checking": "Comprobando legalidad…",
 
@@ -3535,7 +3565,12 @@ const it: Messages = {
   "pkhex.unsupported": "Per questo gioco non si può creare un file per PKHeX. Si può solo per Spada/Scudo, Scarlatto/Violetto e Leggende: Z-A.",
   "pkhex.problems": "Questo file non può essere creato:",
 
-  "pkhex.legal": "Build legale: scaricabile per PKHeX",
+  "pkhex.legal": "Supera il controllo di legalità di PKHeX.",
+  "pkhex.warning.title": "Avviso",
+  "pkhex.warning.text": "Usare Pokémon generati può violare le regole di Nintendo e causare un ban. Usalo a tuo rischio.",
+  "pkhex.warning.check": "Comprendo il rischio e accetto",
+  "pkhex.warning.accept": "Scarica",
+  "pkhex.warning.cancel": "Annulla",
 
   "pkhex.checking": "Verifica della legalità…",
 
@@ -4093,7 +4128,12 @@ const ko: Messages = {
   "pkhex.unsupported": "이 게임에서는 PKHeX 파일을 만들 수 없습니다. 소드·실드, 스칼렛·바이올렛, Pokémon LEGENDS Z-A에서만 만들 수 있습니다.",
   "pkhex.problems": "이 파일을 만들 수 없습니다:",
 
-  "pkhex.legal": "합법 빌드: PKHeX용으로 다운로드할 수 있습니다",
+  "pkhex.legal": "PKHeX 합법성 검사를 통과했습니다.",
+  "pkhex.warning.title": "경고",
+  "pkhex.warning.text": "생성된 포켓몬을 사용하면 Nintendo의 규칙을 위반할 수 있으며 이용 정지를 당할 수 있습니다. 본인 책임하에 사용하세요.",
+  "pkhex.warning.check": "위험을 이해하며 동의합니다",
+  "pkhex.warning.accept": "다운로드",
+  "pkhex.warning.cancel": "취소",
 
   "pkhex.checking": "합법 여부 확인 중…",
 

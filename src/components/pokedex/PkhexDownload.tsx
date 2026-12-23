@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { useDownloadWarning } from "@/hooks/useDownloadWarning";
 import { useLanguage } from "@/hooks/useLanguage";
 import { usePkhexCheck, type Issue } from "@/hooks/usePkhexCheck";
 import { useTrainers } from "@/hooks/useTrainers";
@@ -63,6 +65,9 @@ export function PkhexDownload({
   const [issues, setIssues] = useState<Issue[] | null>(null);
   /** What the file did differently from the build; the server names it in a header. */
   const [notes, setNotes] = useState<string[]>([]);
+  const { accepted, accept } = useDownloadWarning();
+  const [warning, setWarning] = useState(false);
+  const [agreed, setAgreed] = useState(false);
   const check = usePkhexCheck(build, moves);
   const game = pkhexGameOf(build.game);
   if (!game) {
@@ -72,6 +77,11 @@ export function PkhexDownload({
 
   const trainer = trainerForGame(trainers, build.game);
   const hasTrainer = Object.keys(trainer).length > 0;
+
+  function closeWarning() {
+    setWarning(false);
+    setAgreed(false);
+  }
 
   async function download() {
     setBusy(true);
@@ -121,7 +131,7 @@ export function PkhexDownload({
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => void download()}
+              onClick={() => (accepted ? void download() : setWarning(true))}
               disabled={busy || moves === null}
               aria-label={
                 busy
@@ -156,6 +166,18 @@ export function PkhexDownload({
             </button>
           </div>
         </div>
+      )}
+      {warning && (
+        <WarningDialog
+          agreed={agreed}
+          onAgreed={setAgreed}
+          onCancel={closeWarning}
+          onAccept={() => {
+            accept();
+            closeWarning();
+            void download();
+          }}
+        />
       )}
       {!hasTrainer && (
         <p className="text-xs text-muted">{t("pkhex.noTrainer")}</p>
@@ -197,5 +219,101 @@ export function PkhexDownload({
         </div>
       )}
     </section>
+  );
+}
+
+/** The one-time warning before the first download; it has to be ticked and accepted. */
+function WarningDialog({
+  agreed,
+  onAgreed,
+  onCancel,
+  onAccept,
+}: {
+  agreed: boolean;
+  onAgreed: (value: boolean) => void;
+  onCancel: () => void;
+  onAccept: () => void;
+}) {
+  const { t } = useLanguage();
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        onCancel();
+      }
+    }
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => document.removeEventListener("keydown", onKeyDown, true);
+  }, [onCancel]);
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-3 backdrop-blur-sm"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onCancel();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("pkhex.warning.title")}
+        className="grid w-full max-w-sm gap-4 rounded-2xl border border-border bg-background p-5 text-sm shadow-xl"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          className="mx-auto size-12 text-amber-500"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
+          <path d="M12 9v4m0 4h.01" />
+        </svg>
+        <p className="text-center font-medium">{t("pkhex.warning.text")}</p>
+        <label className="flex cursor-pointer items-start gap-2">
+          <input
+            type="checkbox"
+            checked={agreed}
+            onChange={(event) => onAgreed(event.target.checked)}
+            className="mt-0.5 size-4 shrink-0"
+          />
+          <span>{t("pkhex.warning.check")}</span>
+        </label>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="h-9 flex-1 rounded-lg border border-border bg-surface px-3 font-medium transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-selected"
+          >
+            {t("pkhex.warning.cancel")}
+          </button>
+          <button
+            type="button"
+            onClick={onAccept}
+            disabled={!agreed}
+            className="inline-flex h-9 flex-1 items-center justify-center gap-2 rounded-lg border border-selected bg-selected px-3 font-medium text-selected-text transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-selected disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              className="size-5 shrink-0"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+            </svg>
+            {t("pkhex.warning.accept")}
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body,
   );
 }
