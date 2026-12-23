@@ -152,7 +152,11 @@ export function PkhexDownload({
   const game = pkhexGameOf(build.game);
   if (!game) {
     // Say why there is no button, instead of leaving it out.
-    return <InfoBox>{t("pkhex.unsupported")}</InfoBox>;
+    return (
+      <section className="grid border-t border-border/50 pt-3">
+        <InfoBox>{t("pkhex.unsupported")}</InfoBox>
+      </section>
+    );
   }
 
   const trainer = trainerForGame(trainers, build.game);
