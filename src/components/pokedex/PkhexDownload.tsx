@@ -27,6 +27,7 @@ const KNOWN_ISSUES = new Set([
   "trainer-ids-invalid",
   "form-unsupported",
   "game-unsupported",
+  "shiny-locked",
   "unavailable",
 ]);
 
@@ -34,6 +35,24 @@ function issueKey(code: string): MessageKey {
   // An evolution that cannot be reached is as good as one with conditions of its own.
   const known = code === "evolution-unreachable" ? "evolution-special" : code;
   return `pkhex.issue.${KNOWN_ISSUES.has(known) ? known : "invalid"}` as MessageKey;
+}
+
+/**
+ * Reasons that say what the file maker cannot do, not that the build breaks a rule of the game:
+ * when all reasons are of this kind the build is not called illegal.
+ */
+const LIMITS = new Set(["cannot-hatch", "evolution-trade", "evolution-special", "evolution-unreachable", "form-unsupported"]);
+
+/** The heading above the reasons a file cannot be made. */
+export function issuesHeading(
+  t: (key: MessageKey) => string,
+  issues: readonly Issue[],
+): string {
+  return t(
+    issues.length > 0 && issues.every((issue) => LIMITS.has(issue.code))
+      ? "pkhex.noFile"
+      : "pkhex.illegal",
+  );
 }
 
 /** The sentence for one reason the server gave. */
@@ -197,7 +216,7 @@ export function PkhexDownload({
           role="status"
           className="grid gap-1 text-xs text-red-600 dark:text-red-400"
         >
-          <p className="font-medium">{t("pkhex.illegal")}</p>
+          <p className="font-medium">{issuesHeading(t, check.issues)}</p>
           <ul className="list-disc pl-5">
             {check.issues.map((issue, index) => (
               <li key={`${issue.code}-${index}`}>{issueText(t, issue)}</li>

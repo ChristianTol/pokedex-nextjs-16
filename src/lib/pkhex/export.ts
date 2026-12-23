@@ -5,10 +5,11 @@ import {
   type Environment,
   type MoveRequest,
 } from "./build";
-import { abilityIdOf, giftsOf, moveIdOf, speciesData } from "./data";
+import { abilityIdOf, canHatchAsEgg, giftsOf, moveIdOf, speciesData, staticsOf } from "./data";
 import { pkhexGameOf } from "./games";
 import { evolutionRequirement, pathTo } from "./evolution";
 import { buildGiftFile } from "./gift";
+import { buildStaticFile } from "./static";
 import { buildZaFile } from "./za";
 import { FILE_STATS } from "./stats";
 
@@ -185,6 +186,33 @@ export async function exportPokemon(
     );
     return buildGiftFile(
       { game, species: body.speciesId, level: body.level, evs: body.evs, ivs: body.ivs, pp: (move) => pps.get(move) ?? 5 },
+      environment,
+    );
+  }
+  // A Pokémon that cannot hatch is met as a fixed encounter, where the game has one.
+  const statics = canHatchAsEgg(data!.hatchSpecies) ? [] : staticsOf(game, body.speciesId);
+  if (statics.length > 0) {
+    const pps = new Map<number, number>();
+    await Promise.all(
+      [...new Set(statics.flatMap((encounter) => encounter.moves))].map(async (id) => {
+        const pp = await sources.movePp(String(id)).catch(() => null);
+        if (pp) pps.set(id, pp);
+      }),
+    );
+    return buildStaticFile(
+      {
+        game,
+        species: body.speciesId,
+        level: body.level,
+        nature: body.nature,
+        evs: body.evs,
+        ivs: body.ivs,
+        ability,
+        moves,
+        trainer: body.trainer,
+        shiny: body.shiny,
+        pp: (move) => pps.get(move) ?? 5,
+      },
       environment,
     );
   }

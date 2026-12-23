@@ -3,6 +3,7 @@ import svJson from "@/data/pkhex/sv.json";
 import zaJson from "@/data/pkhex/za.json";
 import namesJson from "@/data/pkhex/names.json";
 import giftsJson from "@/data/pkhex/gifts.json";
+import staticsJson from "@/data/pkhex/statics.json";
 
 import { nameKey } from "./name-key";
 import type { EggGame, PkhexGame } from "./games";
@@ -109,6 +110,47 @@ export type GiftData = {
   /** The days the gift can be received: [year, month, day], then an end [year, month, day] when it has one. */
   window?: number[];
 };
+
+/**
+ * A fixed encounter of a species that cannot hatch (a legendary met at one place, at one level), as PKHeX has it.
+ * The file of such a Pokémon is made as that encounter.
+ */
+export type StaticData = {
+  /** The game version the encounter is in: 44 Sword, 45 Shield, 50 Scarlet, 51 Violet. */
+  version: number;
+  level: number;
+  location: number;
+  /** The moves it starts with; empty is the last four it learns by that level. */
+  moves: number[];
+  /** The relearn moves the encounter has. */
+  relearn: number[];
+  /** -1 any of the three, 0 the first or second, 1 only the first, 2 only the second, 4 only the hidden one. */
+  ability: number;
+  /** At least this many IVs are 31. */
+  flawless: number;
+  /** Fixed IVs in the order of the file; null when they are not fixed. */
+  ivs: number[] | null;
+  /** 0 male, 1 female, -1 either. */
+  gender: number;
+  /** The fixed nature, -1 for any. */
+  nature: number;
+  shinyNever: boolean;
+  dynamax: number;
+  fateful: boolean;
+  /** Scarlet/Violet: 0 first type of the species, otherwise the type number plus 2. */
+  tera: number;
+  /** Scarlet/Violet: the fixed size; 0 when it is random. */
+  size: number;
+  /** The expansion it comes with, as [year, month, day]. */
+  since?: number[];
+};
+
+const STATICS = staticsJson as unknown as Record<EggGame, Record<string, StaticData[]>>;
+
+/** The fixed encounters of a species in a game; empty when it has none we can make. */
+export function staticsOf(game: EggGame, species: number): readonly StaticData[] {
+  return STATICS[game]?.[species] ?? [];
+}
 
 const GIFTS = giftsJson as unknown as Partial<Record<PkhexGame, Record<string, GiftData[]>>>;
 

@@ -38,10 +38,14 @@ export type IssueCode =
   | "game-unsupported"
   | "form-unsupported"
   | "unavailable"
+  | "shiny-locked"
   // Not reasons to refuse a file but things to say about it.
   | "mystery-gift"
   | "gift-ivs"
-  | "gift-nature";
+  | "gift-nature"
+  | "static"
+  | "static-ivs"
+  | "static-nature";
 
 export type Issue = { code: IssueCode; detail?: string | number };
 
@@ -404,7 +408,7 @@ export function buildPokemonFile(
  * A PID that is not shiny for this trainer (its XOR with the IDs is 16 or
  * more), or a square shiny one (XOR 0) when `shiny`.
  */
-function pickPid(random: () => number, tid16: number, sid16: number, shiny: boolean): number {
+export function pickPid(random: () => number, tid16: number, sid16: number, shiny: boolean): number {
   const pid = random() >>> 0;
   if (shiny) {
     const low = pid & 0xffff;

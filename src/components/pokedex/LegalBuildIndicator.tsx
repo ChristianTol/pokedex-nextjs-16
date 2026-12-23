@@ -4,7 +4,7 @@ import { useLanguage } from "@/hooks/useLanguage";
 import { usePkhexCheck } from "@/hooks/usePkhexCheck";
 import type { MessageKey } from "@/lib/i18n/messages";
 import type { ExportBody } from "@/lib/pkhex/export";
-import { issueText } from "./PkhexDownload";
+import { issueText, issuesHeading } from "./PkhexDownload";
 
 /**
  * Says whether the file for PKHeX can be made of a build: the server checks
@@ -89,7 +89,7 @@ export function LegalBuildIndicator({
         >
           <path d="M6 6l12 12M18 6 6 18" />
         </svg>
-        {t("pkhex.illegal")}
+        {issuesHeading(t, check.issues)}
       </p>
       <ul className="list-disc pl-5">
         {check.issues.map((issue, index) => (

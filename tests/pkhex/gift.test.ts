@@ -124,8 +124,8 @@ describe("the shiny Mystery Gifts", () => {
   });
 
   it("keeps making ordinary files for everything else", async () => {
-    // Not shiny: still no egg to hatch Zacian from.
-    const plain = await make(body({ shiny: undefined }), zacian);
-    expect(!plain.ok && plain.issues).toEqual([{ code: "cannot-hatch" }]);
+    // Not shiny: no egg to hatch Zacian from, but it is met in the game, so it is that encounter and not the gift.
+    const plain = await make(body({ shiny: undefined, level: 70 }), zacian);
+    expect(plain.ok && plain.notes?.map((note) => note.code)).toEqual(["static"]);
   });
 });
