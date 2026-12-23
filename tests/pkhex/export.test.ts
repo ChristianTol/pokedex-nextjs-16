@@ -155,9 +155,9 @@ describe("exporting a build", () => {
     expect(await codes(body({ game: "red-blue" }))).toEqual(["game-unsupported"]);
   });
 
-  it("refuses other forms", async () => {
+  it("refuses forms that only exist in battle", async () => {
     const mega = detail({ id: 6, pokemonId: 10_034, name: "charizard-mega-x", forms: [{ id: 6, name: "charizard", isDefault: true }, { id: 10_034, name: "charizard-mega-x", isDefault: false }] });
-    expect(await codes(body({ speciesId: 6, formId: 10_034 }), mega)).toEqual(["form-unsupported"]);
+    expect(await codes(body({ speciesId: 6, formId: 10_034 }), mega)).toEqual(["form-battle-only"]);
   });
 
   it("refuses an ability that is not the Pokémon's, or a move it cannot have", async () => {

@@ -37,6 +37,7 @@ export type IssueCode =
   | "ivs-from-seed"
   | "game-unsupported"
   | "form-unsupported"
+  | "form-battle-only"
   | "unavailable"
   | "shiny-locked"
   // Not reasons to refuse a file but things to say about it.

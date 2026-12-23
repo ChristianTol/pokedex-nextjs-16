@@ -139,6 +139,10 @@ export async function exportPokemon(
   if (detail.id !== body.speciesId || detail.pokemonId !== body.formId) {
     return { ok: false, issues: [{ code: "form-unsupported" }] };
   }
+  // Mega, Primal and Gigantamax forms only exist in battle: there is no file of them to make.
+  if (/-(mega|primal|gmax|eternamax|ultra)(-|$)/.test(detail.name)) {
+    return { ok: false, issues: [{ code: "form-battle-only" }] };
+  }
   // A form other than the normal one is made when we know the number the game gives it.
   const form = isNormalForm ? 0 : formNumberOf(detail.name, body.speciesId);
   if (form === null || (form !== 0 && game === "za")) {

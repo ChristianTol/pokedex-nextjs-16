@@ -4,7 +4,7 @@ import { useLanguage } from "@/hooks/useLanguage";
 import { usePkhexCheck } from "@/hooks/usePkhexCheck";
 import type { MessageKey } from "@/lib/i18n/messages";
 import type { ExportBody } from "@/lib/pkhex/export";
-import { issueText, issuesHeading } from "./PkhexDownload";
+import { IssueNotice, issueText } from "./PkhexDownload";
 
 /**
  * Says whether the file for PKHeX can be made of a build: the server checks
@@ -74,28 +74,5 @@ export function LegalBuildIndicator({
     );
   }
 
-  return (
-    <div role="status" className="grid gap-1 text-xs text-red-600 dark:text-red-400">
-      <p className="flex items-center gap-2 font-medium">
-        <svg
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-          className="size-4 shrink-0"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M6 6l12 12M18 6 6 18" />
-        </svg>
-        {issuesHeading(t, check.issues)}
-      </p>
-      <ul className="list-disc pl-5">
-        {check.issues.map((issue, index) => (
-          <li key={`${issue.code}-${index}`}>{issueText(t, issue)}</li>
-        ))}
-      </ul>
-    </div>
-  );
+  return <IssueNotice issues={check.issues} />;
 }

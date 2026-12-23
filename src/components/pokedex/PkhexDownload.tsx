@@ -26,6 +26,7 @@ const KNOWN_ISSUES = new Set([
   "ot-invalid",
   "trainer-ids-invalid",
   "form-unsupported",
+  "form-battle-only",
   "game-unsupported",
   "shiny-locked",
   "unavailable",
@@ -41,7 +42,7 @@ function issueKey(code: string): MessageKey {
  * Reasons that say what the file maker cannot do, not that the build breaks a rule of the game:
  * when all reasons are of this kind the build is not called illegal.
  */
-const LIMITS = new Set(["cannot-hatch", "evolution-trade", "evolution-special", "evolution-unreachable", "form-unsupported"]);
+const LIMITS = new Set(["cannot-hatch", "evolution-trade", "evolution-special", "evolution-unreachable", "form-unsupported", "form-battle-only"]);
 
 /** The heading above the reasons a file cannot be made. */
 export function issuesHeading(
@@ -52,6 +53,54 @@ export function issuesHeading(
     issues.length > 0 && issues.every((issue) => LIMITS.has(issue.code))
       ? "pkhex.noFile"
       : "pkhex.illegal",
+  );
+}
+
+const isLimit = (issues: readonly Issue[]) => issues.length > 0 && issues.every((issue) => LIMITS.has(issue.code));
+
+/**
+ * Why a build has no file. A limit (no egg, a form that only exists in battle) is calm information in a
+ * quiet box; a build that breaks a rule of the game is a problem and stays red.
+ */
+export function IssueNotice({ issues }: { issues: readonly Issue[] }) {
+  const { t } = useLanguage();
+  const limit = isLimit(issues);
+  const list =
+    issues.length === 1 ? (
+      <p>{issueText(t, issues[0])}</p>
+    ) : (
+      <ul className="list-disc pl-5">
+        {issues.map((issue, index) => (
+          <li key={`${issue.code}-${index}`}>{issueText(t, issue)}</li>
+        ))}
+      </ul>
+    );
+  return (
+    <div
+      role="status"
+      className={
+        limit
+          ? "flex gap-2.5 rounded-lg border border-border/60 bg-surface-muted/60 p-3 text-xs text-muted"
+          : "flex gap-2.5 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-700 dark:text-red-300"
+      }
+    >
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        className="mt-0.5 size-4 shrink-0"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        {limit ? <path d="M12 16v-4m0-4h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /> : <path d="M12 8v4m0 4h.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />}
+      </svg>
+      <div className="grid min-w-0 gap-1">
+        <p className={limit ? "font-medium text-foreground" : "font-medium"}>{issuesHeading(t, issues)}</p>
+        {list}
+      </div>
+    </div>
   );
 }
 
@@ -211,19 +260,7 @@ export function PkhexDownload({
           </ul>
         </div>
       )}
-      {check.status === "illegal" && (
-        <div
-          role="status"
-          className="grid gap-1 text-xs text-red-600 dark:text-red-400"
-        >
-          <p className="font-medium">{issuesHeading(t, check.issues)}</p>
-          <ul className="list-disc pl-5">
-            {check.issues.map((issue, index) => (
-              <li key={`${issue.code}-${index}`}>{issueText(t, issue)}</li>
-            ))}
-          </ul>
-        </div>
-      )}
+      {check.status === "illegal" && <IssueNotice issues={check.issues} />}
       {issues && (
         <div
           role="alert"
