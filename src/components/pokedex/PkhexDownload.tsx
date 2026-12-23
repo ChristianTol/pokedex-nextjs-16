@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useDownloadWarning } from "@/hooks/useDownloadWarning";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -53,6 +53,18 @@ export function issuesHeading(
     issues.length > 0 && issues.every((issue) => LIMITS.has(issue.code))
       ? "pkhex.noFile"
       : "pkhex.illegal",
+  );
+}
+
+/** A quiet box with an info icon, for what is no problem of the build. */
+function InfoBox({ children }: { children: ReactNode }) {
+  return (
+    <div role="status" className="flex gap-2.5 rounded-lg border border-border/60 bg-surface-muted/60 p-3 text-xs text-muted">
+      <svg viewBox="0 0 24 24" aria-hidden="true" className="mt-0.5 size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 16v-4m0-4h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+      </svg>
+      <p className="min-w-0">{children}</p>
+    </div>
   );
 }
 
@@ -140,7 +152,7 @@ export function PkhexDownload({
   const game = pkhexGameOf(build.game);
   if (!game) {
     // Say why there is no button, instead of leaving it out.
-    return <p className="text-xs text-muted">{t("pkhex.unsupported")}</p>;
+    return <InfoBox>{t("pkhex.unsupported")}</InfoBox>;
   }
 
   const trainer = trainerForGame(trainers, build.game);
@@ -206,7 +218,7 @@ export function PkhexDownload({
                   ? undefined
                   : `${t("pkhex.download")} (.${FILE_EXTENSION[game]})`
               }
-              className="inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg border border-border bg-surface px-3 font-medium transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-selected disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg border border-border bg-surface px-3 font-medium transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-selected disabled:cursor-not-allowed disabled:opacity-50"
             >
               <svg
                 viewBox="0 0 24 24"
