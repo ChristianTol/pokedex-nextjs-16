@@ -8,6 +8,7 @@ import { useSavedBuilds } from "@/hooks/useSavedBuilds";
 import { useShiny } from "@/hooks/useShiny";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
+import { useListScrollMemory } from "@/hooks/useListScrollMemory";
 import { usePokemonSummaries } from "@/hooks/usePokemonSummaries";
 import { useUrlSearch } from "@/hooks/useUrlSearch";
 import {
@@ -244,7 +245,23 @@ export function PokedexList({ entries, types, regions }: Props) {
   // Turning on the builds, favorites or shiny filter keeps the place in the
   // list, so turning it off again brings you back there instead of to the top.
   const remembered = useRef<ListPositions>({});
-  const pendingRestore = useRef<ListPosition | null>(null);
+  // `search` is set when the place must only be restored for that list (a refresh).
+  const pendingRestore = useRef<(ListPosition & { search?: string }) | null>(
+    null,
+  );
+  useListScrollMemory({
+    pages: pagesLoaded,
+    restoring: () => pendingRestore.current !== null,
+    onRestore: (saved) => {
+      pendingRestore.current = {
+        key: "",
+        scrollY: saved.scrollY,
+        pages: saved.pages,
+        search: saved.search,
+      };
+      setPagesLoaded(saved.pages);
+    },
+  });
   const updateFilters = useCallback(
     (next: Partial<Filters>) => {
       const tracked = trackPosition(
@@ -312,6 +329,10 @@ export function PokedexList({ entries, types, regions }: Props) {
   useLayoutEffect(() => {
     const restore = pendingRestore.current;
     if (!restore) return;
+    // After a refresh the filters of the url are only known a moment after the first render.
+    if (restore.search !== undefined && withPokemon(search, null) !== restore.search) {
+      return;
+    }
     if (visible.length < Math.min(visibleCount(restore.pages), results.length)) {
       return;
     }

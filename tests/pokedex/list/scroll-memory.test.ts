@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { EMPTY_FILTERS, type Filters } from "@/lib/pokedex/list/filters";
 import {
   SCROLL_TOP_AFTER,
+  parseSavedScroll,
+  restoresScroll,
+  serializeSavedScroll,
   listKeyWithout,
   trackPosition,
   type ListPositions,
@@ -110,5 +113,33 @@ describe("scrollTopButtonVisible", () => {
   it("keeps its state for tiny movements", () => {
     expect(scrollTopButtonVisible(far, far - 3, true)).toBe(true);
     expect(scrollTopButtonVisible(far, far + 3, false)).toBe(false);
+  });
+});
+
+describe("saved scroll", () => {
+  const saved = { search: "?type=fire&shiny=1", scrollY: 5230, pages: 6 };
+
+  it("survives writing and reading", () => {
+    expect(parseSavedScroll(serializeSavedScroll(saved))).toEqual(saved);
+  });
+
+  it("drops anything that does not fit", () => {
+    expect(parseSavedScroll(null)).toBeNull();
+    expect(parseSavedScroll("")).toBeNull();
+    expect(parseSavedScroll("not json")).toBeNull();
+    expect(parseSavedScroll("[]")).toBeNull();
+    expect(parseSavedScroll(JSON.stringify({ ...saved, pages: 0 }))).toBeNull();
+    expect(parseSavedScroll(JSON.stringify({ ...saved, pages: 1.5 }))).toBeNull();
+    expect(parseSavedScroll(JSON.stringify({ ...saved, scrollY: -1 }))).toBeNull();
+    expect(parseSavedScroll(JSON.stringify({ ...saved, search: 3 }))).toBeNull();
+  });
+});
+
+describe("restoresScroll", () => {
+  it("brings the place back after a refresh and Back/Forward only", () => {
+    expect(restoresScroll("reload")).toBe(true);
+    expect(restoresScroll("back_forward")).toBe(true);
+    expect(restoresScroll("navigate")).toBe(false);
+    expect(restoresScroll(undefined)).toBe(false);
   });
 });

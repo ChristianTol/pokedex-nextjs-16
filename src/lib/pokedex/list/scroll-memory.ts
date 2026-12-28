@@ -81,3 +81,51 @@ export function scrollTopButtonVisible(
   if (y > previousY + SCROLL_DIRECTION_STEP) return false;
   return wasVisible;
 }
+
+/** The place in the list that is kept across a refresh. */
+export type SavedScroll = {
+  /** The filters of the list (the query string without the open Pokémon); the place only counts for that list. */
+  search: string;
+  scrollY: number;
+  /** How many pages of the list were loaded. */
+  pages: number;
+};
+
+export const SAVED_SCROLL_KEY = "pokedex:list-scroll";
+
+export function serializeSavedScroll(saved: SavedScroll): string {
+  return JSON.stringify(saved);
+}
+
+/** Reads what `serializeSavedScroll` wrote; null for anything that does not fit. */
+export function parseSavedScroll(raw: string | null): SavedScroll | null {
+  if (!raw) return null;
+  try {
+    const value: unknown = JSON.parse(raw);
+    if (typeof value !== "object" || value === null) return null;
+    const { search, scrollY, pages } = value as Record<string, unknown>;
+    if (
+      typeof search !== "string" ||
+      typeof scrollY !== "number" ||
+      typeof pages !== "number" ||
+      !Number.isFinite(scrollY) ||
+      scrollY < 0 ||
+      !Number.isInteger(pages) ||
+      pages < 1
+    ) {
+      return null;
+    }
+    return { search, scrollY, pages };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Whether the page was opened in a way that should bring back the place in
+ * the list: a refresh, or Back/Forward from another page. A link or a new tab
+ * starts at the top.
+ */
+export function restoresScroll(navigationType: string | undefined): boolean {
+  return navigationType === "reload" || navigationType === "back_forward";
+}
