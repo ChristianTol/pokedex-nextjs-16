@@ -1,4 +1,6 @@
-export type TrainingValueMode = "evs" | "stats" | "ivs";
+import type { StatValueMode } from "@/lib/pokedex/stat-delta";
+
+export type TrainingValueMode = StatValueMode;
 
 export function toggleTrainingValueMode(
   mode: TrainingValueMode,

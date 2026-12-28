@@ -1,33 +1,21 @@
 import {
-  useId,
   useState,
   type ReactNode,
 } from "react";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useSavedBuilds } from "@/hooks/useSavedBuilds";
 import type { PokemonMovesState } from "@/hooks/usePokemonMoves";
-import { pickText } from "@/lib/i18n/languages";
 import type { PokemonDetail } from "@/lib/pokeapi/detail";
-import { formatName } from "@/lib/pokedex/format";
-import { abilityDescriptionForGame } from "@/lib/pokedex/game-detail";
 import { gameHasAbilities } from "@/lib/pokedex/games";
-import { formNumberOf } from "@/lib/pkhex/forms";
 import { pkhexGameOf } from "@/lib/pkhex/games";
 import {
-  trainingStatsForAdviceAtLevel,
   type TrainingAdvice,
 } from "@/lib/pokedex/training-advice";
 import {
-  adviceWithBuild,
   buildInventory,
-  DEFAULT_BUILD_LEVEL,
   makeBuildKey,
-  parseBuildKey,
   newBuildSlot,
   type BuildEntry,
-  resolveBuild,
-  suggestedBuildValues,
-  type BuildValues,
   type SavedBuild,
 } from "@/lib/pokedex/saved-builds";
 import {
@@ -42,20 +30,26 @@ import {
   formForPickedItem,
   suggestedBattleItem,
 } from "@/lib/pokedex/battle-items";
+import { useItemFormSwitch } from "@/hooks/useItemFormSwitch";
+import { statDelta } from "@/lib/pokedex/stat-delta";
+import { useBuildValues } from "@/hooks/useBuildValues";
+import {
+  previousBuildComparison,
+  suggestedAbilityName,
+} from "@/lib/pokedex/build-card";
 import { AiBuildAdvisor } from "./AiBuildAdvisor";
+import { BuildAbilityField } from "./BuildAbilityField";
+import { BuildItemField } from "./BuildItemField";
 import { BuildStatsPanel } from "./BuildStatsPanel";
-import { FieldHeader, SELECT_CLASS } from "./BuildField";
+import { FieldHeader } from "./BuildField";
 import { BuildMoves, buildMovesOf } from "./BuildMoves";
 import { TrainingNatureField } from "./TrainingNatureField";
 import {
   toggleTrainingValueMode,
   type TrainingValueMode,
 } from "./training-value-mode";
-import { usePkhexRules } from "@/hooks/usePkhexRules";
 import { LegalBuildIndicator } from "./LegalBuildIndicator";
-import { abilityAllowed, movesAllowedByRules } from "@/lib/pkhex/rules-client";
 import { ResetBuildButton } from "./ResetBuildButton";
-import { BattleItemSelect } from "./BattleItem";
 import {
   BuildActions,
   BuildInventory,
@@ -63,7 +57,6 @@ import {
   KIND_ICON,
   kindLabel,
 } from "./BuildInventory";
-import { ClampedText } from "./ClampedText";
 import {
 } from "./TrainingStatEditor";
 
@@ -111,162 +104,67 @@ function BuildCard({
   valueMode: TrainingValueMode;
   onToggleValues: () => void;
 }) {
-  const { language, t } = useLanguage();
-  const { builds, save } = useSavedBuilds();
-  const fieldId = useId();
-  const suggested: BuildValues | null = recommended
-    ? suggestedBuildValues(recommended)
-    : null;
-  // Saved fields win; every other field follows the suggestion.
-  const current =
-    suggested && buildKey ? resolveBuild(builds[buildKey], suggested) : null;
-  // The level is part of the build; without a game nothing is stored, so it stays local.
-  const [localLevel, setLocalLevel] = useState(DEFAULT_BUILD_LEVEL);
-  const level = current ? current.level : localLevel;
-  // Only moves and abilities a file for PKHeX can hold in this game are suggested and sent to the AI.
-  const pkhexRules = usePkhexRules(game, detail.id, formNumberOf(detail.name, detail.id) ?? 0);
-  const moves = allMoves.data
-    ? { ...allMoves, data: movesAllowedByRules(allMoves.data, pkhexRules, level) }
-    : allMoves;
-  const adviceAbilities = detail.abilities
-    .filter(({ name }) => abilityAllowed(pkhexRules, name))
-    .map(({ name }) => name);
-  const evValues = current?.evs ?? {};
-  const ivValues = current?.ivs ?? {};
-  const updateBuild = (change: SavedBuild) => {
-    if (suggested && buildKey) save(buildKey, change, suggested);
-  };
-  // The item shown while the form it belongs to is loading.
-  const [pendingItem, setPendingItem] = useState<string | null>(null);
-  // Picking an item can switch the Pokémon to another form (a Mega Stone, an
-  // orb, a plate). Nothing is copied: the form's own build is selected, and
-  // going back to the normal form selects the build that was left, with the
-  // newly picked item. A form can share the Pokémon of another (Arceus's
-  // plates), so the key of its builds is only known once it has loaded.
-  const switchForm = (from: string, formId: number, picked: string) => {
-    const parts = parseBuildKey(from);
-    if (!parts || !onSwitchForm) return;
-    const toNormal = detail.forms.find((form) => form.id === formId)?.isDefault;
-    const fromNormal = detail.forms.find(
-      (form) => form.name === detail.name,
-    )?.isDefault;
-    setPendingItem(picked);
-    fetch(`/api/pokemon/${parts.speciesId}?form=${formId}`)
-      .then((response) => {
-        if (!response.ok) throw new Error(String(response.status));
-        return response.json() as Promise<PokemonDetail>;
-      })
-      .then((target) => {
-        const back = returnKey ? parseBuildKey(returnKey) : null;
-        const key =
-          target.pokemonId === parts.formId
-            ? from
-            : back && back.formId === target.pokemonId
-              ? (returnKey as string)
-              : makeBuildKey(
-                  parts.speciesId,
-                  target.pokemonId,
-                  parts.game,
-                  defaultBuildKind(target.stats),
-                );
-        if (toNormal) save(key, { item: picked }, null);
-        onSwitchForm(key, formId, toNormal ? null : fromNormal ? from : undefined);
-      })
-      .catch(() => {
-        setPendingItem(null);
-        updateBuild({ item: picked === suggestedItem ? undefined : picked });
-      });
-  };
-  const changeLevel = (value: number) =>
-    buildKey ? updateBuild({ level: value }) : setLocalLevel(value);
-  const advice: TrainingAdvice | null =
-    recommended && current
-      ? adviceWithBuild(recommended, { nature: current.nature, evs: evValues })
-      : null;
-  const calculatedStats = advice
-    ? trainingStatsForAdviceAtLevel(detail.stats, advice, level, ivValues)
-    : null;
+  const { t } = useLanguage();
+  const {
+    builds,
+    save,
+    suggested,
+    current,
+    level,
+    changeLevel,
+    moves,
+    allowedAbilities,
+    evValues,
+    ivValues,
+    updateBuild,
+    resetStats,
+    resetEverything,
+    advice,
+    calculatedStats,
+  } = useBuildValues({
+    recommended,
+    detail,
+    moves: allMoves,
+    game,
+    buildKey,
+  });
   // While an AI build awaits keep or decline, the chart shows what it changed.
   const [pending, setPending] = useState<{
     previous: SavedBuild | undefined;
   } | null>(null);
-  const previousBuild =
-    pending && suggested ? resolveBuild(pending.previous, suggested) : null;
-  const previousAdvice =
-    previousBuild && recommended
-      ? adviceWithBuild(recommended, {
-          nature: previousBuild.nature,
-          evs: previousBuild.evs,
+  const previous =
+    pending && suggested
+      ? previousBuildComparison({
+          previous: pending.previous,
+          suggested,
+          recommended,
+          baseStats: detail.stats,
+          level,
         })
       : null;
-  const previousStats = previousAdvice
-    ? trainingStatsForAdviceAtLevel(
-        detail.stats,
-        previousAdvice,
-        level,
-        previousBuild?.ivs ?? {},
-      )
-    : null;
-  const statDelta = (stat: string): number | undefined => {
-    if (!previousAdvice || valueMode === "ivs") return undefined;
-    if (valueMode === "evs") {
-      return (
-        (advice?.evs.find((ev) => ev.stat === stat)?.value ?? 0) -
-        (previousAdvice.evs.find((ev) => ev.stat === stat)?.value ?? 0)
-      );
-    }
-    const now = calculatedStats?.[stat];
-    const before = previousStats?.[stat];
-    return typeof now === "number" && typeof before === "number"
-      ? now - before
-      : undefined;
-  };
   // The AI only gets the items this form can hold; the list also has the items that switch form.
   const adviceItemOptions = battleItemsForGame(game, detail.name);
   const itemOptions = battleItemsForForms(game, detail.name, detail.forms);
   const suggestedItem = advice
     ? suggestedBattleItem(advice, detail, kind, game)
     : null;
+  const { pendingItem, switchForm } = useItemFormSwitch({
+    detail,
+    returnKey,
+    onSwitchForm,
+    save,
+    onFailed: (picked) =>
+      updateBuild({ item: picked === suggestedItem ? undefined : picked }),
+  });
   const item = pendingItem ?? current?.item ?? suggestedItem;
-  const suggestedAbility =
-    (detail.abilities.find((entry) => !entry.hidden) ?? detail.abilities[0])
-      ?.name ?? null;
+  const suggestedAbility = suggestedAbilityName(detail.abilities);
   const ability =
     detail.abilities.find((entry) => entry.name === current?.ability)?.name ??
     suggestedAbility;
-  const abilityEntry = detail.abilities.find((entry) => entry.name === ability);
-  const abilityDescription = abilityEntry
-    ? abilityDescriptionForGame(abilityEntry, game, language)
-    : null;
   // The moves the file gets are the ones on screen.
   const exportMoves = advice
     ? (buildMovesOf(advice, detail, moves, game, kind, current?.moves)?.shown ?? null)
     : null;
-  // Resets nature, EVs and IVs; the moves have their own reset.
-  const resetBuild = () =>
-    updateBuild({ nature: undefined, evs: undefined, ivs: undefined });
-
-  // Everything goes back to the suggestion, also for a form without advice (a
-  // Mega), which has no suggested values to compare with. An extra build keeps
-  // its name; a default build gets its own back, so nothing stays saved.
-  const selectedIsDefault = !!buildKey && !parseBuildKey(buildKey)?.slot;
-  const resetEverything = () =>
-    buildKey &&
-    save(
-      buildKey,
-      {
-        nature: undefined,
-        evs: undefined,
-        ivs: undefined,
-        moves: undefined,
-        item: undefined,
-        ability: undefined,
-        level: undefined,
-        ...(selectedIsDefault ? { name: undefined } : {}),
-      },
-      suggested,
-    );
-
   return (
     <div className="flex min-w-0 flex-col gap-4 p-4">
       <AiBuildAdvisor
@@ -285,7 +183,7 @@ function BuildCard({
         itemOptions={adviceItemOptions}
         suggestedItem={suggestedItem}
         suggestedAbility={suggestedAbility}
-        abilityOptions={adviceAbilities}
+        abilityOptions={allowedAbilities}
         saved={buildKey ? builds[buildKey] : undefined}
         onApply={updateBuild}
         onPendingChange={setPending}
@@ -295,74 +193,37 @@ function BuildCard({
         <div className="grid min-w-0 gap-5 @2xl:grid-cols-2 @2xl:items-start">
           <div className="flex min-w-0 flex-col gap-3">
             {detail.abilities.length > 0 && gameHasAbilities(game) && (
-              <div className="grid min-w-0 gap-1">
-                <FieldHeader
-                  label={t("detail.buildAbility")}
-                  htmlFor={`${fieldId}-ability`}
-                  resetLabel={t("detail.resetAbility")}
-                  onReset={
-                    ability !== suggestedAbility
-                      ? () => updateBuild({ ability: undefined })
-                      : undefined
-                  }
-                />
-                <select
-                  id={`${fieldId}-ability`}
-                  value={ability ?? ""}
-                  onChange={(event) =>
-                    updateBuild({
-                      ability:
-                        event.target.value === suggestedAbility
-                          ? undefined
-                          : event.target.value,
-                    })
-                  }
-                  className={SELECT_CLASS}
-                >
-                  {detail.abilities.map((entry) => (
-                    <option key={entry.name} value={entry.name}>
-                      {pickText(entry.names, language) ??
-                        formatName(entry.name)}
-                      {entry.hidden ? ` (${t("detail.hidden")})` : ""}
-                    </option>
-                  ))}
-                </select>
-                <ClampedText text={abilityDescription} />
-              </div>
+              <BuildAbilityField
+                abilities={detail.abilities}
+                game={game}
+                ability={ability}
+                suggestedAbility={suggestedAbility}
+                onChange={(picked) => updateBuild({ ability: picked })}
+              />
             )}
             {item && itemOptions.length > 0 && (
-              <div className="grid min-w-0 gap-1">
-                <FieldHeader
-                  label={t("build.item")}
-                  resetLabel={t("detail.resetItem")}
-                  onReset={
-                    item !== suggestedItem
-                      ? () => updateBuild({ item: undefined })
-                      : undefined
+              <BuildItemField
+                items={itemOptions}
+                suggestedItem={suggestedItem}
+                item={item}
+                onReset={() => updateBuild({ item: undefined })}
+                // The suggestion is not stored, so it keeps following the rules.
+                onPick={(picked) => {
+                  const target = formForPickedItem(
+                    detail.forms,
+                    detail.name,
+                    game,
+                    picked,
+                  );
+                  if (target && buildKey && onSwitchForm) {
+                    switchForm(buildKey, target.id, picked);
+                    return;
                   }
-                />
-                <BattleItemSelect
-                  items={itemOptions}
-                  suggested={suggestedItem}
-                  value={item}
-                  // The suggestion is not stored, so it keeps following the rules.
-                  onChange={(picked) => {
-                    const target = formForPickedItem(
-                      detail.forms,
-                      detail.name,
-                      game,
-                      picked,
-                    );
-                    if (target && buildKey && onSwitchForm) {
-                      switchForm(buildKey, target.id, picked);
-                      return;
-                    }
-                    updateBuild({
-                      item: picked === suggestedItem ? undefined : picked,
-                    });
-                  }}
-                />
-              </div>
+                  updateBuild({
+                    item: picked === suggestedItem ? undefined : picked,
+                  });
+                }}
+              />
             )}
             <TrainingNatureField
               kind={kind}
@@ -402,9 +263,18 @@ function BuildCard({
             calculatedStats={calculatedStats}
             evValues={evValues}
             ivValues={ivValues}
-            statDelta={statDelta}
+            statDelta={(stat) =>
+              statDelta({
+                stat,
+                valueMode,
+                advice,
+                previousAdvice: previous?.advice ?? null,
+                calculatedStats,
+                previousStats: previous?.stats ?? null,
+              })
+            }
             onChangeBuild={updateBuild}
-            onResetStats={resetBuild}
+            onResetStats={resetStats}
           />
         </div>
       ) : (
