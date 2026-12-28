@@ -6,6 +6,7 @@ const messages: Messages = {
   "theme.dark": "다크 모드",
   "list.empty": "포켓몬을 찾을 수 없습니다.",
   "list.end": "모든 포켓몬을 확인했습니다.",
+  "list.scrollTop": "맨 위로",
   "list.summaryError": "일부 데이터를 불러오지 못했습니다.",
   "list.count": "포켓몬",
   "list.noFavorites":

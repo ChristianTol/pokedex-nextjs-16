@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useFavorites } from "@/hooks/useFavorites";
 import { BuildPokemonSelect } from "@/components/training/BuildPokemonSelect";
 import { BuildsTransfer } from "@/components/training/BuildsTransfer";
@@ -39,10 +39,16 @@ import {
   resolveBuildGame,
   speciesWithBuilds,
 } from "@/lib/pokedex/builds/saved-builds";
+import {
+  trackPosition,
+  type ListPosition,
+  type ListPositions,
+} from "@/lib/pokedex/list/scroll-memory";
 import { STATS_INDEX } from "@/lib/pokedex/list/stats-data";
 import { Select } from "@/components/Select";
 import { FilterBar } from "./FilterBar";
 import { PokemonCard } from "./PokemonCard";
+import { ScrollToTopButton } from "./ScrollToTopButton";
 import { PokemonModal } from "@/components/detail/PokemonModal";
 import { SavedBuildCard } from "@/components/training/SavedBuildCard";
 
@@ -235,11 +241,29 @@ export function PokedexList({ entries, types, regions }: Props) {
     };
   }, [neighborEntries, summaries, language]);
 
+  // Turning on the builds, favorites or shiny filter keeps the place in the
+  // list, so turning it off again brings you back there instead of to the top.
+  const remembered = useRef<ListPositions>({});
+  const pendingRestore = useRef<ListPosition | null>(null);
   const updateFilters = useCallback(
     (next: Partial<Filters>) => {
-      setPagesLoaded(1);
-      // Otherwise the shrunken list leaves the sentinel in view and reloads.
-      window.scrollTo({ top: 0 });
+      const tracked = trackPosition(
+        remembered.current,
+        filters,
+        next,
+        window.scrollY,
+        pagesLoaded,
+      );
+      remembered.current = tracked.remembered;
+      const restore = tracked.restore;
+      if (restore) {
+        pendingRestore.current = restore;
+        setPagesLoaded(restore.pages);
+      } else {
+        setPagesLoaded(1);
+        // Otherwise the shrunken list leaves the sentinel in view and reloads.
+        window.scrollTo({ top: 0 });
+      }
       replace(
         withPokemon(
           serializeFilters({ ...filters, ...next }),
@@ -247,7 +271,7 @@ export function PokedexList({ entries, types, regions }: Props) {
         ),
       );
     },
-    [filters, replace, selected],
+    [filters, pagesLoaded, replace, selected],
   );
   const openPokemon = useCallback(
     (
@@ -283,6 +307,17 @@ export function PokedexList({ entries, types, regions }: Props) {
     () => updateFilters(EMPTY_FILTERS),
     [updateFilters],
   );
+
+  // Scrolls back once the cards of the remembered place are on screen.
+  useLayoutEffect(() => {
+    const restore = pendingRestore.current;
+    if (!restore) return;
+    if (visible.length < Math.min(visibleCount(restore.pages), results.length)) {
+      return;
+    }
+    pendingRestore.current = null;
+    window.scrollTo({ top: restore.scrollY });
+  });
 
   // New identity per page, so the observer re-fires if the sentinel stays in view.
   const loadMore = useCallback(
@@ -423,6 +458,7 @@ export function PokedexList({ entries, types, regions }: Props) {
           </div>
         </>
       )}
+      <ScrollToTopButton hidden={selected !== null} />
       {selected && (
         <PokemonModal
           entry={selected}

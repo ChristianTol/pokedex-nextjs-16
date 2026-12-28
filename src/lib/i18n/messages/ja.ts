@@ -6,6 +6,7 @@ const messages: Messages = {
   "theme.dark": "ダークモード",
   "list.empty": "ポケモンが見つかりません。",
   "list.end": "すべてのポケモンを見ました。",
+  "list.scrollTop": "一番上へ戻る",
   "list.summaryError": "一部のデータを読み込めませんでした。",
   "list.count": "ポケモン",
   "list.noFavorites":

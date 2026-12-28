@@ -5,6 +5,7 @@ export const nl = {
   "theme.dark": "Donkere modus",
   "list.empty": "Geen pokémon gevonden.",
   "list.end": "Je hebt alle pokémon gezien.",
+  "list.scrollTop": "Terug naar boven",
   "list.summaryError": "Niet alle gegevens konden worden geladen.",
   "list.count": "pokémon",
   "list.noFavorites":

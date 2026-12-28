@@ -6,6 +6,7 @@ const messages: Messages = {
   "theme.dark": "Modo oscuro",
   "list.empty": "No se ha encontrado ningún Pokémon.",
   "list.end": "Has visto todos los Pokémon.",
+  "list.scrollTop": "Volver arriba",
   "list.summaryError": "No se han podido cargar todos los datos.",
   "list.count": "Pokémon",
   "list.noFavorites":
