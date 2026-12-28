@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { LANGUAGES } from "@/lib/i18n/languages";
 import { translate, translateOptional } from "@/lib/i18n/messages";
 
@@ -123,5 +123,31 @@ describe("messages", () => {
 
   it("returns null for unknown slugs", () => {
     expect(translateOptional("nl", "type.shadow")).toBeNull();
+  });
+});
+
+describe("loading languages on demand", () => {
+  it("has the same keys in every language", async () => {
+    const { nl } = await import("@/lib/i18n/messages/nl");
+    const keys = Object.keys(nl).sort();
+    for (const language of LANGUAGES) {
+      const messages = (await import(`@/lib/i18n/messages/${language}`)) as {
+        default?: Record<string, string>;
+        nl?: Record<string, string>;
+      };
+      expect(Object.keys(messages.default ?? messages.nl ?? {}).sort()).toEqual(
+        keys,
+      );
+    }
+  });
+
+  it("falls back to Dutch for a language that has not arrived", async () => {
+    vi.resetModules();
+    const fresh = await import("@/lib/i18n/messages");
+    expect(fresh.isLoaded("ko")).toBe(false);
+    expect(fresh.translate("ko", "detail.height")).toBe("Lengte");
+    await fresh.loadMessages("ko");
+    expect(fresh.isLoaded("ko")).toBe(true);
+    expect(fresh.translate("ko", "detail.height")).toBe("키");
   });
 });

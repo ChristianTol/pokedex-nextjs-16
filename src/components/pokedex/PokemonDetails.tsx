@@ -1,7 +1,6 @@
 import { useEffect, useReducer, useState } from "react";
 import { useLanguage } from "@/hooks/useLanguage";
 import { LOCALES } from "@/lib/i18n/languages";
-import { translateOptional } from "@/lib/i18n/messages";
 import type { PokemonMovesState } from "@/hooks/usePokemonMoves";
 import { useTypeEffectiveness } from "@/hooks/useTypeEffectiveness";
 import { pickText, type Language } from "@/lib/i18n/languages";
@@ -144,10 +143,10 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
 
 /** Two blocks: gender with catch rate and egg steps, size with friendship and EV yield. */
 export function PokemonFacts({ detail }: { detail: PokemonDetail }) {
-  const { language, t } = useLanguage();
+  const { language, t, tOptional } = useLanguage();
   const none = "—";
   const evYield = detail.evYield
-    .map((stat) => `+${stat.value} ${translateOptional(language, `stat.${stat.name}`) ?? stat.name}`)
+    .map((stat) => `+${stat.value} ${tOptional(`stat.${stat.name}`) ?? stat.name}`)
     .join(" · ");
   return (
     <div className="grid gap-6 sm:grid-cols-2">
