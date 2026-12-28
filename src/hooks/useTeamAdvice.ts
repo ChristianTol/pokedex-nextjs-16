@@ -1,20 +1,13 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
-import { fetchAdvice } from "@/lib/ai/advice-client";
-import type { AdviceStep } from "@/lib/ai/progress";
+import { useMemo, useSyncExternalStore } from "react";
 import type {
   FullTeamAdvice,
   TeamAdvice,
   TeamAdviceRequest,
 } from "@/lib/ai/team-advice";
 import { createPersistedStore } from "@/lib/persisted-store";
+import { useAdviceRequest } from "./useAdviceRequest";
 
 export type AdviceStore<T> = ReturnType<typeof createPersistedStore<T | null>>;
 
@@ -84,44 +77,13 @@ export function useTeamAdvice<T>(store: AdviceStore<T>) {
     store.read,
     () => store.empty,
   );
-  const [status, setStatus] = useState<{
-    loading: boolean;
-    failed: boolean;
-    step: AdviceStep | null;
-  }>({ loading: false, failed: false, step: null });
-  const controller = useRef<AbortController | null>(null);
-
-  useEffect(() => () => controller.current?.abort(), []);
-
-  const request = useCallback(
-    (body: TeamAdviceRequest) => {
-      controller.current?.abort();
-      const current = new AbortController();
-      controller.current = current;
-      store.write(null);
-      setStatus({ loading: true, failed: false, step: null });
-      fetchAdvice<T>("/api/ai/team-advice", body, current.signal, (step) => {
-        if (!current.signal.aborted) setStatus((state) => ({ ...state, step }));
-      })
-        .then((result) => {
-          if (current.signal.aborted) return;
-          store.write(result);
-          setStatus({ loading: false, failed: false, step: null });
-        })
-        .catch(() => {
-          if (!current.signal.aborted) {
-            setStatus({ loading: false, failed: true, step: null });
-          }
-        });
-    },
+  const sink = useMemo(
+    () => ({ clear: () => store.write(null), set: store.write }),
     [store],
   );
-
-  const dismiss = useCallback(() => {
-    controller.current?.abort();
-    store.write(null);
-    setStatus({ loading: false, failed: false, step: null });
-  }, [store]);
-
-  return { advice, ...status, request, dismiss };
+  const state = useAdviceRequest<TeamAdviceRequest, T>(
+    "/api/ai/team-advice",
+    sink,
+  );
+  return { advice, ...state };
 }

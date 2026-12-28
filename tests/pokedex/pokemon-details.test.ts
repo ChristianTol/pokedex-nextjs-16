@@ -238,7 +238,8 @@ describe("PokemonDetails", () => {
     expect(markup).not.toContain("Gebalanceerd alternatief");
     expect(markup).not.toContain("128 Verdediging");
     expect(markup).not.toContain("128 Speciale verdediging");
-    expect(markup).toContain("egg moves zijn niet meegenomen");
+    // Egg moves are part of the suggestions now, so there is no caveat about them.
+    expect(markup).not.toContain("egg moves zijn niet meegenomen");
   });
 
   it("sorts each nature group by its translated name for the active locale", () => {

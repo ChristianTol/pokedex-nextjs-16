@@ -1,5 +1,5 @@
-import { NextResponse } from "next/server";
-import { AdviceError, adviceResponse } from "@/lib/ai/progress";
+import { AdviceError } from "@/lib/ai/progress";
+import { adviceRoute } from "@/lib/ai/route";
 import {
   BUILD_ADVICE_SCHEMA,
   BUILD_ADVICE_SYSTEM_PROMPT,
@@ -8,26 +8,13 @@ import {
   parseBuildAdviceRequest,
   validateBuildAdvice,
 } from "@/lib/ai/build-advice";
-import { configuredProvider, generateJson } from "@/lib/ai/provider";
+import { generateJson } from "@/lib/ai/provider";
 
 const MAX_RETRIES = 2;
 
 /** A build proposal for one Pokémon, checked against the options it was given. */
 export async function POST(request: Request) {
-  if (!configuredProvider()) {
-    return NextResponse.json(
-      { error: "AI is not configured" },
-      { status: 503 },
-    );
-  }
-
-  const body = await request.json().catch(() => null);
-  const advice = parseBuildAdviceRequest(body);
-  if (!advice) {
-    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
-  }
-
-  return adviceResponse(request, async (step) => {
+  return adviceRoute(request, parseBuildAdviceRequest, async (advice, step) => {
     const prompt = buildAdvicePrompt(advice);
     let proposal = null;
     let feedback = "";

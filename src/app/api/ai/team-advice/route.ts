@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import {
   FULL_TEAM_SCHEMA,
   FULL_TEAM_SYSTEM_PROMPT,
@@ -19,38 +18,22 @@ import {
   validateFullTeam,
   validateTeamAdvice,
 } from "@/lib/ai/team-advice";
-import { AdviceError, adviceResponse } from "@/lib/ai/progress";
-import { configuredProvider, generateJson } from "@/lib/ai/provider";
-import { getMoveCoverages } from "@/lib/pokeapi/move-coverage";
+import { AdviceError } from "@/lib/ai/progress";
+import { adviceRoute } from "@/lib/ai/route";
+import { generateJson } from "@/lib/ai/provider";
+import { getMoveCoverages, getTypeRelations } from "@/lib/pokeapi/move-coverage";
 import { loadPool } from "@/lib/pokeapi/pool";
-import { getTypeCharts } from "@/lib/pokeapi/type-chart";
-import type { TypeRelations } from "@/lib/pokedex/matchups";
 
 const MAX_RETRIES = 1;
 
 /** Advice for a team: what it lacks and which Pokémon would help. */
 export async function POST(request: Request) {
-  if (!configuredProvider()) {
-    return NextResponse.json(
-      { error: "AI is not configured" },
-      { status: 503 },
-    );
-  }
-
-  const advice = parseTeamAdviceRequest(await request.json().catch(() => null));
-  if (!advice) {
-    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
-  }
-
-  return adviceResponse(request, async (step) => {
+  return adviceRoute(request, parseTeamAdviceRequest, async (advice, step) => {
     step("prepare");
-    const [pool, charts] = await Promise.all([loadPool(), getTypeCharts()]);
-    const relations: Record<string, TypeRelations> = Object.fromEntries(
-      charts.map(({ chart }) => [
-        chart.name,
-        { name: chart.name, damage_relations: chart.relations },
-      ]),
-    );
+    const [pool, relations] = await Promise.all([
+      loadPool(),
+      getTypeRelations(),
+    ]);
     if (advice.mode === "team") {
       const shortlist = fullTeamCandidates(pool, relations);
       const coverages = await getMoveCoverages(shortlist.map(({ id }) => id));

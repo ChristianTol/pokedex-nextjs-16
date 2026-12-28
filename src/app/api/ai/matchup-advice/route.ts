@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import {
   MATCHUP_ADVICE_SCHEMA,
   MATCHUP_ADVICE_SYSTEM_PROMPT,
@@ -8,45 +7,24 @@ import {
   parseMatchupAdviceRequest,
   validateMatchupAdvice,
 } from "@/lib/ai/matchup-advice";
-import { AdviceError, adviceResponse } from "@/lib/ai/progress";
-import { configuredProvider, generateJson } from "@/lib/ai/provider";
+import { AdviceError } from "@/lib/ai/progress";
+import { adviceRoute } from "@/lib/ai/route";
+import { generateJson } from "@/lib/ai/provider";
 import { withBattleExtras } from "@/lib/ai/team-advice";
-import { getMoveCoverages } from "@/lib/pokeapi/move-coverage";
+import { getMoveCoverages, getTypeRelations } from "@/lib/pokeapi/move-coverage";
 import { loadPool } from "@/lib/pokeapi/pool";
-import { getTypeCharts } from "@/lib/pokeapi/type-chart";
-import type { TypeRelations } from "@/lib/pokedex/matchups";
 
 const MAX_RETRIES = 1;
 
 /** Who of your team to send in against the opponent's Pokémon. */
 export async function POST(request: Request) {
-  if (!configuredProvider()) {
-    return NextResponse.json(
-      { error: "AI is not configured" },
-      { status: 503 },
-    );
-  }
-
-  const body = parseMatchupAdviceRequest(
-    await request.json().catch(() => null),
-  );
-  if (!body) {
-    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
-  }
-
-  return adviceResponse(request, async (step) => {
+  return adviceRoute(request, parseMatchupAdviceRequest, async (body, step) => {
     step("prepare");
-    const [pool, charts, coverages] = await Promise.all([
+    const [pool, relations, coverages] = await Promise.all([
       loadPool(),
-      getTypeCharts(),
+      getTypeRelations(),
       getMoveCoverages([...body.members, ...body.opponents]),
     ]);
-    const relations: Record<string, TypeRelations> = Object.fromEntries(
-      charts.map(({ chart }) => [
-        chart.name,
-        { name: chart.name, damage_relations: chart.relations },
-      ]),
-    );
     const byId = new Map(pool.map((pokemon) => [pokemon.id, pokemon]));
     const load = (ids: number[]) =>
       ids.flatMap((id) => {
