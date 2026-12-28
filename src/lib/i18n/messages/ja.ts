@@ -380,6 +380,7 @@ const messages: Messages = {
   "evo.statsEqual": "こうげき = ぼうぎょ",
   "evo.multiplayer": "マルチプレイ中",
   "evo.upsideDown": "本体を逆さにする",
+  "evo.random": "ランダム（隠し値）",
   "evo.partyType": "手持ちに{type}タイプのポケモン",
   "evo.partySpecies": "手持ちに{species}",
   "evo.tradeFor": "{species}と交換",

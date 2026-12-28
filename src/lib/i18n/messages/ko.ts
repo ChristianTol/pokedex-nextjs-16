@@ -380,6 +380,7 @@ const messages: Messages = {
   "evo.statsEqual": "공격 = 방어",
   "evo.multiplayer": "멀티플레이 중",
   "evo.upsideDown": "본체를 뒤집기",
+  "evo.random": "무작위 (숨겨진 값)",
   "evo.partyType": "파티에 {type}타입 포켓몬",
   "evo.partySpecies": "파티에 {species}",
   "evo.tradeFor": "{species}와 교환",

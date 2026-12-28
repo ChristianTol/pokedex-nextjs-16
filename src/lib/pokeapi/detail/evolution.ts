@@ -62,12 +62,20 @@ export function parseEvolutionMethod(
   return method;
 }
 
+/** Wurmple becomes Silcoon or Cascoon by a hidden value, both at the same level. */
+const RANDOM_BRANCH = new Set(["silcoon", "cascoon"]);
+
 export function parseEvolution(link: ChainLinkResponse): EvolutionNode {
+  const random = RANDOM_BRANCH.has(link.species.name);
   return {
     id: idFromUrl(link.species.url),
     name: link.species.name,
     names: {},
-    methods: link.evolution_details.map(parseEvolutionMethod),
+    methods: link.evolution_details.map((detail) => {
+      const method = parseEvolutionMethod(detail);
+      if (random) method.random = true;
+      return method;
+    }),
     evolvesTo: link.evolves_to.map(parseEvolution),
   };
 }

@@ -70,6 +70,8 @@ export type EvolutionMethod = {
   rain?: true;
   multiplayer?: true;
   upsideDown?: true;
+  /** Which branch it becomes depends on a hidden value (Wurmple), not on the player. */
+  random?: true;
 };
 
 export type EvolutionNode = {

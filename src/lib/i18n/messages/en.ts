@@ -380,6 +380,7 @@ const messages: Messages = {
   "evo.statsEqual": "Attack equal to Defense",
   "evo.multiplayer": "In a multiplayer group",
   "evo.upsideDown": "Hold the console upside down",
+  "evo.random": "Random (hidden value)",
   "evo.partyType": "With a {type}-type Pokémon in the party",
   "evo.partySpecies": "With {species} in the party",
   "evo.tradeFor": "Trade for {species}",

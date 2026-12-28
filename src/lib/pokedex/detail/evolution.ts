@@ -188,6 +188,7 @@ export function evolutionLabel(
   if (method.statsRelation === 0) parts.push(t("evo.statsEqual"));
   if (method.multiplayer) parts.push(t("evo.multiplayer"));
   if (method.upsideDown) parts.push(t("evo.upsideDown"));
+  if (method.random) parts.push(t("evo.random"));
   if (method.partyType) {
     parts.push(fill(t("evo.partyType"), { type: typeName(method.partyType) }));
   }

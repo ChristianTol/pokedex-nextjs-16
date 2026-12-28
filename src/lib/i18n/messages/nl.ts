@@ -379,6 +379,7 @@ export const nl = {
   "evo.statsEqual": "Aanval gelijk aan Verdediging",
   "evo.multiplayer": "In een multiplayergroep",
   "evo.upsideDown": "Console ondersteboven houden",
+  "evo.random": "Willekeurig (verborgen waarde)",
   "evo.partyType": "Met een {type}-Pokémon in het team",
   "evo.partySpecies": "Met {species} in het team",
   "evo.tradeFor": "Ruilen tegen {species}",
