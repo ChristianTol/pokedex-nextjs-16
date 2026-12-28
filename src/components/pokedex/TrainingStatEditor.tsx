@@ -1,45 +1,24 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLanguage } from "@/hooks/useLanguage";
 import {
-  finishTrainingStatEditorClose,
-  scrollTrainingModalTo,
-  cancelTrainingModalScroll,
-  startTrainingStatBackdropOpenAnimation,
-  startTrainingStatEditorCloseAnimation,
-  startTrainingStatEditorOpenAnimation,
-  startTrainingStatSheetAnimation,
-  type TrainingEditorAnimation,
-} from "./training-stat-editor-animation";
-import {
   TRAINING_STAT_EDITOR_BACKDROP_CLASS,
   TRAINING_STAT_EDITOR_DIMMER_CLASS,
-  TRAINING_STAT_EDITOR_DESKTOP_WIDTH,
   TRAINING_STAT_EDITOR_MOBILE_QUERY,
-  trainingChartLayout,
-  trainingChartScrollTop,
-  trainingDesktopEditorPosition,
-  trainingStatSheetTop,
-  type DesktopEditorPlacement,
   type DesktopEditorPosition,
 } from "./training-stat-editor-layout";
+import { useStatEditorClose } from "./useStatEditorClose";
+import { useStatEditorDialog } from "./useStatEditorDialog";
+import { useStatEditorOpenAnimation } from "./useStatEditorOpenAnimation";
+import { useStatEditorPlacement } from "./useStatEditorPlacement";
 import { TrainingRangeInput } from "./TrainingRangeInput";
 
 // The helpers moved to their own files; they are still importable from here.
 export * from "./training-stat-editor-animation";
 export * from "./training-stat-editor-layout";
 export * from "./TrainingRangeInput";
-
-const FOCUSABLE =
-  'button:not(:disabled), input:not(:disabled), select:not(:disabled), [tabindex]:not([tabindex="-1"])';
 
 type Props = {
   stat: string;
@@ -118,11 +97,6 @@ export function TrainingStatEditor({
   const backdropRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const chartScaleRef = useRef(chartScale);
-  const isMountedRef = useRef(false);
-  const isClosingRef = useRef(false);
-  const closeAnimationRef = useRef<TrainingEditorAnimation | null>(null);
-  const hasStartedDesktopOpeningAnimationRef = useRef(false);
   const [desktopPosition, setDesktopPosition] =
     useState<DesktopEditorPosition | null>(null);
   const hasDesktopEditorPlacement = desktopPosition !== null;
@@ -130,344 +104,27 @@ export function TrainingStatEditor({
     typeof window !== "undefined" &&
     window.matchMedia(TRAINING_STAT_EDITOR_MOBILE_QUERY).matches;
 
-  const requestClose = useCallback(() => {
-    if (isClosingRef.current) return;
-    const modal = document.querySelector<HTMLElement>(
-      "[data-training-modal-scroll]",
-    );
-    if (modal) cancelTrainingModalScroll(modal);
-
-    const panel = panelRef.current;
-    const backdrop = backdropRef.current;
-    const panelStyle = panel ? window.getComputedStyle(panel) : null;
-    const backdropStyle = backdrop ? window.getComputedStyle(backdrop) : null;
-    const closeAnimation =
-      panel && backdrop && panelStyle && backdropStyle
-        ? startTrainingStatEditorCloseAnimation(
-            panel,
-            backdrop,
-            window.matchMedia(TRAINING_STAT_EDITOR_MOBILE_QUERY).matches,
-            window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-            {
-              panelOpacity: panelStyle.opacity,
-              panelTransform: panelStyle.transform,
-              backdropOpacity: backdropStyle.opacity,
-            },
-          )
-        : null;
-
-    if (!closeAnimation) {
-      onClose();
-      return;
-    }
-
-    isClosingRef.current = true;
-    closeAnimationRef.current = closeAnimation;
-    void closeAnimation.finished.then(() => {
-      if (!isMountedRef.current || closeAnimationRef.current !== closeAnimation) {
-        return;
-      }
-      closeAnimationRef.current = null;
-      finishTrainingStatEditorClose(overlayRef.current, onClose);
-    });
-  }, [onClose]);
-
-  useEffect(() => {
-    isMountedRef.current = true;
-    return () => {
-      isMountedRef.current = false;
-      closeAnimationRef.current?.cancel();
-      closeAnimationRef.current = null;
-    };
-  }, []);
-
-  useEffect(() => {
-    chartScaleRef.current = chartScale;
-  }, [chartScale]);
-
-  useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    closeRef.current?.focus({ preventScroll: true });
-
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        requestClose();
-        return;
-      }
-      if (event.key !== "Tab" || !panelRef.current) return;
-      const focusable = [
-        ...panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE),
-      ];
-      if (focusable.length === 0) return;
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        event.stopPropagation();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        event.stopPropagation();
-        first.focus();
-      }
-    }
-
-    document.addEventListener("keydown", onKeyDown, true);
-    return () => {
-      document.removeEventListener("keydown", onKeyDown, true);
-      document.body.style.overflow = previousOverflow;
-      if (opener?.isConnected) opener.focus({ preventScroll: true });
-    };
-  }, [requestClose]);
-
-  useLayoutEffect(() => {
-    const backdrop = backdropRef.current;
-    if (!backdrop) return;
-
-    const cancelAnimation = startTrainingStatBackdropOpenAnimation(
-      backdrop,
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-    );
-    return () => cancelAnimation?.();
-  }, []);
-
-  useLayoutEffect(() => {
-    const panel = panelRef.current;
-    if (!panel) return;
-
-    const cancelAnimation = startTrainingStatSheetAnimation(
-      panel,
-      window.matchMedia(TRAINING_STAT_EDITOR_MOBILE_QUERY).matches,
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-    );
-
-    return () => cancelAnimation?.();
-  }, []);
-
-  useLayoutEffect(() => {
-    if (
-      !hasDesktopEditorPlacement ||
-      isClosingRef.current ||
-      window.matchMedia(TRAINING_STAT_EDITOR_MOBILE_QUERY).matches ||
-      hasStartedDesktopOpeningAnimationRef.current
-    ) {
-      return;
-    }
-
-    hasStartedDesktopOpeningAnimationRef.current = true;
-    const panel = panelRef.current;
-    if (!panel) return;
-
-    const cancelAnimation = startTrainingStatEditorOpenAnimation(
-      panel,
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-    );
-
-    return () => cancelAnimation?.();
-  }, [hasDesktopEditorPlacement]);
-
-  useLayoutEffect(() => {
-    const modal = document.querySelector<HTMLElement>(
-      "[data-training-modal-scroll]",
-    );
-    const headers = modal
-      ? [
-          ...modal.querySelectorAll<HTMLElement>(
-            "[data-training-modal-header]",
-          ),
-        ]
-      : [];
-    // The header, and the tabs under it, stay over the content; blocks
-    // that are not displayed (`contents`) have no box and count as zero.
-    const header = {
-      getBoundingClientRect: () => ({
-        bottom: Math.max(
-          0,
-          ...headers.map((element) => element.getBoundingClientRect().bottom),
-        ),
-      }),
-    };
-    const panel = panelRef.current;
-    if (!chartElement || !modal || headers.length === 0 || !panel) return;
-
-    // The chart is scrolled up above the sheet, which needs room under the
-    // content. The tab usually ends soon after the chart, so on a phone only
-    // the missing room is added while the sheet is open (the sheet may cover
-    // what is left) and it is removed again afterwards.
-    const originalPaddingBottom = modal.style.paddingBottom;
-    let addedPadding = 0;
-
-    let positionFrame = 0;
-    let scrollFrame = 0;
-    let editorFrame = 0;
-    let shouldAnimateInitialScroll = true;
-    let hasSmoothScroll = false;
-    let desktopPlacement: DesktopEditorPlacement | undefined;
-
-    const visibleChart =
-      chartElement.querySelector<HTMLElement>("[data-ev-radar-visual]") ??
-      chartElement;
-
-    const positionDesktopEditor = () => {
-      if (isClosingRef.current) return;
-      const modalRect = modal.getBoundingClientRect();
-      const headerRect = header.getBoundingClientRect();
-      const chartRect = visibleChart.getBoundingClientRect();
-      const panelRect = panel.getBoundingClientRect();
-      const position = trainingDesktopEditorPosition({
-        modalLeft: modalRect.left,
-        modalRight: modalRect.right,
-        visibleTop: Math.max(modalRect.top, headerRect.bottom),
-        visibleBottom: modalRect.bottom,
-        chartLeft: chartRect.left,
-        chartRight: chartRect.right,
-        chartTop: chartRect.top,
-        chartHeight: chartRect.height,
-        panelWidth: TRAINING_STAT_EDITOR_DESKTOP_WIDTH,
-        panelHeight: panelRect.height,
-        viewportWidth: window.innerWidth,
-        placement: desktopPlacement,
-      });
-      desktopPlacement = position.placement;
-      setDesktopPosition(position);
-    };
-
-    const positionChart = () => {
-      if (isClosingRef.current) return;
-      cancelAnimationFrame(positionFrame);
-      cancelAnimationFrame(scrollFrame);
-      cancelAnimationFrame(editorFrame);
-      positionFrame = requestAnimationFrame(() => {
-        positionFrame = 0;
-        if (isClosingRef.current) return;
-        const isMobile = window.matchMedia(TRAINING_STAT_EDITOR_MOBILE_QUERY).matches;
-        if (isMobile) {
-          setDesktopPosition(null);
-        } else {
-          addedPadding = 0;
-          modal.style.paddingBottom = originalPaddingBottom;
-        }
-
-        const modalRect = modal.getBoundingClientRect();
-        const headerRect = header.getBoundingClientRect();
-        const chartRect = visibleChart.getBoundingClientRect();
-        const backdropRect = panel.parentElement?.getBoundingClientRect();
-        const sheetTop = isMobile
-          ? trainingStatSheetTop(
-              backdropRect?.bottom ?? modalRect.bottom,
-              panel.offsetHeight,
-            )
-          : modalRect.bottom - 16;
-        const layout = trainingChartLayout({
-          modalTop: modalRect.top,
-          modalBottom: modalRect.bottom,
-          headerBottom: headerRect.bottom,
-          sheetTop,
-          chartTop: chartRect.top,
-          chartHeight: chartRect.height,
-          chartScale: chartScaleRef.current,
-          scrollTop: modal.scrollTop,
-          scrollHeight: modal.scrollHeight,
-          clientHeight: modal.clientHeight,
-        });
-        onChartScaleChange(layout.scale);
-
-        if (isMobile) {
-          // Where the chart has to be scrolled to, without the limit of the
-          // content, against how far the content scrolls by itself.
-          const wanted = trainingChartScrollTop({
-            modalTop: modalRect.top,
-            modalBottom: modalRect.bottom,
-            headerBottom: headerRect.bottom,
-            sheetTop,
-            chartTop: chartRect.top,
-            chartHeight:
-              (chartRect.height / Math.max(chartScaleRef.current, 0.01)) *
-              layout.scale,
-            scrollTop: modal.scrollTop,
-            scrollHeight: Number.POSITIVE_INFINITY,
-            clientHeight: modal.clientHeight,
-          });
-          const naturalMax =
-            modal.scrollHeight - addedPadding - modal.clientHeight;
-          addedPadding = Math.max(0, Math.ceil(wanted - naturalMax));
-          modal.style.paddingBottom = addedPadding
-            ? `${addedPadding}px`
-            : originalPaddingBottom;
-        }
-
-        scrollFrame = requestAnimationFrame(() => {
-          scrollFrame = 0;
-          if (isClosingRef.current) return;
-          const currentModalRect = modal.getBoundingClientRect();
-          const currentHeaderRect = header.getBoundingClientRect();
-          const currentChartRect = visibleChart.getBoundingClientRect();
-          const currentBackdropRect = panel.parentElement?.getBoundingClientRect();
-          const currentSheetTop = isMobile
-            ? trainingStatSheetTop(
-                currentBackdropRect?.bottom ?? currentModalRect.bottom,
-                panel.offsetHeight,
-              )
-            : currentModalRect.bottom - 16;
-          const nextScrollTop = trainingChartScrollTop({
-            modalTop: currentModalRect.top,
-            modalBottom: currentModalRect.bottom,
-            headerBottom: currentHeaderRect.bottom,
-            sheetTop: currentSheetTop,
-            chartTop: currentChartRect.top,
-            chartHeight: currentChartRect.height,
-            scrollTop: modal.scrollTop,
-            scrollHeight: modal.scrollHeight,
-            clientHeight: modal.clientHeight,
-          });
-          const prefersReducedMotion = window.matchMedia(
-            "(prefers-reduced-motion: reduce)",
-          ).matches;
-          const smoothInitialScroll =
-            shouldAnimateInitialScroll && !prefersReducedMotion;
-          scrollTrainingModalTo(modal, nextScrollTop, smoothInitialScroll);
-          shouldAnimateInitialScroll = false;
-          if (smoothInitialScroll) hasSmoothScroll = true;
-
-          if (!isMobile) {
-            editorFrame = requestAnimationFrame(() => {
-              editorFrame = 0;
-              if (isClosingRef.current) return;
-              positionDesktopEditor();
-            });
-          }
-        });
-      });
-    };
-
-    const updateDesktopEditorPosition = () => {
-      if (!window.matchMedia(TRAINING_STAT_EDITOR_MOBILE_QUERY).matches) {
-        positionDesktopEditor();
-      }
-    };
-
-    positionChart();
-    window.addEventListener("resize", positionChart);
-    window.visualViewport?.addEventListener("resize", positionChart);
-    modal.addEventListener("scroll", updateDesktopEditorPosition);
-
-    return () => {
-      cancelAnimationFrame(positionFrame);
-      cancelAnimationFrame(scrollFrame);
-      cancelAnimationFrame(editorFrame);
-      window.removeEventListener("resize", positionChart);
-      window.visualViewport?.removeEventListener("resize", positionChart);
-      modal.removeEventListener("scroll", updateDesktopEditorPosition);
-      modal.style.paddingBottom = originalPaddingBottom;
-      if (hasSmoothScroll) cancelTrainingModalScroll(modal);
-      setDesktopPosition(null);
-      onChartScaleChange(1);
-    };
-  }, [chartElement, onChartScaleChange]);
+  const { requestClose, isClosingRef } = useStatEditorClose({
+    overlayRef,
+    panelRef,
+    backdropRef,
+    onClose,
+  });
+  useStatEditorDialog({ panelRef, closeRef, requestClose });
+  useStatEditorOpenAnimation({
+    panelRef,
+    backdropRef,
+    isClosingRef,
+    hasDesktopPlacement: hasDesktopEditorPlacement,
+  });
+  useStatEditorPlacement({
+    panelRef,
+    isClosingRef,
+    chartElement,
+    chartScale,
+    onChartScaleChange,
+    setDesktopPosition,
+  });
 
   return createPortal(
     <div

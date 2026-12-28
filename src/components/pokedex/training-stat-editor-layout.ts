@@ -141,3 +141,76 @@ export function trainingDesktopEditorPosition({
     placement: placeRight ? "right" : "left",
   };
 }
+
+/** What is measured of the modal, the sheet and the chart for the chart's placement. */
+export type TrainingChartMeasure = {
+  isMobile: boolean;
+  modalTop: number;
+  modalBottom: number;
+  headerBottom: number;
+  /** Bottom of the backdrop the sheet sits in; undefined when it cannot be measured. */
+  backdropBottom: number | undefined;
+  panelHeight: number;
+  chartTop: number;
+  chartHeight: number;
+  scrollTop: number;
+  scrollHeight: number;
+  clientHeight: number;
+};
+
+/**
+ * Where the chart must stay clear of: the top of the sheet on a phone, the
+ * bottom of the modal (less a margin) on desktop, where the editor floats.
+ */
+export function trainingChartSheetTop({
+  isMobile,
+  backdropBottom,
+  modalBottom,
+  panelHeight,
+}: Pick<
+  TrainingChartMeasure,
+  "isMobile" | "backdropBottom" | "modalBottom" | "panelHeight"
+>) {
+  return isMobile
+    ? trainingStatSheetTop(backdropBottom ?? modalBottom, panelHeight)
+    : modalBottom - 16;
+}
+
+/**
+ * The scale the chart needs to fit above the sheet and, on a phone, the room
+ * to add under the content so the chart can be scrolled clear of the sheet
+ * (the tab usually ends soon after the chart). `addedPadding` is the room
+ * that is added now and is part of `scrollHeight`; on desktop none is needed.
+ */
+export function trainingChartFit({
+  chartScale,
+  addedPadding,
+  ...measure
+}: TrainingChartMeasure & { chartScale: number; addedPadding: number }) {
+  const sheetTop = trainingChartSheetTop(measure);
+  const layout = trainingChartLayout({ ...measure, sheetTop, chartScale });
+  if (!measure.isMobile) return { scale: layout.scale, addedPadding: 0 };
+
+  // Where the chart has to be scrolled to, without the limit of the content,
+  // against how far the content scrolls by itself.
+  const wanted = trainingChartScrollTop({
+    ...measure,
+    sheetTop,
+    chartHeight:
+      (measure.chartHeight / Math.max(chartScale, 0.01)) * layout.scale,
+    scrollHeight: Number.POSITIVE_INFINITY,
+  });
+  const naturalMax = measure.scrollHeight - addedPadding - measure.clientHeight;
+  return {
+    scale: layout.scale,
+    addedPadding: Math.max(0, Math.ceil(wanted - naturalMax)),
+  };
+}
+
+/** The scroll position that centres the chart in the room the sheet leaves. */
+export function trainingChartTargetScrollTop(measure: TrainingChartMeasure) {
+  return trainingChartScrollTop({
+    ...measure,
+    sheetTop: trainingChartSheetTop(measure),
+  });
+}
