@@ -52,7 +52,10 @@ export function ScrollToTopButton({ hidden = false }: { hidden?: boolean }) {
       aria-hidden={!shown}
       style={{
         bottom: "calc(1rem + env(safe-area-inset-bottom))",
-        right: "calc(1rem + env(safe-area-inset-right))",
+        // Sits just right of the list (main is max-w-screen-2xl with px-4) when
+        // there is room beside it, otherwise in the corner.
+        right:
+          "max(calc(1rem + env(safe-area-inset-right)), calc(50vw - 768px + 1rem - 2.75rem - 0.75rem))",
       }}
       className={`fixed z-40 flex size-11 items-center justify-center rounded-full border border-border/60 bg-surface/90 text-foreground shadow-md backdrop-blur transition duration-200 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-selected ${
         shown
