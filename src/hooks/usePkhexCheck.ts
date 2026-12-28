@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTrainers } from "@/hooks/useTrainers";
 import type { ExportBody } from "@/lib/pkhex/export";
 import { pkhexGameOf } from "@/lib/pkhex/games";
-import { trainerForGame } from "@/lib/pokedex/trainer";
+import { trainerForGame } from "@/lib/pokedex/builds/trainer";
 
 export type Issue = { code: string; detail?: string | number };
 

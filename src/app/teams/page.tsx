@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { AppHeader } from "@/components/AppHeader";
-import { TeamBuilder } from "@/components/pokedex/TeamBuilder";
+import { TeamBuilder } from "@/components/teams/TeamBuilder";
 import { getPokemonIndex } from "@/lib/pokeapi/index-list";
 
 export const metadata: Metadata = {

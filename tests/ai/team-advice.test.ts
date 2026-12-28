@@ -11,8 +11,8 @@ import {
   validateTeamAdvice,
   type TeamPokemon,
 } from "@/lib/ai/team-advice";
-import type { TypeRelations } from "@/lib/pokedex/matchups";
-import type { IndexedPokemon } from "@/lib/pokedex/stats-index";
+import type { TypeRelations } from "@/lib/pokedex/types/matchups";
+import type { IndexedPokemon } from "@/lib/pokedex/list/stats-index";
 
 const relation = (
   name: string,

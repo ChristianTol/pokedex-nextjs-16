@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { AppHeader } from "@/components/AppHeader";
-import { TrainerSettings } from "@/components/pokedex/TrainerSettings";
+import { TrainerSettings } from "@/components/trainer/TrainerSettings";
 
 export const metadata: Metadata = {
   title: "Trainer · Pokédex",

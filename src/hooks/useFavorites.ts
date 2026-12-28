@@ -9,7 +9,7 @@ import {
   toggleFavorite,
   toggleSpeciesFavorite,
   type FavoriteKey,
-} from "@/lib/pokedex/favorites";
+} from "@/lib/pokedex/list/favorites";
 
 // Module-level store, so every component sees the same list.
 const store = createPersistedStore<readonly FavoriteKey[]>({

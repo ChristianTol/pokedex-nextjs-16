@@ -1,6 +1,6 @@
-import { POKEMON_TYPES } from "@/lib/pokedex/types";
-import type { TypeRelations } from "@/lib/pokedex/matchups";
-import type { TypeChartEntry } from "@/lib/pokedex/type-chart";
+import { POKEMON_TYPES } from "@/lib/pokedex/types/types";
+import type { TypeRelations } from "@/lib/pokedex/types/matchups";
+import type { TypeChartEntry } from "@/lib/pokedex/types/type-chart";
 import { fetchPokeApi, idFromUrl } from "./client";
 import { parseTypeChart } from "./detail";
 

@@ -5,13 +5,13 @@ import {
   type LocalizedText,
   type TextLanguage,
 } from "@/lib/i18n/languages";
-import { evolutionIds } from "@/lib/pokedex/evolution";
-import { versionGroupOf } from "@/lib/pokedex/games";
+import { evolutionIds } from "@/lib/pokedex/detail/evolution";
+import { versionGroupOf } from "@/lib/pokedex/shared/games";
 import {
   computeMatchups,
   type TypeChart,
   type TypeRelations,
-} from "@/lib/pokedex/matchups";
+} from "@/lib/pokedex/types/matchups";
 import { fetchPokeApi, idFromUrl } from "../client";
 import {
   defaultGame,

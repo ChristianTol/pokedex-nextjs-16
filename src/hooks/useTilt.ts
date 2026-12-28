@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useRef, type PointerEvent } from "react";
-import { computeTilt } from "@/lib/pokedex/tilt";
+import { computeTilt } from "@/lib/pokedex/list/tilt";
 
 /**
  * Tilts a card towards the mouse. Pointer events go on a stationary wrapper

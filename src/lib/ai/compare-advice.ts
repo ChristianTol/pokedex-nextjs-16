@@ -1,6 +1,6 @@
 import { duel, type Duel, type TypeHit } from "@/lib/ai/matchup-advice";
 import type { TeamPokemon } from "@/lib/ai/team-advice";
-import type { TypeRelations } from "@/lib/pokedex/matchups";
+import type { TypeRelations } from "@/lib/pokedex/types/matchups";
 
 /** What the client sends: the two Pokémon being compared and the language. */
 export type CompareAdviceRequest = {

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildZaFile, type ZaFileRequest } from "@/lib/pkhex/za";
 import { RATIO_GENDERLESS, findSeed, valuesOfSeed } from "@/lib/pkhex/lumiose";
 import { abilityIdOf, machineMoves, moveIdOf, speciesData } from "@/lib/pkhex/data";
-import { storedTrainerIds } from "@/lib/pokedex/trainer";
+import { storedTrainerIds } from "@/lib/pokedex/builds/trainer";
 import za from "@/data/pkhex/za.json";
 
 /** A small, repeatable source of random numbers. */

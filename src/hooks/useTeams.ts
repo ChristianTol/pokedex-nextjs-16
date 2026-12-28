@@ -3,7 +3,7 @@
 import { useCallback, useSyncExternalStore } from "react";
 import type { MatchupAdvice } from "@/lib/ai/matchup-advice";
 import { createPersistedStore } from "@/lib/persisted-store";
-import type { TeamBuild } from "@/lib/pokedex/team-build";
+import type { TeamBuild } from "@/lib/pokedex/teams/team-build";
 import {
   createTeam,
   duplicateTeam,
@@ -24,7 +24,7 @@ import {
   withoutTeam,
   type SavedTeam,
   type Teams,
-} from "@/lib/pokedex/teams";
+} from "@/lib/pokedex/teams/teams";
 
 const LEGACY_KEY = "pokedex:team";
 

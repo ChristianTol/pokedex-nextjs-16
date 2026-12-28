@@ -1,5 +1,5 @@
 import type { EvolutionMethod, EvolutionNode } from "@/lib/pokeapi/detail/types";
-import { methodsForGame } from "@/lib/pokedex/evolution";
+import { methodsForGame } from "@/lib/pokedex/detail/evolution";
 import { NAMES } from "./data";
 import { formNumberOrNormal } from "./forms";
 

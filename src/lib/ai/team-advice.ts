@@ -1,19 +1,19 @@
-import { computeMatchups, type Matchups } from "@/lib/pokedex/matchups";
-import type { TypeRelations } from "@/lib/pokedex/matchups";
-import { bestDefenseAbility, withDefenseAbility } from "@/lib/pokedex/abilities";
+import { computeMatchups, type Matchups } from "@/lib/pokedex/types/matchups";
+import type { TypeRelations } from "@/lib/pokedex/types/matchups";
+import { bestDefenseAbility, withDefenseAbility } from "@/lib/pokedex/types/abilities";
 import {
   coverageFromMoveTypes,
   withMoveCoverage,
-} from "@/lib/pokedex/move-coverage";
+} from "@/lib/pokedex/types/move-coverage";
 import {
   MAX_TEAM_SIZE,
   teamCoverageGaps,
   teamDefense,
   teamOffense,
   teamWeaknesses,
-} from "@/lib/pokedex/team";
-import type { IndexedPokemon } from "@/lib/pokedex/stats-index";
-import { POKEMON_TYPES } from "@/lib/pokedex/types";
+} from "@/lib/pokedex/teams/team";
+import type { IndexedPokemon } from "@/lib/pokedex/list/stats-index";
+import { POKEMON_TYPES } from "@/lib/pokedex/types/types";
 
 /** What the client sends: the species ids of the team and the reply language. */
 export type TeamAdviceRequest = {

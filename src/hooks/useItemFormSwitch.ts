@@ -7,8 +7,8 @@ import {
   parseBuildKey,
   type BuildValues,
   type SavedBuild,
-} from "@/lib/pokedex/saved-builds";
-import { defaultBuildKind } from "@/lib/pokedex/training-builds";
+} from "@/lib/pokedex/builds/saved-builds";
+import { defaultBuildKind } from "@/lib/pokedex/builds/training-builds";
 
 /**
  * Picking an item can switch the Pokémon to another form (a Mega Stone, an

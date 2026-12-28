@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { PokedexList } from "@/components/pokedex/PokedexList";
+import { PokedexList } from "@/components/list/PokedexList";
 import { AppHeader } from "@/components/AppHeader";
 import {
   getPokemonIndex,

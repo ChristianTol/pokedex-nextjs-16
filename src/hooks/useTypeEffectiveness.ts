@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { TypeEffectiveness } from "@/lib/pokedex/move-matchups";
+import type { TypeEffectiveness } from "@/lib/pokedex/types/move-matchups";
 
 let cached: TypeEffectiveness | null = null;
 

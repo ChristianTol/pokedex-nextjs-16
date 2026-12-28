@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getPokemonSummary } from "@/lib/pokeapi/summary";
-import { parseIdList } from "@/lib/pokedex/ids";
+import { parseIdList } from "@/lib/pokedex/shared/ids";
 
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;

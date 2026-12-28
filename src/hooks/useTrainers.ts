@@ -9,7 +9,7 @@ import {
   withTrainerChange,
   type Trainer,
   type Trainers,
-} from "@/lib/pokedex/trainer";
+} from "@/lib/pokedex/builds/trainer";
 
 // Module-level store, so every component sees the same trainers.
 const store = createPersistedStore<Trainers>({

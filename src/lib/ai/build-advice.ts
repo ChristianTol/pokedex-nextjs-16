@@ -6,10 +6,10 @@ import {
   natureStatEffect,
   type TrainingNature,
   type TrainingStatValues,
-} from "@/lib/pokedex/training-advice";
+} from "@/lib/pokedex/builds/training-advice";
 import type { Language } from "@/lib/i18n/languages";
-import { MAX_BUILD_MOVES } from "@/lib/pokedex/saved-builds";
-import type { BuildAdviceKind } from "@/lib/pokedex/training-builds";
+import { MAX_BUILD_MOVES } from "@/lib/pokedex/builds/saved-builds";
+import type { BuildAdviceKind } from "@/lib/pokedex/builds/training-builds";
 
 const ADVICE_KINDS: readonly BuildAdviceKind[] = [
   "offensive",

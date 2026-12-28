@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { AppHeader } from "@/components/AppHeader";
-import { CompareView } from "@/components/pokedex/CompareView";
+import { CompareView } from "@/components/compare/CompareView";
 import { getPokemonIndex } from "@/lib/pokeapi/index-list";
 
 export const metadata: Metadata = {

@@ -1,5 +1,5 @@
 import type { LocalizedText } from "@/lib/i18n/languages";
-import type { Matchups, TypeChart } from "@/lib/pokedex/matchups";
+import type { Matchups, TypeChart } from "@/lib/pokedex/types/matchups";
 
 
 export type PokemonGender = { male: number; female: number };

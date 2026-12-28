@@ -1,6 +1,6 @@
 import { matchupsFor, type TeamPokemon } from "@/lib/ai/team-advice";
-import type { TypeRelations } from "@/lib/pokedex/matchups";
-import { MAX_TEAM_SIZE } from "@/lib/pokedex/team";
+import type { TypeRelations } from "@/lib/pokedex/types/matchups";
+import { MAX_TEAM_SIZE } from "@/lib/pokedex/teams/team";
 
 /** What the client sends: your team, the opponent's Pokémon and the language. */
 export type MatchupAdviceRequest = {

@@ -4,7 +4,7 @@ import {
   textLanguageOf,
   type LocalizedText,
 } from "@/lib/i18n/languages";
-import { BATTLE_ITEMS } from "@/lib/pokedex/battle-items";
+import { BATTLE_ITEMS } from "@/lib/pokedex/builds/battle-items";
 import { fetchPokeApi } from "./client";
 import { cleanFlavorText, parseLocalizedNames } from "./detail";
 import type { NameEntry } from "./detail/responses";

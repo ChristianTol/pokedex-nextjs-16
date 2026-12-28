@@ -7,7 +7,7 @@ import {
   serializeShiny,
   setShinyMany,
   type ShinyIds,
-} from "@/lib/pokedex/shiny";
+} from "@/lib/pokedex/list/shiny";
 
 const store = createPersistedStore<ShinyIds>({
   key: "pokedex:shiny",

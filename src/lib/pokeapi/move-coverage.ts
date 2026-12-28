@@ -1,12 +1,12 @@
 import { mapWithConcurrency } from "@/lib/async";
-import type { TypeRelations } from "@/lib/pokedex/matchups";
+import type { TypeRelations } from "@/lib/pokedex/types/matchups";
 import {
   attackTypesFor,
   coverageFromMoveTypes,
   type LearnableAttackTypes,
-} from "@/lib/pokedex/move-coverage";
-import { STATS_INDEX } from "@/lib/pokedex/stats-data";
-import { POKEMON_TYPES } from "@/lib/pokedex/types";
+} from "@/lib/pokedex/types/move-coverage";
+import { STATS_INDEX } from "@/lib/pokedex/list/stats-data";
+import { POKEMON_TYPES } from "@/lib/pokedex/types/types";
 import { fetchPokeApi } from "./client";
 import { defaultGame, parseLearnsets, type PokemonMovesResponse } from "./learnsets";
 import { getTypeCharts } from "./type-chart";

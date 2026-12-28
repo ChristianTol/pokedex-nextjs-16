@@ -45,11 +45,26 @@ npm run dev      # http://localhost:3000
 src/
   app/                 pagina, layout, foutpagina en API-routes
     api/pokemon/       samenvattingen, details en moves (JSON)
-  components/          UI (lijst, kaart, venster, filters, schema's, moves)
+  components/          UI, per onderdeel van de app
+    list/              de lijst, kaarten en filters
+    detail/            het detailvenster (tabs, evolutie, vormen, moves)
+    training/          builds: de Nature & EV-gids, opgeslagen builds, PKHeX
+      stat-editor/     de editor voor IV's en EV's
+    teams/             teambouwer, advies en matchups
+    compare/           de vergelijkpagina
+    trainer/           trainerinstellingen
+    types/             typebadges, typetabel en sterktes/zwaktes
+    shared/            wat meerdere onderdelen gebruiken
   hooks/               client-hooks (scroll, tilt, URL-staat, favorieten, taal, thema, data)
   lib/
     pokeapi/           PokéAPI-client en parsers (alles hier is puur en getest)
-    pokedex/           zoeklogica, matchups, formattering, favorieten, filters
+    pokedex/           logica van de app, per onderdeel
+      list/            filteren, zoeken, sorteren, favorieten, stats-index
+      detail/          spelgegevens, evolutie, movelijsten
+      builds/          builds, training-advies, items, trainer
+      teams/           teams, teamadvies en vergelijking
+      types/           typetabel, matchups, move-dekking
+      shared/          formattering, spellen, ids
     i18n/              talen en vertalingen
 ```
 

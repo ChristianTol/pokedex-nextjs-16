@@ -11,7 +11,7 @@ import {
   type BuildValues,
   type SavedBuild,
   type SavedBuilds,
-} from "@/lib/pokedex/saved-builds";
+} from "@/lib/pokedex/builds/saved-builds";
 
 // Module-level store, so every component sees the same builds.
 const store = createPersistedStore<SavedBuilds>({

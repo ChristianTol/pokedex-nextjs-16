@@ -10,7 +10,7 @@ import type { EvolutionRequirement } from "./evolution";
 import { MAX_LEVEL, storedExp } from "./experience";
 import { RELEASE_DATE, type PkhexGame } from "./games";
 import { FILE_STATS, calculateStats, natureIndex } from "./stats";
-import { MAX_OT_LENGTH, isValidTrainerIds, storedTrainerIds } from "@/lib/pokedex/trainer";
+import { MAX_OT_LENGTH, isValidTrainerIds, storedTrainerIds } from "@/lib/pokedex/builds/trainer";
 
 /** Why a file cannot be made; the page turns each code into a sentence. */
 export type IssueCode =

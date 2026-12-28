@@ -7,7 +7,7 @@ import type { PokemonMovesState } from "@/hooks/usePokemonMoves";
 import { formNumberOf } from "@/lib/pkhex/forms";
 import { abilityAllowed, movesAllowedByRules } from "@/lib/pkhex/rules-client";
 import type { PokemonDetail } from "@/lib/pokeapi/detail";
-import { resetEverythingChange } from "@/lib/pokedex/build-card";
+import { resetEverythingChange } from "@/lib/pokedex/builds/build-card";
 import {
   adviceWithBuild,
   DEFAULT_BUILD_LEVEL,
@@ -16,11 +16,11 @@ import {
   suggestedBuildValues,
   type BuildValues,
   type SavedBuild,
-} from "@/lib/pokedex/saved-builds";
+} from "@/lib/pokedex/builds/saved-builds";
 import {
   trainingStatsForAdviceAtLevel,
   type TrainingAdvice,
-} from "@/lib/pokedex/training-advice";
+} from "@/lib/pokedex/builds/training-advice";
 
 /**
  * Everything a build card derives from the saved build: the values with the

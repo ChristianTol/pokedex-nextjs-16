@@ -1,6 +1,6 @@
 import type { TeamPokemon } from "@/lib/ai/team-advice";
-import { STATS_INDEX } from "@/lib/pokedex/stats-data";
-import { POKEMON_TYPES } from "@/lib/pokedex/types";
+import { STATS_INDEX } from "@/lib/pokedex/list/stats-data";
+import { POKEMON_TYPES } from "@/lib/pokedex/types/types";
 import { getPokemonIndex, getTypeMemberIds } from "./index-list";
 
 /** The Pokémon of the app with their types, base stats and name. */

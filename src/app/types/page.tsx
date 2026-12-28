@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { AppHeader } from "@/components/AppHeader";
-import { TypeTable } from "@/components/pokedex/TypeTable";
+import { TypeTable } from "@/components/types/TypeTable";
 import { getTypeCharts } from "@/lib/pokeapi/type-chart";
 
 export const metadata: Metadata = {

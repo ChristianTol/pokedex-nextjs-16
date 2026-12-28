@@ -8,7 +8,7 @@ import {
   detailForGame,
   formSpriteCandidates,
   spriteForGame,
-} from "@/lib/pokedex/game-detail";
+} from "@/lib/pokedex/detail/game-detail";
 
 const api = vi.hoisted(() => ({ fetch: vi.fn() }));
 

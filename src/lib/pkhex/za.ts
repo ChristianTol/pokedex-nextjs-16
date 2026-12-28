@@ -29,7 +29,7 @@ import {
   type SeedWish,
 } from "./lumiose";
 import { FILE_STATS, calculateStats, natureIndex } from "./stats";
-import { isValidTrainerIds, storedTrainerIds } from "@/lib/pokedex/trainer";
+import { isValidTrainerIds, storedTrainerIds } from "@/lib/pokedex/builds/trainer";
 
 /**
  * Legends: Z-A has no eggs, so a Pokémon there starts as a wild encounter.

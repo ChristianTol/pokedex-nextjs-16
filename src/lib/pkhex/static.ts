@@ -18,7 +18,7 @@ import { FILE_STATS, calculateStats, natureIndex } from "./stats";
 import { findOverworldSeed } from "./overworld";
 import { findRaidSeed } from "./raid";
 import { HYPER_BIT } from "./za";
-import { isValidTrainerIds, storedTrainerIds } from "@/lib/pokedex/trainer";
+import { isValidTrainerIds, storedTrainerIds } from "@/lib/pokedex/builds/trainer";
 
 /**
  * Legendaries and the like cannot hatch from an egg, but many are met once in the game at a set place

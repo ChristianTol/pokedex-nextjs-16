@@ -15,7 +15,7 @@ import {
   type IndexedStat,
   type SpecialKind,
   type StatsIndexFile,
-} from "../src/lib/pokedex/stats-index.ts";
+} from "../src/lib/pokedex/list/stats-index.ts";
 
 const BASE_URL = "https://pokeapi.co/api/v2";
 const OUTPUT = new URL("../src/data/pokemon-stats.json", import.meta.url);
