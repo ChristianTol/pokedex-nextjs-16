@@ -219,6 +219,7 @@
   position: absolute;
   inset: 0 0 auto 0;
   height: calc(90vh - 4px);
+  height: calc(90dvh - 4px);
   border-radius: 1.1rem;
   overflow: hidden;
   box-shadow:
