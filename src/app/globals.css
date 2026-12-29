@@ -934,3 +934,20 @@ body {
     color: var(--accent);
   }
 }
+
+/* On a phone the window fills the whole screen: no frame, no rounded corners. */
+@media (max-width: 639px) {
+  :root .dex-device {
+    border-width: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  :root .dex-glass-pane {
+    height: 100vh;
+    height: 100dvh;
+    border-radius: 0;
+    /* Only the soft glow, no frame along the edges. */
+    box-shadow: inset 0 0 60px color-mix(in srgb, var(--hud) 14%, transparent);
+  }
+}

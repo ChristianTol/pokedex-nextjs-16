@@ -233,7 +233,7 @@ export function PokemonModal({
   return createPortal(
     <div
       ref={backdropRef}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-0 backdrop-blur-sm sm:p-4"
       onClick={(event) => {
         if (event.target === event.currentTarget) requestClose();
       }}
@@ -245,7 +245,7 @@ export function PokemonModal({
         aria-modal="true"
         aria-labelledby="pokemon-dialog-title"
         // The screen of the device is always dark, whatever the page theme is.
-        className="dex-device relative h-[90vh] w-full max-w-3xl overflow-y-auto text-foreground [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:max-w-5xl"
+        className="dex-device relative h-full w-full max-w-3xl sm:h-[90vh] overflow-y-auto text-foreground [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:max-w-5xl"
         style={{
           background: typeBackground(shown?.types ?? initialTypes ?? []),
           // The glows, the hologram and the buttons take the colours of the types.
