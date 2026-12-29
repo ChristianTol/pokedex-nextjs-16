@@ -17,7 +17,7 @@ export function TrainingLevelField({
       <span className="flex items-center justify-between">
         <span>{t("detail.calculatedLevel")}</span>
         <span className="flex items-center gap-1">
-          <output aria-live="polite" className="tabular-nums">
+          <output aria-live="polite" className="font-mono tabular-nums text-accent [text-shadow:0_0_10px_var(--glow)]">
             {level}
           </output>
           {level !== DEFAULT_BUILD_LEVEL && (
@@ -43,7 +43,7 @@ export function TrainingLevelField({
           value={level}
           ariaLabel={t("detail.calculatedLevel")}
           onChange={onChange}
-          className="absolute inset-0 z-0 m-0 h-full w-full accent-[#047857] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#047857] dark:accent-[#6ee7b7] dark:focus-visible:outline-[#6ee7b7]"
+          className="absolute inset-0 z-0 m-0 h-full w-full accent-hud [filter:drop-shadow(0_0_5px_color-mix(in_srgb,var(--hud)_55%,transparent))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hud dark:accent-hud-light dark:focus-visible:outline-hud-light"
         />
         <TrainingLevelStops
           level={level}

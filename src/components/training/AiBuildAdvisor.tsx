@@ -165,7 +165,7 @@ export function AiBuildAdvisor({
             onClick={() => ask(kind)}
             disabled={!!disabledReason || loading || !!proposal}
             title={disabledReason ?? undefined}
-            className="h-8 rounded-lg border border-border/50 px-3 text-sm font-medium hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground disabled:cursor-not-allowed disabled:opacity-50"
+            className="dex-btn h-8 px-3 disabled:cursor-not-allowed disabled:opacity-50"
           >
             ✨ {t("ai.advice")}
           </button>

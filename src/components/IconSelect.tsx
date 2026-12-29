@@ -37,7 +37,7 @@ export function IconSelect({
       )}
       <select
         {...props}
-        className="absolute inset-0 size-full cursor-pointer appearance-none rounded-full opacity-0"
+        className="own-icon absolute inset-0 size-full cursor-pointer appearance-none rounded-full opacity-0"
       >
         {children}
       </select>

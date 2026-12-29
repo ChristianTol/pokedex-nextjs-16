@@ -7,7 +7,7 @@ import { useLanguage } from "@/hooks/useLanguage";
 import { pickText, type LocalizedText } from "@/lib/i18n/languages";
 import type { PokemonIndexEntry } from "@/lib/pokeapi/index-list";
 import { artworkUrl, formatName, formatNumber } from "@/lib/pokedex/shared/format";
-import { typeBackground } from "@/lib/pokedex/types/type-colors";
+import { hudStyle, typeBackground } from "@/lib/pokedex/types/type-colors";
 import { FavoriteButton } from "@/components/shared/FavoriteButton";
 import { ShinyButton } from "./ShinyButton";
 import { TypeBadge } from "@/components/types/TypeBadge";
@@ -61,7 +61,8 @@ export function PokemonCard({
     <div ref={wrapperRef} data-pokemon-card={entry.id} {...handlers}>
       <article
         ref={tiltRef}
-        className="tilt-card isolate flex aspect-[3/4] flex-col items-center justify-between gap-2 rounded-2xl border border-border bg-surface p-4 shadow-sm"
+        className="tilt-card dex-card hud isolate flex aspect-[3/4] flex-col items-center justify-between gap-2 rounded-xl border bg-surface p-4"
+      style={types ? hudStyle(types) : undefined}
       >
         {/* Fades in once the types are known. */}
         <div
@@ -80,7 +81,7 @@ export function PokemonCard({
               onSelect(entry, wrapperRef.current.getBoundingClientRect());
             }
           }}
-          className="absolute inset-0 z-10 cursor-pointer rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-selected"
+          className="absolute inset-0 z-10 cursor-pointer rounded-xlfocus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-selected"
         />
         <div className="flex w-full items-center justify-between">
           {/* Above the stretched button, so they receive their own clicks. */}
@@ -89,14 +90,16 @@ export function PokemonCard({
               active={favorite}
               label={`${name} ${t(favorite ? "favorites.remove" : "favorites.add")}`}
               onToggle={() => onToggleFavorite(entry)}
+            className="!text-foreground"
             />
             <ShinyButton
               active={shiny}
               label={`${name} ${t(shiny ? "shiny.hide" : "shiny.show")}`}
               onToggle={() => onToggleShiny(entry)}
+            className="!text-foreground"
             />
           </div>
-          <span className="text-sm font-medium text-muted">
+          <span className="font-mono text-sm font-semibold tracking-widest text-foreground">
             {formatNumber(entry.id)}
           </span>
         </div>
@@ -119,7 +122,7 @@ export function PokemonCard({
             className="relative size-full object-contain"
           />
         </div>
-        <h2 className="text-center text-lg font-semibold">
+        <h2 className="max-w-full break-words text-center font-[family-name:var(--font-display)] text-xs font-bold uppercase tracking-wider [text-shadow:0_0_14px_color-mix(in_srgb,var(--hud)_40%,transparent)] sm:text-sm xl:text-base">
           {/* While the translated name loads, readers still get a name. */}
           <span className={nameLoading ? "sr-only" : undefined}>{name}</span>
           {nameLoading && (

@@ -30,7 +30,7 @@ import {
   trainingAdviceForKind,
 } from "@/lib/pokedex/builds/training-builds";
 import { movesAllowedByRules } from "@/lib/pkhex/rules-client";
-import { typeBackground } from "@/lib/pokedex/types/type-colors";
+import { hudStyle, typeBackground } from "@/lib/pokedex/types/type-colors";
 import { BattleItemChip } from "./BattleItem";
 import { kindLabel } from "./BuildInventory";
 import { EvRadarChart } from "./EvRadarChart";
@@ -210,7 +210,8 @@ export function SavedBuildCard({
   return (
     <div ref={wrapperRef} data-pokemon-card={speciesId} className="flex flex-col">
       <article
-        className="relative isolate flex flex-1 touch-pan-y flex-col gap-3 rounded-2xl border border-border bg-surface p-4 shadow-sm"
+        className="dex-card hud relative isolate flex flex-1 touch-pan-y flex-col gap-3 rounded-2xl border bg-surface p-4"
+        style={detail ? hudStyle(detail.types) : undefined}
         onPointerDown={startSwipe}
         onPointerUp={endSwipe}
         onPointerCancel={() => {
@@ -248,17 +249,13 @@ export function SavedBuildCard({
           onClick={onToggleShiny}
           aria-pressed={shiny}
           aria-label={`${name} ${t(shiny ? "shiny.hide" : "shiny.show")}`}
-          className={`absolute right-3 top-3 z-20 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-selected ${
-            shiny
-              ? "border-selected bg-selected text-selected-text"
-              : "border-border bg-surface hover:bg-surface-muted"
-          }`}
+          className="dex-btn absolute right-3 top-3 z-20 inline-flex items-center gap-1.5 px-3 py-1.5"
         >
           <SparkleIcon />
           {t("detail.shiny")}
         </button>
         <div className="flex items-start gap-3">
-          <div className="shrink-0">
+          <div className="dex-holo shrink-0 px-1 pb-2">
             {artwork && (
               <Image
                 src={artwork}
@@ -272,10 +269,12 @@ export function SavedBuildCard({
             )}
           </div>
           <div className="min-w-0 flex-1 pr-20">
-            <p className="text-xs font-medium text-muted">
+            <p className="font-mono text-xs font-semibold tracking-widest text-accent">
               {formatNumber(speciesId)}
             </p>
-            <h2 className="truncate text-lg font-semibold">{name}</h2>
+            <h2 className="truncate font-[family-name:var(--font-display)] text-base font-bold uppercase tracking-wider [text-shadow:0_0_14px_color-mix(in_srgb,var(--hud)_40%,transparent)]">
+              {name}
+            </h2>
             {formName && (
               <p className="truncate text-xs text-muted">{formName}</p>
             )}
@@ -296,14 +295,14 @@ export function SavedBuildCard({
               aria-label={t("build.previous")}
               disabled={index === 0}
               onClick={() => goTo(index - 1)}
-              className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted hover:bg-surface-muted disabled:cursor-default disabled:opacity-30"
+              className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-accent hover:bg-hud-light/10 disabled:cursor-default disabled:opacity-30"
             >
               <Chevron direction="left" />
             </button>
           )}
           <p
             aria-live="polite"
-            className="w-44 max-w-full truncate rounded-full bg-surface-muted px-3 py-1 text-center text-xs font-semibold"
+            className="w-44 max-w-full truncate rounded-full border border-hud-light/35 bg-ink/30 px-3 py-1 text-center font-mono text-[11px] font-semibold uppercase tracking-wider shadow-[0_0_12px_-4px_color-mix(in_srgb,var(--hud)_60%,transparent)]"
           >
             {entryName(entry)}
             {entries.length > 1 && (
@@ -318,7 +317,7 @@ export function SavedBuildCard({
               aria-label={t("build.next")}
               disabled={index === entries.length - 1}
               onClick={() => goTo(index + 1)}
-              className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted hover:bg-surface-muted disabled:cursor-default disabled:opacity-30"
+              className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-accent hover:bg-hud-light/10 disabled:cursor-default disabled:opacity-30"
             >
               <Chevron direction="right" />
             </button>
@@ -334,9 +333,9 @@ export function SavedBuildCard({
         ) : (
           <>
             {/* Ability, item and nature: the build in one glance. */}
-            <dl className="grid grid-cols-2 gap-x-3 gap-y-2 rounded-xl border border-border/50 bg-surface-muted/60 p-2.5 text-sm">
+            <dl className="grid grid-cols-2 gap-x-3 gap-y-2 dex-panel rounded-xl border border-hud-light/25 bg-ink/25 p-2.5 text-sm">
               <div className="min-w-0">
-                <dt className="text-[11px] font-medium uppercase tracking-wide text-muted">
+                <dt className="dex-heading !text-[10px]">
                   {t("detail.buildAbility")}
                 </dt>
                 <dd className="flex min-h-6 items-center break-words font-medium">
@@ -347,7 +346,7 @@ export function SavedBuildCard({
                 </dd>
               </div>
               <div className="min-w-0">
-                <dt className="text-[11px] font-medium uppercase tracking-wide text-muted">
+                <dt className="dex-heading !text-[10px]">
                   {t("build.item")}
                 </dt>
                 <dd className="flex min-h-6 items-center">
@@ -358,8 +357,8 @@ export function SavedBuildCard({
                   )}
                 </dd>
               </div>
-              <div className="col-span-2 min-w-0 border-t border-border/50 pt-2">
-                <dt className="text-[11px] font-medium uppercase tracking-wide text-muted">
+              <div className="col-span-2 min-w-0 border-t border-hud-light/20 pt-2">
+                <dt className="dex-heading !text-[10px]">
                   {t("build.nature")}
                 </dt>
                 <dd className="flex flex-wrap items-baseline gap-x-3 break-words">
@@ -383,8 +382,8 @@ export function SavedBuildCard({
                 </dd>
               </div>
             </dl>
-            <div className="relative z-20">
-              <p className="mb-2 text-center text-xs font-medium text-muted">
+            <div className="dex-panel relative z-20 rounded-xl border border-hud-light/25 bg-ink/25 px-0.5 py-3">
+              <p className="mb-2 text-center font-mono text-[11px] uppercase tracking-[0.16em] text-accent">
                 {valueMode === "ivs"
                   ? t("detail.ivSpread")
                   : valueMode === "stats"
@@ -460,7 +459,7 @@ export function SavedBuildCard({
           </>
         )}
         {showGame && (
-          <p className="mt-auto pt-1 text-center text-xs text-muted">
+          <p className="mt-auto pt-1 text-center font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
             {formatGame(game, language)}
           </p>
         )}

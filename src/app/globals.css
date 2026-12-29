@@ -6,35 +6,71 @@
 /* Native controls (selects, scrollbars) follow the theme too. */
 :root {
   color-scheme: light;
-  --background: #f4f5f7;
-  --foreground: #171717;
-  --surface: #ffffff;
-  --surface-muted: #e9ebef;
-  --border: #d5d8de;
-  --muted: #5f6672;
+  --background: #e8f0f8;
+  --foreground: #0b1b2b;
+  --surface: #f8fbff;
+  --surface-muted: #d9e6f2;
+  --border: #aec4d9;
+  --muted: #46607a;
   /* Accent text, and accent backgrounds with white text: both pass 4.5:1. */
-  --accent: #c92a20;
-  --accent-solid: #c92a20;
+  --accent: #0369a1;
+  --accent-solid: #0e7490;
   /* Selected chips, tabs and toggles: neutral and inverted, so it works on every type tint. */
-  --selected: #171717;
-  --selected-text: #ffffff;
+  --selected: #0b2a40;
+  --selected-text: #e6faff;
   /* How much of a type's colour tints the cards and the detail window. */
   --type-tint: 18%;
+  --grid: rgb(3 105 161 / 0.07);
+  /* The light of the HUD: three strengths, and a second colour for two-type Pokémon.
+     The detail window overrides them with the colours of the Pokémon. */
+  --hud: #22d3ee;
+  --hud-light: #67e8f9;
+  --hud-lighter: #a5f3fc;
+  --hud-2: #22d3ee;
+  --hud-2-light: #67e8f9;
+  --glow: rgb(14 165 233 / 0.16);
+  /* The ink of translucent panels: white glass on light, black glass on dark. */
+  --ink: #fff;
+}
+
+/* The HUD on the light theme: the lights become dark enough to read on a light screen. */
+:root:not(.dark) {
+  --hud: #0891b2;
+  --hud-light: #0e7490;
+  --hud-lighter: #155e75;
+  --hud-2: #0891b2;
+  --hud-2-light: #0e7490;
+}
+
+/* A Pokémon (or stat) with its own colours: the light theme picks the darker set. */
+:root:not(.dark) :is(.hud, .dex-device) {
+  --hud: var(--hud-lt, #0891b2) !important;
+  --hud-light: var(--hud-light-lt, #0e7490) !important;
+  --hud-lighter: var(--hud-lighter-lt, #155e75) !important;
+  --hud-2: var(--hud-2-lt, #0891b2) !important;
+  --hud-2-light: var(--hud-2-light-lt, #0e7490) !important;
+  --accent: var(--hud-light-lt, #0369a1) !important;
+  --selected: var(--selected-lt, #0b2a40) !important;
+  --selected-text: #fff !important;
+  --glow: var(--glow-lt, rgb(14 165 233 / 0.16)) !important;
 }
 
 .dark {
   color-scheme: dark;
-  --background: #0e1014;
-  --foreground: #ededed;
-  --surface: #181b22;
-  --surface-muted: #232733;
-  --border: #2f3441;
-  --muted: #9aa1ae;
-  --accent: #ff6257;
-  --accent-solid: #d93025;
-  --selected: #ededed;
-  --selected-text: #0e1014;
+  --background: #04070d;
+  --foreground: #e4f1ff;
+  --surface: #0a111c;
+  --surface-muted: #121c2c;
+  --border: #1e3a56;
+  --muted: #8fa8c2;
+  --accent: #3ee0ff;
+  --accent-solid: #0e7490;
+  --selected: #22d3ee;
+  --selected-text: #021018;
+  --ink: #000;
   --type-tint: 24%;
+  --grid: color-mix(in srgb, var(--hud) 5.5%, transparent);
+  --glow: color-mix(in srgb, var(--hud) 12%, transparent);
 }
 
 @theme inline {
@@ -50,6 +86,11 @@
   --color-selected-text: var(--selected-text);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --color-ink: var(--ink);
+  --color-hud: var(--hud);
+  --color-hud-light: var(--hud-light);
+  --color-hud-lighter: var(--hud-lighter);
+  --font-display: var(--font-orbitron), var(--font-geist-sans), sans-serif;
 }
 
 /*
@@ -133,17 +174,627 @@
   }
 }
 
+/*
+ * Futuristic Pokédex for the detail window. The panel is the red device body
+ * (its border) and its scrolling inside is the glass screen. `.dex-glass` sits
+ * sticky on top of the screen, so the glare and scanlines stay put while the
+ * content scrolls underneath.
+ */
+.dex-device {
+  /* A thin frame of light instead of a thick border, so the screen gets room. */
+  border: 2px solid color-mix(in srgb, var(--hud) 45%, transparent);
+  border-radius: 1.25rem;
+  background-clip: padding-box !important;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.6),
+    0 40px 90px -20px rgb(0 0 0 / 0.85),
+    0 0 50px -8px color-mix(in srgb, var(--hud) 35%, transparent);
+}
+
+/* On the light theme the glass is bright: a pale frame and a soft vignette. */
+:root:not(.dark) .dex-glass-pane {
+  box-shadow:
+    inset 0 0 0 2px rgb(255 255 255 / 0.9),
+    inset 0 0 0 3px color-mix(in srgb, var(--hud) 40%, transparent),
+    inset 0 0 50px color-mix(in srgb, var(--hud) 10%, transparent),
+    inset 0 0 130px rgb(255 255 255 / 0.35);
+}
+
+:root:not(.dark) .dex-device {
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.7),
+    0 40px 90px -20px rgb(11 27 43 / 0.5),
+    0 0 40px -10px color-mix(in srgb, var(--hud) 30%, transparent);
+}
+
+.dex-glass {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  height: 0;
+  pointer-events: none;
+}
+
+.dex-glass-pane {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: calc(90vh - 4px);
+  border-radius: 1.1rem;
+  overflow: hidden;
+  box-shadow:
+    inset 0 0 0 2px rgb(0 0 0 / 0.9),
+    inset 0 0 0 3px color-mix(in srgb, var(--hud) 40%, transparent),
+    inset 0 0 50px color-mix(in srgb, var(--hud) 16%, transparent),
+    inset 0 0 130px rgb(0 0 0 / 0.5);
+  /* A soft cyan glow from the top, like light behind the glass. */
+  background: radial-gradient(
+      ellipse 90% 45% at 50% 0%,
+      color-mix(in srgb, var(--hud) 10%, transparent),
+      transparent 70%
+    );
+}
+
+/* Tick marks along the top edge, like the scale of an instrument. */
+.dex-ruler {
+  position: absolute;
+  left: 44px;
+  right: 44px;
+  height: 7px;
+  opacity: 0.55;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      var(--hud-light) 0 1px,
+      transparent 1px 8px
+    )
+      0 0 / 100% 4px no-repeat,
+    repeating-linear-gradient(
+      90deg,
+      var(--hud-light) 0 1px,
+      transparent 1px 40px
+    )
+      0 0 / 100% 7px no-repeat;
+}
+
+.dex-ruler-top {
+  top: 6px;
+}
+
+/* Section titles: a diamond, the title and a line that fades away. */
+.dex-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.dex-heading::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  rotate: 45deg;
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor;
+}
+
+.dex-heading::after {
+  content: "";
+  flex: 1;
+  min-width: 1.5rem;
+  height: 1px;
+  background: linear-gradient(90deg, currentColor, transparent);
+  opacity: 0.5;
+}
+
+/* Blocks get bright corner notches at the top left and bottom right. */
+.dex-panel {
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--hud-light) 90%, transparent), color-mix(in srgb, var(--hud-light) 90%, transparent)) top left /
+      12px 1px no-repeat,
+    linear-gradient(color-mix(in srgb, var(--hud-light) 90%, transparent), color-mix(in srgb, var(--hud-light) 90%, transparent)) top left /
+      1px 12px no-repeat,
+    linear-gradient(color-mix(in srgb, var(--hud-light) 90%, transparent), color-mix(in srgb, var(--hud-light) 90%, transparent)) bottom right /
+      12px 1px no-repeat,
+    linear-gradient(color-mix(in srgb, var(--hud-light) 90%, transparent), color-mix(in srgb, var(--hud-light) 90%, transparent)) bottom right /
+      1px 12px no-repeat;
+}
+
+/* Stat bars are rows of blocks that light up one after the other. */
+.dex-cell {
+  animation: dex-cell 0.35s ease-out both;
+  box-shadow: 0 0 6px rgb(255 255 255 / 0.25);
+}
+
+@keyframes dex-cell {
+  from {
+    opacity: 0;
+    transform: scaleY(0.3);
+  }
+}
+
+/* A light that travels along the lower edge of the toolbar. */
+.dex-toolbar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 30%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--hud-light),
+    transparent
+  );
+  filter: drop-shadow(0 0 4px var(--hud));
+  animation: dex-travel 5s linear infinite;
+}
+
+@keyframes dex-travel {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    /* The light is 30% wide, so 233% brings its end exactly to the right edge. */
+    transform: translateX(233%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dex-cell,
+  .dex-toolbar::after {
+    animation: none;
+  }
+  .dex-toolbar::after {
+    display: none;
+  }
+}
+
+/* The lens and the three lights at the top of the device. */
+.dex-lens {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 9999px;
+  border: 2px solid #e8eef5;
+  background: radial-gradient(
+    circle at 32% 30%,
+    #e0fbff 0 8%,
+    #38bdf8 28%,
+    #0369a1 70%,
+    #082f49
+  );
+  box-shadow:
+    0 0 0 2px rgb(0 0 0 / 0.6),
+    0 0 14px rgb(56 189 248 / 0.8);
+}
+
+/* In the detail window the lens has the colour of the Pokémon. */
+.dex-lens-type {
+  background: radial-gradient(
+    circle at 32% 30%,
+    var(--hud-lighter) 0 8%,
+    var(--hud-light) 28%,
+    var(--hud) 70%,
+    color-mix(in srgb, var(--hud) 25%, black)
+  );
+  box-shadow:
+    0 0 0 2px rgb(0 0 0 / 0.6),
+    0 0 14px color-mix(in srgb, var(--hud) 80%, transparent);
+}
+
+.dex-led {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 9999px;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.6),
+    0 0 8px currentColor;
+  background: currentColor;
+}
+
+/* The picture stands on a projection platform: glowing ellipses below it. */
+.dex-scanner {
+  position: relative;
+  isolation: isolate;
+  padding: 0.25rem 0.75rem 1.25rem;
+}
+
+/* The picture hovers a few pixels above the disc, very slowly. */
+.dex-float {
+  animation: dex-float 7s ease-in-out infinite;
+}
+
+@keyframes dex-float {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+/* A faint beam of light rising from the disc, widening upwards. */
+.dex-beam {
+  position: absolute;
+  left: 50%;
+  bottom: 0.9rem;
+  z-index: -1;
+  /* Wider and taller than the picture, so it shows around it. */
+  width: 175%;
+  height: 125%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  clip-path: polygon(26% 100%, 74% 100%, 88% 0, 12% 0);
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--hud-light) 60%, transparent),
+    color-mix(in srgb, var(--hud-2) 24%, transparent) 50%,
+    transparent
+  );
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 30%,
+    #000 70%,
+    transparent
+  );
+  mask-image: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent);
+  animation: dex-beam 7s ease-in-out infinite;
+}
+
+@keyframes dex-beam {
+  50% {
+    opacity: 0.65;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dex-float,
+  .dex-beam {
+    animation: none;
+  }
+}
+
+/* A small hologram under the selected Pokémon of the evolution chain. */
+.dex-holo {
+  position: relative;
+  isolation: isolate;
+}
+
+.dex-holo > img {
+  animation: dex-float-small 7s ease-in-out infinite;
+}
+
+@keyframes dex-float-small {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+.dex-holo::before,
+.dex-holo::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  z-index: -1;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.dex-holo::before {
+  bottom: 0;
+  width: 100%;
+  height: 0.8rem;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--hud-light) 60%, transparent);
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--hud-light) 50%, transparent),
+    color-mix(in srgb, var(--hud) 12%, transparent) 60%,
+    transparent 78%
+  );
+  box-shadow: 0 0 8px color-mix(in srgb, var(--hud) 50%, transparent);
+}
+
+.dex-holo::after {
+  bottom: 0.4rem;
+  width: 110%;
+  height: 100%;
+  clip-path: polygon(22% 100%, 78% 100%, 90% 0, 10% 0);
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--hud-lighter) 40%, transparent),
+    color-mix(in srgb, var(--hud) 10%, transparent) 60%,
+    transparent
+  );
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 30%,
+    #000 70%,
+    transparent
+  );
+  mask-image: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent);
+}
+
+/* Not selected: a dim, still disc without a beam. */
+.dex-holo-idle > img {
+  animation: none;
+}
+
+.dex-holo-idle::before {
+  opacity: 0.4;
+  box-shadow: none;
+}
+
+.dex-holo-idle::after {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dex-holo > img {
+    animation: none;
+  }
+}
+
+.dex-scanner::before,
+.dex-scanner::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  z-index: -1;
+  border-radius: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.dex-scanner::before {
+  bottom: 0.25rem;
+  width: 112%;
+  height: 1.8rem;
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--hud-light) 55%, transparent),
+    color-mix(in srgb, var(--hud-2) 20%, transparent) 50%,
+    transparent 72%
+  );
+  filter: blur(2px);
+}
+
+.dex-scanner::after {
+  bottom: 0.7rem;
+  width: 84%;
+  height: 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--hud-light) 55%, transparent);
+  box-shadow:
+    0 0 10px color-mix(in srgb, var(--hud) 45%, transparent),
+    inset 0 0 8px color-mix(in srgb, var(--hud) 30%, transparent);
+}
+
 html {
   /* No layout shift when the detail window locks page scroll. */
   scrollbar-gutter: stable;
 }
 
 body {
-  background: var(--background);
+  background-color: var(--background);
+  /* A faint blueprint grid and a glow from the top, fixed behind the page. */
+  background-image:
+    radial-gradient(ellipse 80% 40% at 50% -5%, var(--glow), transparent 70%),
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    44px 44px,
+    44px 44px;
+  background-attachment: fixed;
   color: var(--foreground);
   font-family:
     var(--font-geist-sans), Arial, Helvetica, "Hiragino Sans", "Yu Gothic",
     Meiryo, sans-serif;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--hud) 35%, transparent);
+}
+
+* {
+  scrollbar-color: var(--border) transparent;
+}
+
+/* Cards of the list: a thin lit edge that glows when hovered or tilted. */
+.dex-card {
+  /* The type colours tint the card less, so they stay calm on the dark page. */
+  --type-tint: 14%;
+  border-color: var(--border);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.06),
+    0 10px 24px -16px rgb(0 0 0 / 0.55);
+}
+
+.dex-card:hover,
+.dex-card[data-tilting="true"] {
+  border-color: color-mix(in srgb, var(--hud) 80%, transparent);
+  box-shadow:
+    inset 0 0 22px color-mix(in srgb, var(--hud) 10%, transparent),
+    0 0 22px -4px color-mix(in srgb, var(--hud) 45%, transparent),
+    0 18px 32px -12px rgb(0 0 0 / 0.5);
+}
+
+/* The glass of a card: a sheen across the top left, above the colour tint. */
+.dex-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(
+    115deg,
+    rgb(255 255 255 / 0.05) 0%,
+    rgb(255 255 255 / 0.012) 40%,
+    transparent 100%
+  );
+}
+
+/* The result count of the control panel, as a read-out with a live light. */
+.dex-count {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.dex-count::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 0.5rem;
+  vertical-align: middle;
+  border-radius: 9999px;
+  background: #4ade80;
+  box-shadow: 0 0 6px #4ade80;
+}
+
+/* The control panel floats above the list with a glow. */
+.dex-controls {
+  box-shadow:
+    inset 0 0 24px color-mix(in srgb, var(--hud) 6%, transparent),
+    0 0 26px -10px var(--accent),
+    0 14px 30px -14px rgb(0 0 0 / 0.55);
+}
+
+/*
+ * Buttons of the screens: a glowing outline with a faint fill; on (pressed or
+ * data-on) they light up solid. The colours follow the theme.
+ */
+.dex-btn {
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  border-radius: 0.5rem;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) 16%, transparent),
+    color-mix(in srgb, var(--accent) 4%, transparent)
+  );
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1);
+  transition:
+    border-color 150ms,
+    box-shadow 150ms,
+    background-color 150ms,
+    color 150ms;
+}
+
+.dex-btn:hover {
+  border-color: var(--accent);
+  color: var(--foreground);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    0 0 16px -3px var(--accent);
+}
+
+.dex-btn:focus-visible,
+.dex-seg > button:focus-visible {
+  outline: 2px solid var(--selected);
+  outline-offset: 2px;
+}
+
+.dex-btn[aria-pressed="true"],
+.dex-btn[data-on="true"] {
+  border-color: var(--selected);
+  background: var(--selected);
+  color: var(--selected-text);
+  box-shadow: 0 0 16px -2px var(--selected);
+}
+
+/* A button that is pressed as part of what it does (the theme), but is not a lit switch. */
+.dex-btn.dex-btn-plain[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) 16%, transparent),
+    color-mix(in srgb, var(--accent) 4%, transparent)
+  );
+  color: var(--accent);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1);
+}
+
+/* A switch with several options: a groove with one lit segment. */
+.dex-seg {
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  border-radius: 0.6rem;
+  background: rgb(0 0 0 / 0.18);
+}
+
+.dex-seg > button {
+  border-radius: 0.45rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.dex-seg > button:hover {
+  color: var(--foreground);
+}
+
+.dex-seg > button[aria-pressed="true"] {
+  background: var(--selected);
+  color: var(--selected-text);
+  box-shadow: 0 0 12px -2px var(--selected);
+}
+
+/* The type badge: a thin lit edge and a glass sheen across the top half. */
+.dex-type {
+  position: relative;
+  border: 1px solid transparent;
+}
+
+.dex-type::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.16),
+    rgb(255 255 255 / 0) 50%
+  );
+}
+
+/* The radar of the training stats: the sweep goes round slowly. */
+.dex-radar-sweep {
+  transform-origin: 120px 120px;
+  animation: dex-radar 9s linear infinite;
+}
+
+@keyframes dex-radar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dex-radar-sweep {
+    display: none;
+  }
+}
+
+/* The page title: a HUD heading in the display font. */
+.dex-title {
+  font-family: var(--font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-shadow: 0 0 18px var(--glow);
 }
 
 @media (max-width: 47.999rem) {
@@ -151,5 +802,135 @@ body {
     display: none;
     -webkit-appearance: none;
     appearance: none;
+  }
+}
+
+/* A slider in the colour of its stat; only the handle glows. */
+.dex-slider {
+  appearance: none;
+  height: 0.5rem;
+  border-radius: 9999px;
+  background: linear-gradient(
+    to right,
+    var(--stat) var(--fill),
+    color-mix(in srgb, var(--foreground) 18%, transparent) var(--fill)
+  );
+}
+
+.dex-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 9999px;
+  border: 0;
+  background: var(--stat);
+  box-shadow: 0 0 10px 1px var(--stat);
+}
+
+.dex-slider::-moz-range-thumb {
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 9999px;
+  border: 0;
+  background: var(--stat);
+  box-shadow: 0 0 10px 1px var(--stat);
+}
+
+/* The coloured dot of a stat in the radar chart glows in the colour of the stat. */
+[data-ev-radar-chart] [data-stat="hp"] > span > span[aria-hidden="true"].rounded-full {
+  box-shadow: 0 0 6px #ef4444;
+}
+
+[data-ev-radar-chart] [data-stat="attack"] > span > span[aria-hidden="true"].rounded-full {
+  box-shadow: 0 0 6px #f97316;
+}
+
+[data-ev-radar-chart] [data-stat="defense"] > span > span[aria-hidden="true"].rounded-full {
+  box-shadow: 0 0 6px #eab308;
+}
+
+[data-ev-radar-chart] [data-stat="special-attack"] > span > span[aria-hidden="true"].rounded-full {
+  box-shadow: 0 0 6px #3b82f6;
+}
+
+[data-ev-radar-chart] [data-stat="special-defense"] > span > span[aria-hidden="true"].rounded-full {
+  box-shadow: 0 0 6px #22c55e;
+}
+
+[data-ev-radar-chart] [data-stat="speed"] > span > span[aria-hidden="true"].rounded-full {
+  box-shadow: 0 0 6px #ec4899;
+}
+
+[data-ev-radar-chart] [data-stat="special"] > span > span[aria-hidden="true"].rounded-full {
+  box-shadow: 0 0 6px #3b82f6;
+}
+
+/*
+ * The list of a select: in browsers that let us style it (Chrome and Edge) it
+ * is a glass panel with a lit row, like the rest of the HUD. Other browsers
+ * keep their own list.
+ */
+@supports (appearance: base-select) {
+  select,
+  select::picker(select) {
+    appearance: base-select;
+  }
+
+  /* The text sits in the middle of the field, not against the top. */
+  select {
+    align-items: center;
+  }
+
+  /* The arrow at the right, like the one of the item field. */
+  select::picker-icon {
+    content: "▾";
+    margin-left: auto;
+    color: var(--muted);
+    transition: none;
+  }
+
+  /* Selects that draw an arrow or an icon of their own. */
+  select.own-icon::picker-icon {
+    display: none;
+  }
+
+  select::picker(select) {
+    min-width: anchor-size(width);
+    margin-block: 6px;
+    padding: 0.35rem;
+    border: 1px solid color-mix(in srgb, var(--hud-light) 35%, transparent);
+    border-radius: 0.75rem;
+    background: var(--surface);
+    color: var(--foreground);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.06),
+      0 18px 40px -14px rgb(0 0 0 / 0.55);
+  }
+
+  select option {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0.7rem;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    cursor: pointer;
+  }
+
+  select option:hover,
+  select option:focus-visible {
+    background: color-mix(in srgb, var(--hud-light) 16%, transparent);
+  }
+
+  select option:checked {
+    background: color-mix(in srgb, var(--hud-light) 22%, transparent);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  select option::checkmark {
+    order: 1;
+    margin-left: auto;
+    color: var(--accent);
   }
 }

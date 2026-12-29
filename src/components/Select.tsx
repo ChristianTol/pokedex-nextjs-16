@@ -27,26 +27,21 @@ export function Select({
       )}
       <select
         {...props}
-        className={`appearance-none rounded-lg border border-border bg-surface py-1.5 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-selected ${
+        className={`own-icon appearance-none rounded-lg border border-hud-light/25 bg-ink/25 py-1.5 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-selected ${
           compact ? "pr-7 pl-2" : icon ? "pr-9 pl-10" : "pr-9 pl-3"
         } ${className}`}
       >
         {children}
       </select>
-      <svg
-        viewBox="0 0 16 16"
+      {/* The same arrow as the item field. */}
+      <span
         aria-hidden="true"
-        className={`pointer-events-none absolute top-1/2 size-3.5 -translate-y-1/2 text-muted ${
+        className={`pointer-events-none absolute top-1/2 -translate-y-1/2 text-muted ${
           compact ? "right-2" : "right-3"
         }`}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
       >
-        <path d="M3 6l5 5 5-5" />
-      </svg>
+        ▾
+      </span>
     </div>
   );
 }

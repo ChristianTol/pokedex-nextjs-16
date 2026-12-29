@@ -413,7 +413,7 @@ describe("FormPicker", () => {
     const formsIndex = markup.indexOf("<ul");
 
     expect(markup).toContain(
-        'class="flex items-center justify-between gap-2"',
+        'class="flex flex-wrap items-center justify-between gap-2"',
     );
     expect(headingIndex).toBeLessThan(shinyIndex);
     expect(shinyIndex).toBeLessThan(formsIndex);

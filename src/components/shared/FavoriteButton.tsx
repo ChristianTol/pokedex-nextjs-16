@@ -13,8 +13,10 @@ export function FavoriteButton({ active, label, onToggle, className }: Props) {
       onClick={onToggle}
       aria-pressed={active}
       aria-label={label}
-      className={`flex size-9 items-center justify-center rounded-full transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-selected ${
-        active ? "text-accent" : "text-muted"
+      className={`flex size-9 items-center justify-center rounded-full transition-colors hover:bg-accent/10 focus-visible:outline-2 focus-visible:outline-selected ${
+        active
+          ? "text-accent drop-shadow-[0_0_6px_var(--accent)]"
+          : "text-foreground/70 hover:text-accent"
       } ${className ?? ""}`}
     >
       <svg

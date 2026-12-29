@@ -64,7 +64,7 @@ export function abilityDescriptionModeReducer(
 
 /** The surface every block of the window sits on. */
 export const CARD =
-  "rounded-2xl border border-border/40 bg-surface/35 p-4 sm:p-5";
+  "dex-panel rounded-xl border border-hud-light/20 bg-ink/30 p-4 sm:p-5";
 
 function Section({
   title,
@@ -83,15 +83,40 @@ function Section({
       className={`flex min-w-0 flex-col gap-3 ${CARD}${className ? ` ${className}` : ""}`}
     >
       {action === undefined ? (
-        <h3 className="text-sm font-semibold text-muted">{title}</h3>
+        <h3 className="dex-heading">{title}</h3>
       ) : (
         <div className="flex flex-col items-start gap-2 sm:min-h-7.5 sm:flex-row sm:items-center sm:justify-between">
-          <h3 className="text-sm font-semibold text-muted">{title}</h3>
+          <h3 className="dex-heading">{title}</h3>
           <div className="self-end sm:self-auto">{action}</div>
         </div>
       )}
       {children}
     </section>
+  );
+}
+
+const STAT_SEGMENTS = 20;
+
+/** A stat as a row of small blocks; the value is rounded to whole blocks. */
+function StatSegments({ value, color }: { value: number; color: string }) {
+  const filled = Math.min(
+    STAT_SEGMENTS,
+    value > 0 ? Math.max(1, Math.round((value / MAX_BASE_STAT) * STAT_SEGMENTS)) : 0,
+  );
+  return (
+    <div aria-hidden="true" className="flex h-2.5 gap-0.5">
+      {Array.from({ length: STAT_SEGMENTS }, (_, index) => (
+        <span
+          key={index}
+          className={
+            index < filled
+              ? `dex-cell flex-1 rounded-[1px] ${color}`
+              : "flex-1 rounded-[1px] bg-border/40"
+          }
+          style={index < filled ? { animationDelay: `${index * 30}ms` } : undefined}
+        />
+      ))}
+    </div>
   );
 }
 
@@ -135,7 +160,7 @@ function GenderBar({ gender }: { gender: PokemonDetail["gender"] }) {
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <h3 className="text-sm font-semibold text-muted">{label}</h3>
+      <h3 className="dex-heading">{label}</h3>
       <p className="text-sm font-semibold">{children}</p>
     </div>
   );
@@ -152,7 +177,7 @@ export function PokemonFacts({ detail }: { detail: PokemonDetail }) {
     <div className="grid gap-6 sm:grid-cols-2">
       <div className={`flex min-w-0 flex-col gap-4 ${CARD}`}>
         <div className="flex flex-col gap-3">
-          <h3 className="text-sm font-semibold text-muted">
+          <h3 className="dex-heading">
             {t("detail.gender")}
           </h3>
           <GenderBar gender={detail.gender} />
@@ -168,7 +193,7 @@ export function PokemonFacts({ detail }: { detail: PokemonDetail }) {
       </div>
       <div className={`flex min-w-0 flex-col gap-4 ${CARD}`}>
         <div className="flex flex-col gap-3">
-          <h3 className="text-sm font-semibold text-muted">
+          <h3 className="dex-heading">
             {`${t("detail.height")} / ${t("detail.weight")}`}
           </h3>
           <p className="text-lg font-semibold">
@@ -280,14 +305,10 @@ export function PokemonDetails({
                   >
                     <span className="text-muted">{statLabel(stat.name)}</span>
                     <span className="font-semibold tabular-nums">{stat.value}</span>
-                    <div className="h-2 overflow-hidden rounded-full bg-border/40">
-                      <div
-                        className={`h-full rounded-full ${STAT_COLORS[stat.name] ?? "bg-accent"}`}
-                        style={{
-                          width: `${Math.min(100, (stat.value / MAX_BASE_STAT) * 100)}%`,
-                        }}
-                      />
-                    </div>
+                    <StatSegments
+                      value={stat.value}
+                      color={STAT_COLORS[stat.name] ?? "bg-accent"}
+                    />
                   </li>
                 ))}
                 <li className="mt-1 grid grid-cols-[8.5rem_2.5rem_1fr] items-center gap-2 border-t border-border/40 pt-2 text-sm">
@@ -332,6 +353,7 @@ export function PokemonDetails({
                 pickText(ability.effectDescriptions, language),
               ) ? (
                 <SegmentedToggle
+                  compact
                   options={[t("detail.gameDescription"), t("detail.abilityEffect")]}
                   active={showGeneralEffect ? 1 : 0}
                   onChange={(index) => {
@@ -399,6 +421,7 @@ export function PokemonDetails({
             options={[t("matchup.modeTypes"), t("matchup.modeMoves")]}
             active={matchupsByMoves ? 1 : 0}
             onChange={(index) => setMatchupsByMoves(index === 1)}
+            compact
           />
         }
       >

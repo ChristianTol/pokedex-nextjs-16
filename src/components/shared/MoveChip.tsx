@@ -2,6 +2,7 @@ import { useLanguage } from "@/hooks/useLanguage";
 import { pickText } from "@/lib/i18n/languages";
 import type { MoveInfo } from "@/lib/pokeapi/moves";
 import { formatName } from "@/lib/pokedex/shared/format";
+import { typeColor } from "@/lib/pokedex/types/type-colors";
 import { TypeIcon } from "@/components/types/TypeIcon";
 
 /** A move as a rounded chip; with `onRemove` it gets a remove button. */
@@ -16,7 +17,12 @@ export function MoveChip({
   const name = pickText(move.names, language) ?? formatName(move.name);
 
   return (
-    <li className="flex min-w-0 max-w-full items-center gap-1.5 rounded-full border border-border/50 bg-surface-muted px-2.5 py-1 text-xs font-medium">
+    <li
+      className="flex min-w-0 max-w-full items-center gap-1.5 rounded-full border bg-ink/30 px-2.5 py-1 text-xs font-medium"
+      style={{
+        borderColor: `color-mix(in srgb, ${typeColor(move.type)} 55%, transparent)`,
+      }}
+    >
       <TypeIcon type={move.type} size={16} />
       <span className="sr-only">
         {tOptional(`type.${move.type}`) ?? formatName(move.type)}

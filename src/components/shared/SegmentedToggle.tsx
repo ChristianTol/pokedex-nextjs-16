@@ -36,7 +36,7 @@ export function SegmentedToggle({
   return (
     <div
       ref={ref}
-      className={`inline-flex rounded-full border border-border/50 p-0.5 text-xs ${
+      className={`dex-seg inline-flex p-0.5 text-xs ${
         scrollable ? "max-w-full overflow-x-auto [scrollbar-width:none]" : ""
       }`}
     >
@@ -46,14 +46,10 @@ export function SegmentedToggle({
           type="button"
           aria-pressed={active === index}
           onClick={() => onChange(index)}
-          className={`rounded-full transition ${
+          className={`transition ${
             scrollable ? "max-w-40 shrink-0 truncate whitespace-nowrap" : ""
           } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-            compact ? "px-2.5 py-0.5 text-[11px]" : "px-3 py-1"
-          } ${
-            active === index
-              ? "bg-selected font-medium text-selected-text"
-              : "text-muted hover:text-foreground"
+            compact ? "px-2.5 py-0.5 text-[10px]" : "px-3 py-1"
           }`}
         >
           {label}

@@ -31,7 +31,7 @@ function SectionSkeleton({
       className={`flex min-w-0 flex-col gap-3 ${CARD}${className ? ` ${className}` : ""}`}
     >
       <h3
-        className={`text-sm font-semibold text-muted ${tallHeader ? "sm:flex sm:min-h-7.5 sm:items-center" : ""}`}
+        className={`dex-heading ${tallHeader ? "sm:flex sm:min-h-7.5 sm:items-center" : ""}`}
       >
         {title}
       </h3>
@@ -92,7 +92,7 @@ export function FormPickerSkeleton() {
   const { t } = useLanguage();
   return (
     <div aria-hidden="true" className="flex min-w-0 flex-col gap-3">
-      <h3 className="text-sm font-semibold text-muted">{t("detail.forms")}</h3>
+      <h3 className="dex-heading">{t("detail.forms")}</h3>
       <ul className="flex min-w-0 max-w-full gap-2 overflow-hidden sm:max-w-[21.5rem]">
         {Array.from({ length: 4 }, (_, index) => (
           <li

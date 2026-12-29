@@ -141,7 +141,7 @@ export function BattleItemSelect({
           aria-expanded={open}
           aria-label={`${t("detail.chooseItem")}: ${itemName(value)}`}
           onClick={() => (open ? close(false) : setOpen(true))}
-          className="flex h-9 w-full min-w-0 items-center gap-2 rounded-lg border border-border/50 bg-surface px-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+          className="flex h-9 w-full min-w-0 items-center gap-2 rounded-lg border border-hud-light/30 bg-ink/30 px-2 text-sm font-medium text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hud-light"
         >
           <ItemSprite item={value} size={24} />
           <span className="min-w-0 flex-1 truncate text-left">
@@ -152,7 +152,7 @@ export function BattleItemSelect({
           </span>
         </button>
         {open && (
-          <div className="absolute top-full left-0 z-20 mt-1 w-64 max-w-[80vw] rounded-xl border border-border bg-surface p-2 shadow-lg">
+          <div className="absolute top-full left-0 z-20 mt-1 w-64 max-w-[80vw] rounded-xl border border-hud-light/30 bg-surface p-2 shadow-lg">
             <input
               ref={inputRef}
               type="search"
@@ -172,7 +172,7 @@ export function BattleItemSelect({
                 setActiveIndex(0);
               }}
               onKeyDown={onKeyDown}
-              className="w-full rounded-lg border border-border bg-surface-muted px-2.5 py-1.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-selected md:text-sm"
+              className="w-full rounded-lg border border-hud-light/25 bg-ink/30 px-2.5 py-1.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-selected md:text-sm"
             />
             {results.length === 0 ? (
               <p className="px-2 py-3 text-sm text-muted">

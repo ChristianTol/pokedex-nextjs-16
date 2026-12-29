@@ -28,7 +28,7 @@ export function CryButton({ url }: { url: string }) {
     <button
       type="button"
       onClick={play}
-      className="inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-3 py-1 text-sm font-medium hover:bg-border focus-visible:outline-2 focus-visible:outline-selected"
+      className="dex-btn inline-flex items-center gap-1.5 px-3 py-1.5"
     >
       <svg
         viewBox="0 0 16 16"

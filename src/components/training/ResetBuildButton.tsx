@@ -249,7 +249,7 @@ export function ResetBuildButton({ onReset }: { onReset: () => void }) {
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className="h-8 cursor-pointer rounded-lg border border-border/50 px-3 text-sm font-medium hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+        className="dex-btn h-8 cursor-pointer px-3"
       >
         ↺ {t("build.reset")}
       </button>

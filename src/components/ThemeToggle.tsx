@@ -4,7 +4,13 @@ import { useEffect } from "react";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useTheme } from "@/hooks/useTheme";
 
-export function ThemeToggle({ round = false }: { round?: boolean }) {
+export function ThemeToggle({
+  round = false,
+  className = "",
+}: {
+  round?: boolean;
+  className?: string;
+}) {
   const { theme, toggle } = useTheme();
   const { t } = useLanguage();
   const dark = theme === "dark";
@@ -21,7 +27,7 @@ export function ThemeToggle({ round = false }: { round?: boolean }) {
       aria-pressed={dark}
       aria-label={t("theme.dark")}
       title={t("theme.dark")}
-      className={`flex size-9 items-center justify-center border border-border text-foreground ${round ? "rounded-full bg-surface-muted" : "rounded-lg bg-surface"} transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-selected`}
+      className={`flex size-9 items-center justify-center border border-border text-foreground ${round ? "rounded-full bg-surface-muted" : "rounded-lg bg-surface"} transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-selected ${className}`}
     >
       <svg
         viewBox="0 0 24 24"

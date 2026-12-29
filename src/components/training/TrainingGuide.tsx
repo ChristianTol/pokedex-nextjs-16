@@ -281,7 +281,7 @@ function BuildCard({
         <p className="text-sm text-muted">{t("detail.noTrainingAdvice")}</p>
       )}
       {advice && game && pkhexGameOf(game) && (
-        <div className="border-t border-border/50 pt-3">
+        <div className="border-t border-hud-light/20 pt-3">
           <LegalBuildIndicator
             moves={exportMoves?.map((move) => move.name) ?? null}
             build={{
@@ -379,8 +379,8 @@ export function TrainingGuide({
 
   return (
     <div className="@container flex flex-col gap-4">
-      <div className="overflow-hidden rounded-xl border border-border/50">
-        <div className="border-b border-border/50 bg-surface-muted/40 p-3">
+      <div className="dex-panel overflow-hidden rounded-xl border border-hud-light/25 bg-ink/20">
+        <div className="border-b border-hud-light/20 bg-hud-light/5 p-3">
           <BuildInventory
             entries={entries}
             selectedKey={selected.key}
@@ -440,7 +440,7 @@ export function TrainingGuide({
         />
       </div>
       <details className="text-xs text-muted">
-        <summary className="cursor-pointer font-medium">
+        <summary className="cursor-pointer font-mono text-[11px] uppercase tracking-[0.16em] text-accent">
           {t("detail.trainingAdviceMoreInfo")}
         </summary>
         <p className="mt-2">{t("detail.level100StatAssumptions")}</p>

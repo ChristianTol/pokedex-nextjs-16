@@ -72,10 +72,10 @@ function FilterToggle({
       type="button"
       aria-pressed={active}
       onClick={onToggle}
-      className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-selected ${
+      className={`rounded-lg border px-3 py-1.5 text-xs font-semibold uppercase tracking-wider transition-colors focus-visible:outline-2 focus-visible:outline-selected ${
         active
-          ? "border-selected bg-selected text-selected-text"
-          : "border-border bg-surface hover:bg-surface-muted"
+          ? "border-selected bg-selected text-selected-text shadow-[0_0_14px_var(--glow)]"
+          : "border-border bg-ink/20 hover:border-hud-light/50 hover:bg-surface-muted"
       } ${className}`}
     >
       {children}
@@ -115,7 +115,7 @@ function RoundToggle({
       onClick={onToggle}
       className={`flex size-9 shrink-0 items-center justify-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-selected ${
         active
-          ? "border-selected bg-selected text-selected-text"
+          ? "border-selected bg-selected text-selected-text shadow-[0_0_14px_var(--glow)]"
           : "border-border bg-surface-muted text-foreground"
       }`}
     >
@@ -161,7 +161,7 @@ export function SearchField({
         placeholder={label}
         aria-label={label}
         onChange={(event) => onChange({ search: event.target.value })}
-        className="filter-search w-full rounded-lg border border-border bg-surface px-3 py-1.5 pr-10 text-base text-foreground outline-none focus-visible:ring-2 focus-visible:ring-selected md:pr-3 md:text-sm"
+        className="filter-search w-full rounded-lg border border-hud-light/25 bg-ink/25 px-3 py-1.5 pr-10 font-mono text-base text-foreground outline-none focus-visible:ring-2 focus-visible:ring-selected md:pr-3 md:text-sm"
       />
       {search !== "" && (
         <button
@@ -424,7 +424,7 @@ export function FilterBar({
   }
 
   return (
-    <section className="sticky top-0 z-30 -mx-4 mb-4 border-b border-border bg-background/95 px-4 py-3 backdrop-blur">
+    <section className="dex-toolbar dex-controls sticky top-2 z-30 mb-4 rounded-xl border border-hud-light/30 bg-surface/85 px-3 py-3 backdrop-blur-md sm:px-4">
       {/* Phones: search and filters on top, quick toggles below; the rest is in the sheet. */}
       <div className="flex flex-col gap-2 md:hidden">
         <div className="flex items-center gap-2">
@@ -469,7 +469,7 @@ export function FilterBar({
           >
             <RadarIcon filled={filters.builds} className="size-4" />
           </RoundToggle>
-          <span aria-live="polite" className="min-w-0 flex-1 truncate px-1">
+          <span aria-live="polite" className="dex-count min-w-0 flex-1 truncate px-1">
             {resultCount} {t("list.count")}
           </span>
           <LanguageSelect round />
@@ -502,7 +502,7 @@ export function FilterBar({
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm text-muted">
           <div className="flex items-center gap-4">
-            <span aria-live="polite">
+            <span aria-live="polite" className="dex-count">
               {resultCount} {t("list.count")}
             </span>
             {hasActiveFilters(filters) && (

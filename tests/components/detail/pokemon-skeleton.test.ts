@@ -13,7 +13,7 @@ const details = (tab: DetailTab) =>
 const titles = (markup: string) =>
   [
     ...markup.matchAll(
-      /<h3 class="text-sm font-semibold text-muted[^"]*">([^<]+)<\/h3>/g,
+      /<h3 class="dex-heading[^"]*">([^<]+)<\/h3>/g,
     ),
   ].map(([, title]) => title);
 
@@ -21,7 +21,7 @@ describe("IntroSkeleton", () => {
   it("only holds the forms of a phone", () => {
     const markup = renderToStaticMarkup(createElement(IntroSkeleton));
 
-    expect(markup).toContain('class="sm:hidden rounded-2xl');
+    expect(markup).toContain('class="sm:hidden dex-panel rounded-xl');
     expect(markup).toContain("<ul");
     expect(titles(markup)).toEqual(["Vormen"]);
   });

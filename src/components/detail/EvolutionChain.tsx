@@ -156,14 +156,20 @@ function EvolutionButton({
       aria-current={current ? "true" : undefined}
       className={`flex w-24 flex-col lg:w-24 items-center gap-1 rounded-xl border p-2 text-center transition-colors focus-visible:outline-none focus-visible:border-dotted ${selectableCardState(current)}`}
     >
-      <EvolutionSprite
-        key={`${node.formId ?? node.id}:${game ?? ""}:${shiny}:${showSprite}:${sprite ? JSON.stringify(sprite) : ""}`}
-        id={node.formId ?? node.id}
-        sprite={sprite}
-        game={game}
-        shiny={shiny}
-        showSprite={showSprite}
-      />
+      {/* Every Pokémon stands on a small hologram disc; only the selected one
+          floats in a beam of light and has the disc lit up. */}
+      <div
+        className={`flex w-full justify-center pb-2 dex-holo ${current ? "" : "dex-holo-idle"}`}
+      >
+        <EvolutionSprite
+          key={`${node.formId ?? node.id}:${game ?? ""}:${shiny}:${showSprite}:${sprite ? JSON.stringify(sprite) : ""}`}
+          id={node.formId ?? node.id}
+          sprite={sprite}
+          game={game}
+          shiny={shiny}
+          showSprite={showSprite}
+        />
+      </div>
       <span className="text-xs text-muted">{formatNumber(node.id)}</span>
       <span className="text-sm font-medium">
         {name}
@@ -334,14 +340,12 @@ export function FamilyShinyButton({
     <button
       type="button"
       onClick={() => onSetShiny(family, !allShiny)}
-      className={`items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-normal transition-colors focus-visible:outline-2 focus-visible:outline-selected ${className} ${
-        allShiny
-          ? "border-selected bg-selected text-selected-text"
-          : "border-border hover:bg-surface-muted"
-      }`}
+      data-on={allShiny}
+      aria-pressed={allShiny}
+      className={`dex-btn items-center gap-1.5 px-3 py-1.5 ${className}`}
     >
       <SparkleIcon />
-      {t(allShiny ? "evolution.normalFamily" : "evolution.shinyFamily")}
+      {t("evolution.shinyFamily")}
     </button>
   );
 }

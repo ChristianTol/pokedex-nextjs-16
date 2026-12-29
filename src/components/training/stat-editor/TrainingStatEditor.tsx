@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { useLanguage } from "@/hooks/useLanguage";
 import {
@@ -38,6 +38,31 @@ type Props = {
   onClose: () => void;
 };
 
+/** The accents of the dialog are the colour of the stat, not of the Pokémon. */
+function statColors(color: string): Record<string, string> {
+  const dark = `color-mix(in srgb, ${color} 65%, black)`;
+  const light = `color-mix(in srgb, ${color} 70%, white)`;
+  return {
+    "--hud": color,
+    "--hud-light": light,
+    "--hud-lighter": `color-mix(in srgb, ${color} 40%, white)`,
+    "--hud-2": color,
+    "--hud-2-light": light,
+    "--accent": light,
+    "--selected": light,
+    "--selected-text": "#020a12",
+    "--glow": `color-mix(in srgb, ${color} 30%, transparent)`,
+    // For the light theme (picked by the stylesheet).
+    "--hud-lt": dark,
+    "--hud-light-lt": dark,
+    "--hud-lighter-lt": dark,
+    "--hud-2-lt": dark,
+    "--hud-2-light-lt": dark,
+    "--selected-lt": dark,
+    "--glow-lt": `color-mix(in srgb, ${color} 25%, transparent)`,
+  };
+}
+
 function StatSlider({
   id,
   label,
@@ -55,9 +80,9 @@ function StatSlider({
 }) {
   return (
     <label htmlFor={id} className="flex flex-col gap-2">
-      <span className="flex items-center justify-between gap-3 text-sm font-medium">
+      <span className="flex items-center justify-between gap-3 font-mono text-xs font-semibold uppercase tracking-[0.16em] text-accent">
         {label}
-        <output htmlFor={id} className="tabular-nums text-muted">
+        <output htmlFor={id} className="text-base tabular-nums text-foreground">
           {value}
         </output>
       </span>
@@ -68,8 +93,14 @@ function StatSlider({
         value={value}
         ariaLabel={label}
         onChange={onChange}
-        style={{ accentColor }}
-        className="w-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        style={
+          {
+            accentColor,
+            "--stat": accentColor,
+            "--fill": `${max > 0 ? (value / max) * 100 : 0}%`,
+          } as CSSProperties
+        }
+        className="w-full dex-slider focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hud-light"
       />
     </label>
   );
@@ -93,6 +124,7 @@ export function TrainingStatEditor({
   onClose,
 }: Props) {
   const { t } = useLanguage();
+  const hud = statColors(accentColor);
   const overlayRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -144,10 +176,12 @@ export function TrainingStatEditor({
         role="dialog"
         aria-modal="true"
         aria-labelledby="training-stat-editor-title"
-        className="relative flex max-h-[85dvh] w-full flex-col overflow-y-auto rounded-t-2xl border-t border-border bg-surface shadow-2xl md:max-w-md md:rounded-2xl md:border"
+        className="hud relative flex max-h-[85dvh] w-full flex-col overflow-y-auto rounded-t-2xl border-t border-hud-light/40 bg-surface text-foreground shadow-[0_24px_48px_-12px_rgb(0_0_0/0.6)] md:max-w-md md:rounded-2xl md:border"
         style={
-          !isMobileViewport && desktopPosition
+          (!isMobileViewport && desktopPosition
             ? {
+                ...hud,
+                "--stat": accentColor,
                 position: "fixed",
                 left: desktopPosition.left,
                 top: desktopPosition.top,
@@ -155,19 +189,24 @@ export function TrainingStatEditor({
                 maxWidth: "none",
                 maxHeight: desktopPosition.maxHeight,
               }
-            : !isMobileViewport && !desktopPosition
-              ? { opacity: 0, pointerEvents: "none" }
-              : undefined
+            : !isMobileViewport
+              ? {
+                  ...hud,
+                  "--stat": accentColor,
+                  opacity: 0,
+                  pointerEvents: "none",
+                }
+              : { ...hud, "--stat": accentColor }) as unknown as CSSProperties
         }
       >
-        <div className="flex items-center justify-between gap-3 border-b border-border/50 px-4 py-3">
+        <div className="flex items-center justify-between gap-3 border-b border-hud-light/25 bg-hud-light/5 px-4 py-3">
           <h2
             id="training-stat-editor-title"
-            className="flex min-w-0 items-center gap-2 text-lg font-semibold"
+            className="flex min-w-0 items-center gap-2 font-[family-name:var(--font-display)] text-base font-bold uppercase tracking-wider"
           >
             <span
               aria-hidden="true"
-              className={`size-3 shrink-0 rounded-full ${statColor}`}
+              className={`size-3 shrink-0 rounded-full shadow-[0_0_10px_var(--stat)] ${statColor}`}
             />
             <span className="truncate">
               {t("detail.adjustStat").replace("{stat}", statLabel)}
@@ -178,7 +217,7 @@ export function TrainingStatEditor({
             type="button"
             onClick={requestClose}
             aria-label={t("detail.close")}
-            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-muted text-lg leading-none hover:bg-border focus-visible:outline-2 focus-visible:outline-selected"
+            className="dex-btn flex size-9 shrink-0 !shadow-none items-center justify-center !rounded-full !text-lg !tracking-normal leading-none focus-visible:outline-2 focus-visible:outline-selected"
           >
             ×
           </button>
@@ -200,7 +239,7 @@ export function TrainingStatEditor({
             accentColor={accentColor}
             onChange={onChangeEv}
           />
-          <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-xs text-muted">
+          <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 font-mono text-[11px] uppercase tracking-wider text-muted">
             <span>{t("detail.evLimits")}</span>
             <span aria-live="polite">
               {t("detail.remainingEvs").replace(
@@ -212,12 +251,12 @@ export function TrainingStatEditor({
           <button
             type="button"
             onClick={onReset}
-            className="self-start rounded-lg border border-border/50 bg-surface-muted px-3 py-2 text-sm font-medium hover:bg-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="dex-btn self-start !shadow-none px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hud-light"
           >
             {t("detail.resetTraining")}
           </button>
         </div>
-        <div className="border-t border-border/50 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden" />
+        <div className="border-t border-hud-light/20 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden" />
       </div>
     </div>,
     document.body,

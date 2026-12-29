@@ -145,12 +145,12 @@ describe("EvRadarChart", () => {
       },
     ]);
     expect(markup.match(/class="absolute -left-3 top-1 size-2 rounded-full bg-/g)).toHaveLength(6);
-    expect(markup.match(/class="absolute -translate-x-1\/2 -translate-y-1\/2 break-words text-center text-xs leading-tight/g)).toHaveLength(6);
+    expect(markup.match(/class="absolute min-w-min -translate-x-1\/2 -translate-y-1\/2 break-words text-center text-xs leading-tight/g)).toHaveLength(6);
     expect(markup).toContain(
-      'data-stat="special-attack" data-nature-effect="up" class="absolute -translate-x-1/2 -translate-y-1/2 break-words text-center text-xs leading-tight"',
+      'data-stat="special-attack" data-nature-effect="up" class="absolute min-w-min -translate-x-1/2 -translate-y-1/2 break-words text-center text-xs leading-tight"',
     );
     expect(markup).toContain(
-      'data-stat="special-defense" data-nature-effect="down" class="absolute -translate-x-1/2 -translate-y-1/2 break-words text-center text-xs leading-tight"',
+      'data-stat="special-defense" data-nature-effect="down" class="absolute min-w-min -translate-x-1/2 -translate-y-1/2 break-words text-center text-xs leading-tight"',
     );
     expect(markup).toContain(
       '<span aria-hidden="true" class="absolute left-full top-0 ml-1 font-bold leading-none text-red-600 dark:text-red-400">↑</span>',
@@ -161,7 +161,7 @@ describe("EvRadarChart", () => {
     expect(markup).not.toContain("leading-tight font-semibold text-red-600");
     expect(markup).not.toContain("leading-tight font-semibold text-blue-700");
     expect(markup).toContain(
-      'data-stat="hp" class="absolute -translate-x-1/2 -translate-y-1/2 break-words text-center text-xs leading-tight"',
+      'data-stat="hp" class="absolute min-w-min -translate-x-1/2 -translate-y-1/2 break-words text-center text-xs leading-tight"',
     );
     expect(markup.match(/data-ev-stat=/g)).toHaveLength(3);
     expect(markup).toContain(
@@ -251,7 +251,7 @@ describe("EvRadarChart", () => {
     );
 
     expect(markup).toContain(
-      'data-stat="special-defense" class="absolute -translate-x-1/2 -translate-y-1/2 break-words text-center text-xs leading-tight" style="left:10%;top:72%;width:20%"><span class="relative mx-auto block w-fit max-w-full"><span aria-hidden="true" class="absolute -left-3 top-1 size-2 rounded-full bg-green-500"></span><span class="block min-w-0 max-w-full break-words">Spezial-Verteidigung</span></span><span class="block font-semibold tabular-nums">0</span></span>',
+      'data-stat="special-defense" class="absolute min-w-min -translate-x-1/2 -translate-y-1/2 break-words text-center text-xs leading-tight" style="left:10%;top:72%;width:20%"><span class="relative mx-auto block w-fit max-w-full"><span aria-hidden="true" class="absolute -left-3 top-1 size-2 rounded-full bg-green-500"></span><span class="block min-w-0 max-w-full break-words">Spezial-Verteidigung</span></span><span class="block font-semibold tabular-nums">0</span></span>',
     );
     expect(markup).toContain("break-words text-center text-xs leading-tight");
   });
@@ -273,10 +273,10 @@ describe("EvRadarChart", () => {
     );
 
     expect(markup).toContain(
-      'data-stat="hp" data-nature-effect="up" class="absolute -translate-x-1/2 -translate-y-1/2 break-words text-center text-xs leading-tight"',
+      'data-stat="hp" data-nature-effect="up" class="absolute min-w-min -translate-x-1/2 -translate-y-1/2 break-words text-center text-xs leading-tight"',
     );
     expect(markup).toContain(
-      'data-stat="speed" data-nature-effect="down" class="absolute -translate-x-1/2 -translate-y-1/2 break-words text-center text-xs leading-tight"',
+      'data-stat="speed" data-nature-effect="down" class="absolute min-w-min -translate-x-1/2 -translate-y-1/2 break-words text-center text-xs leading-tight"',
     );
     expect(markup.match(/data-nature-effect=/g)).toHaveLength(2);
     expect(markup).toContain('<span aria-hidden="true" class="absolute left-full top-0 ml-1 font-bold leading-none text-red-600 dark:text-red-400">↑</span>');
@@ -345,7 +345,7 @@ describe("EvRadarChart", () => {
     expect(markup.match(/<line[^>]*stroke="currentColor"/g)).toHaveLength(8);
     expect(markup.match(/<circle\b/g)).toHaveLength(6);
     expect(markup.match(/fill="currentColor"/g)).toHaveLength(24);
-    expect(markup.match(/text-\[#047857\] dark:text-\[#6ee7b7\]/g)).toHaveLength(2);
+    expect(markup.match(/text-hud [^"]*dark:text-hud-light/g)).toHaveLength(2);
     expect(markup.match(/data-nature-effect=/g)).toBeNull();
     expect(clipIds).toHaveLength(2);
     expect(new Set(clipIds).size).toBe(clipIds.length);

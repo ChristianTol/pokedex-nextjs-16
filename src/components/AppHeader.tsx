@@ -18,11 +18,17 @@ export function AppHeader() {
   const { t } = useLanguage();
   const pathname = usePathname();
   return (
-    <header className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+    <header className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-border pb-4 shadow-[0_1px_0_0_var(--glow)]">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-        <h1 className="text-3xl font-bold tracking-tight">{t("app.title")}</h1>
+        <div className="flex items-center gap-3">
+          {/* The lens of the device; for show only. */}
+          <span aria-hidden="true" className="dex-lens !size-7" />
+          <h1 className="dex-title text-2xl font-bold sm:text-3xl">
+            {t("app.title")}
+          </h1>
+        </div>
         <nav aria-label={t("nav.label")}>
-          <ul className="flex items-center gap-1">
+          <ul className="flex flex-wrap items-center gap-1">
             {LINKS.map(({ href, label }) => {
               const current = pathname === href;
               return (
@@ -30,10 +36,10 @@ export function AppHeader() {
                   <Link
                     href={href}
                     aria-current={current ? "page" : undefined}
-                    className={`rounded-full px-3 py-1.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-selected ${
+                    className={`rounded-lg border px-3 py-1.5 text-xs font-semibold uppercase tracking-widest transition-colors focus-visible:outline-2 focus-visible:outline-selected ${
                       current
-                        ? "bg-selected text-selected-text"
-                        : "text-muted hover:bg-surface-muted hover:text-foreground"
+                        ? "border-transparent bg-selected text-selected-text shadow-[0_0_14px_var(--glow)]"
+                        : "border-transparent text-muted hover:border-border hover:bg-surface-muted hover:text-foreground"
                     }`}
                   >
                     {t(label)}

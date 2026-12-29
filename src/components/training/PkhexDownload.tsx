@@ -208,7 +208,7 @@ export function PkhexDownload({
   }
 
   return (
-    <section className="grid gap-2 border-t border-border/50 pt-3 text-sm">
+    <section className="grid gap-2 border-t border-hud-light/20 pt-3 text-sm">
       {/* The button is as wide as the fields above it. A build that cannot be made has no button, only the reasons below. */}
       {check.status !== "illegal" && (
         <div className="grid gap-x-5 @2xl:grid-cols-2">
@@ -222,7 +222,8 @@ export function PkhexDownload({
                   ? undefined
                   : `${t("pkhex.download")} (.${FILE_EXTENSION[game]})`
               }
-              className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg border border-border bg-surface px-3 font-medium transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-selected disabled:cursor-not-allowed disabled:opacity-50"
+              data-on="true"
+              className="dex-btn inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 px-3 focus-visible:outline-2 focus-visible:outline-selected disabled:cursor-not-allowed disabled:opacity-50"
             >
               <svg
                 viewBox="0 0 24 24"

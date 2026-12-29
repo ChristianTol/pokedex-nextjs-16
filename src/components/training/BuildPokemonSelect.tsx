@@ -67,7 +67,7 @@ export function BuildPokemonSelect({ entries, value, onChange }: Props) {
         aria-controls={listId}
         aria-label={t("build.allPokemon")}
         onClick={() => setOpen(!open)}
-        className="flex min-w-44 items-center gap-2 rounded-lg border border-border bg-surface py-1 pr-9 pl-2 text-left text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-selected"
+        className="flex min-w-44 items-center gap-2 rounded-lg border border-hud-light/25 bg-ink/25 py-1 pr-9 pl-2 text-left text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-selected"
       >
         {chosen ? (
           <GameSprite

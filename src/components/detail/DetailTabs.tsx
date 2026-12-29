@@ -54,7 +54,7 @@ export function DetailTabs({
     <div
       role="tablist"
       aria-label={t("detail.tabs")}
-      className="flex gap-1 overflow-x-auto rounded-full border border-border/40 bg-surface/70 p-1 shadow-sm backdrop-blur-md"
+      className="flex gap-1 overflow-x-auto rounded-xl border border-hud-light/30 bg-ink/50 p-1 backdrop-blur-md"
     >
       {DETAIL_TABS.map((tab, index) => {
         const selected = tab === active;
@@ -72,10 +72,10 @@ export function DetailTabs({
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(tab)}
             onKeyDown={(event) => move(event, index)}
-            className={`flex-1 shrink-0 rounded-full px-4 py-1.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-selected ${
+            className={`flex-1 shrink-0 rounded-lg px-4 py-1.5 text-xs uppercase tracking-widest transition-colors focus-visible:outline-2 focus-visible:outline-hud-light ${
               selected
-                ? "bg-selected font-semibold text-selected-text shadow-sm"
-                : "text-muted hover:bg-surface/60 hover:text-foreground"
+                ? "bg-selected font-bold text-selected-text shadow-[0_0_14px_color-mix(in_srgb,var(--hud)_65%,transparent)]"
+                : "text-hud-lighter/70 hover:bg-hud-light/10 hover:text-hud-lighter"
             }`}
           >
             {t(TAB_LABELS[tab])}

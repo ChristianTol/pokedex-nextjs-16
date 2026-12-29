@@ -12,9 +12,9 @@ import {
 import { SegmentedToggle } from "@/components/shared/SegmentedToggle";
 
 const BUTTON =
-  "h-8 rounded-lg border border-border/50 px-3 text-sm font-medium hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground disabled:cursor-not-allowed disabled:opacity-50";
+  "dex-btn h-8 px-3 disabled:cursor-not-allowed disabled:opacity-50";
 const INPUT =
-  "h-8 min-w-0 flex-1 rounded-lg border border-border/50 bg-surface px-2 text-base md:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground";
+  "h-8 min-w-0 flex-1 rounded-lg border border-hud-light/30 bg-ink/30 px-2 text-base md:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hud-light";
 const ICON_BUTTON =
   "inline-flex size-8 items-center justify-center rounded-lg text-sm text-muted hover:bg-surface hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground";
 
@@ -90,11 +90,7 @@ export function BuildInventory({
                 close();
                 onSelect(entry.key);
               }}
-              className={`h-8 max-w-48 truncate rounded-full border px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground ${
-                entry.key === selectedKey
-                  ? "border-selected bg-selected font-medium text-selected-text"
-                  : "border-border/50 text-muted hover:text-foreground"
-              }`}
+              className="dex-btn h-8 max-w-48 truncate px-3"
             >
               <span aria-hidden="true">{KIND_ICON[entry.kind]}</span>{" "}
               {nameOf(entry)}

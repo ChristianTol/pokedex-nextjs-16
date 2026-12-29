@@ -44,6 +44,30 @@ function pointsForRadius(radius: number) {
   }).join(" ");
 }
 
+/** Distance from the centre to the edge of the hexagon in a direction. */
+function hexRadius(angle: number) {
+  const fromVertex = (((angle + Math.PI / 2) * 180) / Math.PI) % 60;
+  const offset = ((fromVertex + 60) % 60) - 30;
+  return (RADIUS * Math.cos(Math.PI / 6)) / Math.cos((offset * Math.PI) / 180);
+}
+
+/**
+ * One slice of the radar sweep: a thin wedge that follows the hexagon edge, so
+ * a fan of them fades out behind the leading line without leaving the chart.
+ */
+function sweepSlice(from: number, to: number) {
+  const steps = 3;
+  const points = Array.from({ length: steps + 1 }, (_, step) => {
+    const angle = from + ((to - from) * step) / steps;
+    const radius = hexRadius(angle);
+    return `${coordinate(CENTER + Math.cos(angle) * radius)},${coordinate(CENTER + Math.sin(angle) * radius)}`;
+  });
+  return `${CENTER},${CENTER} ${points.join(" ")}`;
+}
+
+const SWEEP_SLICES = 10;
+const SWEEP_SLICE_ANGLE = (6 * Math.PI) / 180;
+
 function valueTrianglePoints(index: number, radius: number) {
   const angle = -Math.PI / 2 + (index * 2 * Math.PI) / STAT_COUNT;
   const halfWidth = 5 * Math.sqrt(radius / RADIUS);
@@ -102,7 +126,7 @@ export function EvRadarChart({
       >
         <svg
           aria-hidden="true"
-          className="absolute left-1/2 top-1/2 h-auto w-full max-w-64 -translate-x-1/2 -translate-y-1/2 text-[#047857] dark:text-[#6ee7b7]"
+          className="absolute left-1/2 top-1/2 h-auto w-full max-w-64 -translate-x-1/2 -translate-y-1/2 text-hud [filter:drop-shadow(0_0_5px_color-mix(in_srgb,var(--hud)_45%,transparent))] dark:text-hud-light"
           viewBox="0 0 240 240"
         >
           <defs>
@@ -126,8 +150,9 @@ export function EvRadarChart({
             <polygon
               key={scale}
               points={pointsForRadius(RADIUS * scale)}
-              className="fill-none stroke-foreground"
+              className={`fill-none ${scale === 1 ? "stroke-hud-light/70" : "stroke-hud-light/25"}`}
               strokeWidth="1"
+              strokeDasharray={scale === 1 ? undefined : "2 3"}
             />
           ))}
           {Array.from({ length: STAT_COUNT }, (_, index) => {
@@ -139,11 +164,34 @@ export function EvRadarChart({
                 y1={CENTER}
                 x2={end.x}
                 y2={end.y}
-                className="stroke-foreground"
+                className="stroke-hud-light/25"
                 strokeWidth="1"
               />
             );
           })}
+          {/* A radar sweep that goes round slowly behind the values. */}
+          <g aria-hidden="true" className="dex-radar-sweep">
+            {Array.from({ length: SWEEP_SLICES }, (_, slice) => {
+              const lead = -Math.PI / 2 - slice * SWEEP_SLICE_ANGLE;
+              return (
+                <polygon
+                  key={slice}
+                  points={sweepSlice(lead - SWEEP_SLICE_ANGLE, lead)}
+                  style={{ fill: "var(--hud)" }}
+                  fillOpacity={((SWEEP_SLICES - slice) / SWEEP_SLICES) * 0.2}
+                />
+              );
+            })}
+            <line
+              x1={CENTER}
+              y1={CENTER}
+              x2={CENTER}
+              y2={CENTER - RADIUS}
+              style={{ stroke: "var(--hud-lighter)" }}
+              strokeOpacity="0.7"
+              strokeWidth="1"
+            />
+          </g>
           <g clipPath={`url(#${clipId})`}>
             {Array.from({ length: STAT_COUNT }, (_, index) => {
               const start = point(index, RADIUS);
@@ -287,7 +335,7 @@ export function EvRadarChart({
               </span>
             </>
           );
-          const className = `absolute -translate-x-1/2 -translate-y-1/2 break-words text-center text-xs leading-tight${onSelectStat ? " cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" : ""}`;
+          const className = `absolute min-w-min -translate-x-1/2 -translate-y-1/2 break-words text-center text-xs leading-tight${onSelectStat ? " cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" : ""}`;
           const style = {
             left: `${position.left}%`,
             top: `${position.top}%`,

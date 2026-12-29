@@ -44,15 +44,25 @@ export function PokemonModalToolbar({
   return (
     <div
       data-training-modal-header
-      className="sticky top-0 z-10 flex items-center justify-between gap-2 bg-surface/60 px-4 py-3 backdrop-blur-md sm:pl-6 sm:pr-8"
+      className="dex-toolbar sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-hud-light/25 bg-ink/45 px-4 py-3 backdrop-blur-md sm:pl-6 sm:pr-8"
     >
       <div className="flex items-center gap-1">
+        {/* The lens and lights of the device; for show only. */}
+        <div
+          aria-hidden="true"
+          className="mr-3 hidden items-center gap-2 lg:flex"
+        >
+          <span className="dex-lens dex-lens-type" />
+          <span className="dex-led text-red-500" />
+          <span className="dex-led text-yellow-300" />
+          <span className="dex-led text-green-400" />
+        </div>
         <NeighborButton
           direction="previous"
           neighbor={previous}
           onSelect={onSelectPokemon}
         />
-        <span className="min-w-12 text-center text-sm font-medium text-muted">
+        <span className="min-w-14 text-center font-mono text-sm font-semibold tracking-widest text-hud-light [text-shadow:0_0_10px_color-mix(in_srgb,var(--hud)_70%,transparent)]">
           {formatNumber(entry.id)}
         </span>
         <NeighborButton
@@ -129,19 +139,19 @@ export function PokemonModalToolbar({
             </div>
           </>
         )}
-        <ThemeToggle round />
+        <ThemeToggle round className="dex-btn dex-btn-plain !rounded-full !shadow-none" />
         <FavoriteButton
           active={isFavorite}
           label={`${formatName(entry.name)} ${t(isFavorite ? "favorites.remove" : "favorites.add")}`}
           onToggle={onToggleFavorite}
-          className="bg-surface-muted"
+          className="dex-btn !rounded-full !shadow-none"
         />
         <button
           ref={closeButtonRef}
           type="button"
           onClick={onClose}
           aria-label={t("detail.close")}
-          className="flex size-9 items-center justify-center rounded-full bg-surface-muted text-lg leading-none hover:bg-border focus-visible:outline-2 focus-visible:outline-selected"
+          className="dex-btn flex size-9 shrink-0 items-center justify-center !rounded-full !shadow-none !text-lg !tracking-normal leading-none focus-visible:outline-2 focus-visible:outline-selected"
         >
           ×
         </button>

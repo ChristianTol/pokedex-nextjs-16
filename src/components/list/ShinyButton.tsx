@@ -15,8 +15,10 @@ export function ShinyButton({ active, label, onToggle, className }: Props) {
       onClick={onToggle}
       aria-pressed={active}
       aria-label={label}
-      className={`flex size-9 items-center justify-center rounded-full transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-selected ${
-        active ? "text-selected" : "text-muted"
+      className={`flex size-9 items-center justify-center rounded-full transition-colors hover:bg-accent/10 focus-visible:outline-2 focus-visible:outline-selected ${
+        active
+          ? "text-selected drop-shadow-[0_0_6px_var(--selected)]"
+          : "text-foreground/70 hover:text-accent"
       } ${className ?? ""}`}
     >
       <SparkleIcon filled={active} className="size-5" />

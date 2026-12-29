@@ -94,7 +94,7 @@ describe("PokemonDetails", () => {
 
     const markup = render(detail, "sword-shield");
     const sectionTitles = [
-      ...markup.matchAll(/<h3 class="text-sm font-semibold text-muted[^\"]*">([^<]+)<\/h3>/g),
+      ...markup.matchAll(/<h3 class="dex-heading[^"]*">([^<]+)<\/h3>/g),
     ].map(([, title]) => title);
 
     expect(sectionTitles.slice(-3)).toEqual([
@@ -119,7 +119,7 @@ describe("PokemonDetails", () => {
     expect(markup).toContain(
       "Berekend met het gekozen level en de ingestelde IV’s en EV’s.",
     );
-    expect(markup).toContain("overflow-hidden rounded-xl border border-border/50");
+    expect(markup).toContain("overflow-hidden rounded-xl border border-hud-light/25");
     expect(markup).toContain(`<span class="truncate">Offense</span>`);
     expect(markup).toMatch(/<option value="adamant" selected="">Adamant/);
     const natureOptions = [
@@ -189,10 +189,10 @@ describe("PokemonDetails", () => {
     }
     expect(markup).toContain("Jolly (↑ Snelheid, ↓ Speciale aanval)");
     expect(markup).toContain(
-      'data-stat="attack" data-nature-effect="up" aria-label="IV&#x27;s en EV&#x27;s aanpassen: Aanval" class="absolute -translate-x-1/2 -translate-y-1/2 break-words text-center text-xs leading-tight cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"',
+      'data-stat="attack" data-nature-effect="up" aria-label="IV&#x27;s en EV&#x27;s aanpassen: Aanval" class="absolute min-w-min -translate-x-1/2 -translate-y-1/2 break-words text-center text-xs leading-tight cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"',
     );
     expect(markup).toContain(
-      'data-stat="special-attack" data-nature-effect="down" aria-label="IV&#x27;s en EV&#x27;s aanpassen: Speciale aanval" class="absolute -translate-x-1/2 -translate-y-1/2 break-words text-center text-xs leading-tight cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"',
+      'data-stat="special-attack" data-nature-effect="down" aria-label="IV&#x27;s en EV&#x27;s aanpassen: Speciale aanval" class="absolute min-w-min -translate-x-1/2 -translate-y-1/2 break-words text-center text-xs leading-tight cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"',
     );
     expect(markup).toContain('<span aria-hidden="true" class="absolute left-full top-0 ml-1 font-bold leading-none text-red-600 dark:text-red-400">↑</span>');
     expect(markup).toContain('<span aria-hidden="true" class="absolute left-full top-0 ml-1 font-bold leading-none text-blue-700 dark:text-blue-400">↓</span>');
@@ -340,7 +340,7 @@ describe("PokemonDetails", () => {
     expect(currentMarkup).toContain("Movesuggesties");
     expect(currentMarkup).toContain("Flamethrower");
     expect(currentMarkup).toContain(
-      "rounded-full border border-border/50 bg-surface-muted px-2.5 py-1 text-xs font-medium",
+      "rounded-full border bg-ink/30 px-2.5 py-1 text-xs font-medium",
     );
     expect(currentMarkup).toContain(
       "%2Fsprites%2Ftypes%2Fgeneration-viii%2Fsword-shield%2Fsmall%2F10.png",

@@ -22,7 +22,7 @@ import {
   spriteForGameOrLatest,
 } from "@/lib/pokedex/detail/game-detail";
 import { formatGame } from "@/lib/pokedex/shared/games";
-import { typeBackground } from "@/lib/pokedex/types/type-colors";
+import { hudStyle, typeBackground } from "@/lib/pokedex/types/type-colors";
 import { CryButton } from "./CryButton";
 import { FormPicker } from "./FormPicker";
 import { DetailTabs, type DetailTab } from "./DetailTabs";
@@ -40,6 +40,7 @@ import { PokemonModalToolbar } from "./PokemonModalToolbar";
 import { usePokemonModalKeyboard } from "./usePokemonModalKeyboard";
 import { usePokemonModalMotion } from "./usePokemonModalMotion";
 import { usePokemonModalSwipe } from "./usePokemonModalSwipe";
+import { SegmentedToggle } from "@/components/shared/SegmentedToggle";
 import { SparkleIcon } from "@/components/shared/SparkleIcon";
 import { TypeBadge } from "@/components/types/TypeBadge";
 
@@ -217,6 +218,18 @@ export function PokemonModal({
           fromGame: null as string | null,
         };
 
+  // Which picture to show: both options are visible at once. It sits in the
+  // forms card, because it also decides how the forms and the chain look.
+  const pictureToggle =
+    showImageToggle && gameSprite ? (
+      <SegmentedToggle
+        compact
+        options={[t("detail.labelArtwork"), t("detail.labelSprite")]}
+        active={spriteView ? 1 : 0}
+        onChange={(index) => setShowSprite(index === 1)}
+      />
+    ) : null;
+
   return createPortal(
     <div
       ref={backdropRef}
@@ -231,11 +244,19 @@ export function PokemonModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="pokemon-dialog-title"
-        className="relative h-[90vh] w-full max-w-3xl overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-2xl border border-border bg-surface shadow-2xl lg:max-w-5xl"
+        // The screen of the device is always dark, whatever the page theme is.
+        className="dex-device relative h-[90vh] w-full max-w-3xl overflow-y-auto text-foreground [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:max-w-5xl"
         style={{
           background: typeBackground(shown?.types ?? initialTypes ?? []),
+          // The glows, the hologram and the buttons take the colours of the types.
+          ...hudStyle(shown?.types ?? initialTypes ?? []),
         }}
       >
+        <div aria-hidden="true" className="dex-glass">
+          <div className="dex-glass-pane">
+            <div className="dex-ruler dex-ruler-top" />
+          </div>
+        </div>
         <PokemonModalToolbar
           entry={entry}
           previous={previous}
@@ -253,18 +274,21 @@ export function PokemonModal({
 
         <div className="relative px-4 pb-6 pt-2 sm:px-8 sm:pb-8 sm:pt-6">
           <header className="mb-3 grid grid-cols-1 items-center justify-items-center gap-6 text-center sm:grid-cols-[auto_1fr_auto] sm:justify-items-start sm:gap-x-8 sm:text-left">
-            <div className="flex flex-col items-center gap-3">
-              <PokemonArtwork
-                placeholders={placeholders}
-                showSprite={showSprite}
-                spriteView={spriteView}
-                gameSprite={gameSprite}
-                artwork={artwork}
-                showImageToggle={showImageToggle}
-                game={game}
-                onToggleView={setShowSprite}
-              />
-            <div className="flex flex-wrap items-center justify-center gap-2">
+            <div className="flex flex-col items-center gap-2 sm:min-w-64">
+              {/* A hologram: the picture hovers above the disc, in a faint beam. */}
+              <div className="dex-scanner">
+                <div aria-hidden="true" className="dex-beam" />
+                <div className="dex-float">
+                  <PokemonArtwork
+                    placeholders={placeholders}
+                    showSprite={showSprite}
+                    spriteView={spriteView}
+                    gameSprite={gameSprite}
+                    artwork={artwork}
+                  />
+                </div>
+              </div>
+            <div className="flex flex-wrap items-center justify-center gap-2 [&>button]:whitespace-nowrap">
               {placeholders && <CrySkeleton />}
               {detail?.cry && <CryButton key={detail.cry} url={detail.cry} />}
               {detail && detail.shinyArtwork !== null && (
@@ -272,11 +296,7 @@ export function PokemonModal({
                   type="button"
                   onClick={onToggleShiny}
                   aria-pressed={shinyOn}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-selected ${
-                    shinyOn
-                      ? "border-selected bg-selected text-selected-text"
-                      : "border-border hover:bg-surface-muted"
-                  }`}
+                  className="dex-btn inline-flex items-center gap-1.5 px-3 py-1.5"
                 >
                   <SparkleIcon />
                   {t("detail.shiny")}
@@ -285,7 +305,10 @@ export function PokemonModal({
             </div>
             </div>
             <div className="flex flex-col items-center gap-2 sm:items-start">
-              <h2 id="pokemon-dialog-title" className="text-3xl font-bold">
+              <h2
+                id="pokemon-dialog-title"
+                className="font-[family-name:var(--font-display)] text-2xl font-bold uppercase tracking-wider [text-shadow:0_0_18px_color-mix(in_srgb,var(--hud)_45%,transparent)] sm:text-3xl"
+              >
                 {name}
               </h2>
               {/* Always there, so the types do not drop a line when it loads. */}
@@ -320,6 +343,7 @@ export function PokemonModal({
                 <div className={`hidden min-w-0 sm:block ${CARD}`}>
                   <FormPicker
                     showShinyToggle={false}
+                    viewToggle={pictureToggle}
                     speciesName={detail.speciesName}
                     forms={detail.forms}
                     sprites={formSprites}
@@ -348,6 +372,7 @@ export function PokemonModal({
               <div className={`min-w-0 sm:hidden ${CARD}`}>
                 <FormPicker
                   showShinyToggle={false}
+                    viewToggle={pictureToggle}
                   speciesName={detail.speciesName}
                   forms={detail.forms}
                   sprites={formSprites}

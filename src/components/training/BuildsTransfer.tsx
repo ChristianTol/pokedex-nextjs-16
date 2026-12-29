@@ -7,7 +7,7 @@ import { serializeSavedBuilds } from "@/lib/pokedex/builds/saved-builds";
 
 // Round icon on mobile, a button with text from the sm breakpoint.
 const BUTTON =
-  "flex size-9 items-center justify-center gap-2 rounded-full border border-border bg-surface text-sm font-medium transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-selected disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:rounded-lg sm:px-3";
+  "flex size-9 items-center justify-center gap-2 rounded-full text-sm focus-visible:outline-2 focus-visible:outline-selected disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:rounded-lg sm:px-3 dex-btn";
 
 function Icon({ path }: { path: string }) {
   return (

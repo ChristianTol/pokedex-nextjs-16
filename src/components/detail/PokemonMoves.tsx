@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useState, type CSSProperties } from "react";
 import { useLanguage } from "@/hooks/useLanguage";
 import type { PokemonMovesState } from "@/hooks/usePokemonMoves";
 import { LOCALES, pickText } from "@/lib/i18n/languages";
@@ -23,6 +23,8 @@ import {
   type MoveTab,
 } from "@/lib/pokedex/detail/moves-view";
 import { TypeIcon } from "@/components/types/TypeIcon";
+import { Select } from "@/components/Select";
+import { typeColor } from "@/lib/pokedex/types/type-colors";
 
 type Props = {
   /** The moves of the form on screen in the game chosen in the window. */
@@ -98,6 +100,14 @@ const POWER_BAR_COLORS: Record<DamageClass, string> = {
 
 /** Power that fills the bar; stronger moves just fill it completely. */
 const POWER_BAR_MAX = 150;
+const POWER_BLOCKS = 10;
+
+/** The name of a category has the colour of its icon. */
+const CLASS_TEXT_COLORS: Record<DamageClass, string> = {
+  physical: "text-orange-600 dark:text-orange-400",
+  special: "text-blue-600 dark:text-blue-400",
+  status: "text-zinc-500 dark:text-zinc-300",
+};
 
 /** A damaging move of one of the Pokémon's own types gets the 1.5× bonus. */
 function isStab(info: MoveInfo | undefined, types: readonly string[]) {
@@ -280,7 +290,10 @@ export function PokemonMoves({ moves, types }: Props) {
         </div>
       )}
 
-      <div role="tablist" className="flex gap-1 border-b border-border">
+      <div
+        role="tablist"
+        className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-lg border border-hud-light/25 bg-ink/30 p-0.5"
+      >
         {MOVE_TABS.map((name) => {
           const active = name === tab;
           return (
@@ -294,16 +307,18 @@ export function PokemonMoves({ moves, types }: Props) {
               tabIndex={active ? 0 : -1}
               onClick={() => setTabChoice(name)}
               onKeyDown={(event) => onTabKeyDown(event, name)}
-              className={`-mb-px rounded-t-lg border-b-2 px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-selected ${
+              className={`shrink-0 rounded-md px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-widest transition-colors focus-visible:outline-2 focus-visible:outline-selected ${
                 active
-                  ? "border-selected text-foreground"
+                  ? "bg-selected font-bold text-selected-text shadow-[0_0_12px_color-mix(in_srgb,var(--hud)_55%,transparent)]"
                   : counts[name] === 0
-                    ? "border-transparent text-muted/50 hover:text-muted"
-                    : "border-transparent text-muted hover:text-foreground"
+                    ? "text-muted/50 hover:text-muted"
+                    : "text-muted hover:bg-hud-light/10 hover:text-foreground"
               }`}
             >
               {t(TAB_LABELS[name])}{" "}
-              <span className="text-xs text-muted">{counts[name]}</span>
+              <span className={active ? "text-selected-text/70" : "text-muted"}>
+                {counts[name]}
+              </span>
             </button>
           );
         })}
@@ -322,13 +337,13 @@ export function PokemonMoves({ moves, types }: Props) {
               onChange={(event) => setQuery(event.target.value)}
               aria-label={t("detail.searchMoves")}
               placeholder={t("detail.searchMoves")}
-              className="w-full rounded-lg border border-border/50 bg-surface px-2.5 py-1.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-foreground sm:w-56 md:text-sm"
+              className="w-full rounded-lg border border-hud-light/30 bg-ink/30 px-2.5 py-1.5 font-mono text-base outline-none focus-visible:ring-2 focus-visible:ring-hud-light sm:w-56 md:text-sm"
             />
-            <select
+            <Select
               value={activeType}
               onChange={(event) => setTypeFilter(event.target.value)}
               aria-label={t("moves.allTypes")}
-              className="rounded-lg border border-border/50 bg-surface px-2 py-1.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-foreground md:text-sm"
+              className="!text-base md:!text-sm"
             >
               <option value="">{t("moves.allTypes")}</option>
               {typeOptions.map((type) => (
@@ -336,12 +351,12 @@ export function PokemonMoves({ moves, types }: Props) {
                   {tOptional(`type.${type}`) ?? formatName(type)}
                 </option>
               ))}
-            </select>
-            <select
+            </Select>
+            <Select
               value={activeClass}
               onChange={(event) => setClassFilter(event.target.value)}
               aria-label={t("moves.allCategories")}
-              className="rounded-lg border border-border/50 bg-surface px-2 py-1.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-foreground md:text-sm"
+              className="!text-base md:!text-sm"
             >
               <option value="">{t("moves.allCategories")}</option>
               {classOptions.map((damageClass) => (
@@ -349,7 +364,7 @@ export function PokemonMoves({ moves, types }: Props) {
                   {t(CLASS_LABELS[damageClass])}
                 </option>
               ))}
-            </select>
+            </Select>
             {(query !== "" || activeType !== "" || activeClass !== "") && (
               <button
                 type="button"
@@ -358,7 +373,7 @@ export function PokemonMoves({ moves, types }: Props) {
                   setTypeFilter("");
                   setClassFilter("");
                 }}
-                className="rounded-lg border border-border/50 px-2.5 py-1.5 text-base text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-selected md:text-sm"
+                className="dex-btn px-2.5 py-1.5 text-base md:text-sm focus-visible:outline-2 focus-visible:outline-selected md:text-sm"
               >
                 {t("filters.clear")}
               </button>
@@ -381,10 +396,10 @@ export function PokemonMoves({ moves, types }: Props) {
             role="region"
             tabIndex={0}
             aria-labelledby={`${ids}-tab-${tab}`}
-            className="relative overflow-x-auto rounded-lg border border-border [scrollbar-width:thin] focus-visible:outline-2 focus-visible:outline-selected"
+            className="relative overflow-x-auto rounded-lg border border-hud-light/25 bg-ink/20 [scrollbar-width:thin] focus-visible:outline-2 focus-visible:outline-selected"
           >
             <table className="w-full table-fixed text-left text-sm sm:table-auto sm:min-w-[34rem]">
-              <thead className="bg-surface-muted text-xs text-muted">
+              <thead className="bg-hud-light/10 font-mono text-[11px] uppercase tracking-[0.14em] text-accent [&_button]:tracking-[0.14em] [&_button]:uppercase">
                 <tr>
                   {tab === "levelUp" && (
                     <SortHeader
@@ -517,7 +532,7 @@ function CategoryLabel({
   return (
     <span
       title={iconOnly ? label : undefined}
-      className="inline-flex items-center gap-1.5 align-middle text-xs font-medium"
+      className={`inline-flex items-center gap-1.5 align-middle font-mono text-[11px] font-semibold uppercase tracking-wider ${CLASS_TEXT_COLORS[damageClass]}`}
     >
       <svg
         viewBox="0 0 16 16"
@@ -575,7 +590,10 @@ function MoveRow({
       {/* The whole row opens the details; the button inside keeps it reachable by keyboard and screen reader (its click bubbles up to the row). */}
       <tr
         onClick={onToggle}
-        className="cursor-pointer border-t border-border hover:bg-surface-muted/60"
+        style={
+          { "--move": info ? typeColor(info.type) : "transparent" } as CSSProperties
+        }
+        className="cursor-pointer border-t border-hud-light/15 hover:bg-[color-mix(in_srgb,var(--move)_12%,transparent)]"
       >
         {showLevel && (
           <td className="px-3 py-2 tabular-nums text-muted">
@@ -610,7 +628,7 @@ function MoveRow({
             <svg
               viewBox="0 0 16 16"
               aria-hidden="true"
-              className={`size-3 shrink-0 text-muted transition-transform motion-reduce:transition-none ${
+              className={`size-3 shrink-0 text-accent transition-transform motion-reduce:transition-none ${
                 expanded ? "rotate-90" : ""
               }`}
               fill="none"
@@ -623,7 +641,11 @@ function MoveRow({
             </svg>
             {info && (
               <>
-                <TypeIcon type={info.type} size={20} />
+                <TypeIcon
+                  type={info.type}
+                  size={20}
+                  className="shadow-[0_0_8.5px_-1.25px_var(--move)]"
+                />
                 <span className="sr-only">{typeName(info.type)}</span>
               </>
             )}
@@ -631,7 +653,7 @@ function MoveRow({
             {stab && (
               <span
                 title={t("moves.stabTitle")}
-                className="shrink-0 rounded bg-amber-500/20 px-1 text-[0.625rem] font-bold leading-4 tracking-wide text-amber-600 dark:text-amber-300"
+                className="shrink-0 rounded border border-amber-300/50 bg-amber-300/10 px-1 font-mono text-[0.625rem] font-bold leading-4 tracking-widest text-amber-700 shadow-[0_0_8px_-3px_rgb(252_211_77)] dark:text-amber-300"
               >
                 STAB
               </span>
@@ -651,12 +673,20 @@ function MoveRow({
           <div className="flex items-center justify-end gap-2 tabular-nums">
             <div
               aria-hidden="true"
-              className={`h-1.5 w-10 overflow-hidden rounded-full bg-foreground/15 ${info?.power == null ? "invisible" : ""}`}
+              className={`flex h-2 w-12 gap-px ${info?.power == null ? "invisible" : ""}`}
             >
-              <div
-                className={`h-full rounded-full ${info?.damageClass ? POWER_BAR_COLORS[info.damageClass] : "bg-foreground/80"}`}
-                style={{ width: `${Math.min(100, ((info?.power ?? 0) / POWER_BAR_MAX) * 100)}%` }}
-              />
+              {Array.from({ length: POWER_BLOCKS }, (_, block) => (
+                <span
+                  key={block}
+                  className={`h-full flex-1 rounded-[1px] ${
+                    block < Math.round(Math.min(1, (info?.power ?? 0) / POWER_BAR_MAX) * POWER_BLOCKS)
+                      ? info?.damageClass
+                        ? POWER_BAR_COLORS[info.damageClass]
+                        : "bg-foreground/80"
+                      : "bg-foreground/15"
+                  }`}
+                />
+              ))}
             </div>
             <span className="w-8 text-right">
               {formatMoveStat(info?.power ?? null)}

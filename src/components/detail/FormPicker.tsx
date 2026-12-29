@@ -24,6 +24,8 @@ type Props = {
   onToggleShiny: () => void;
   /** Shows the shiny button in the header; false when it sits elsewhere. */
   showShinyToggle?: boolean;
+  /** A switch for the picture type, shown at the right of the title. */
+  viewToggle?: React.ReactNode;
 };
 
 const CHIP =
@@ -79,6 +81,7 @@ export function FormPicker({
                              shiny,
                              onToggleShiny,
                              showShinyToggle = true,
+                             viewToggle,
                            }: Props) {
   const { language, t, tOptional } = useLanguage();
   return (
@@ -86,10 +89,11 @@ export function FormPicker({
           aria-label={t("detail.forms")}
           className="flex min-w-0 flex-col gap-3"
       >
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-muted">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="dex-heading">
             {t("detail.forms")}
           </h3>
+          {viewToggle}
           {shiny !== null && showShinyToggle && (
               <button
                   type="button"

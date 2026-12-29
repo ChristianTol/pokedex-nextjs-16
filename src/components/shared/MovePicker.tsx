@@ -13,6 +13,7 @@ import type { MoveInfo } from "@/lib/pokeapi/moves";
 import { formatName } from "@/lib/pokedex/shared/format";
 import { normalizeSearch as normalize } from "@/lib/pokedex/list/search";
 import { TypeIcon } from "@/components/types/TypeIcon";
+import { readHudColors } from "@/lib/pokedex/types/read-hud";
 
 /** The width of the list beside its anchor (Tailwind `w-72`). */
 const SIDE_WIDTH = 288;
@@ -168,27 +169,30 @@ export function MovePicker({
   // Beside the anchor (outside the window's scroll, so fixed and in a portal) or under the button.
   const sideLayout = !!side;
   const pending = !!anchorRef && side === undefined;
+  // The panel may be drawn outside the window, so it takes the colours of the Pokémon along.
+  const hud = open ? readHudColors(triggerRef.current) : {};
   const panel = (
     <div
       ref={panelRef}
       data-pokemon-swipe-exempt
       className={
         side
-          ? "fixed z-[60] flex flex-col rounded-xl border border-border bg-surface p-2 shadow-lg"
-          : `absolute top-full left-0 z-20 mt-1 w-64 max-w-[80vw] rounded-xl border border-border bg-surface p-2 shadow-lg ${
+          ? `fixed z-[60] flex flex-col rounded-xl border border-hud-light/30 bg-surface p-2 shadow-lg`
+          : `absolute top-full left-0 z-20 mt-1 w-64 max-w-[80vw] rounded-xl border border-hud-light/30 bg-surface p-2 shadow-lg ${
               pending ? "pointer-events-none opacity-0" : ""
             }`
       }
-      style={
-        side
+      style={{
+        ...hud,
+        ...(side
           ? {
               left: side.left,
               top: side.top,
               width: SIDE_WIDTH,
               maxHeight: side.maxHeight,
             }
-          : undefined
-      }
+          : {}),
+      }}
     >
       <input
         ref={inputRef}
@@ -207,7 +211,7 @@ export function MovePicker({
           setActiveIndex(0);
         }}
         onKeyDown={onKeyDown}
-        className="w-full rounded-lg border border-border bg-surface-muted px-2.5 py-1.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-selected md:text-sm"
+        className="w-full rounded-lg border border-hud-light/25 bg-ink/30 px-2.5 py-1.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-selected md:text-sm"
       />
       {results.length === 0 ? (
         <p className="px-2 py-3 text-sm text-muted">
@@ -254,7 +258,7 @@ export function MovePicker({
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => (open ? close(false) : setOpen(true))}
-        className="rounded-lg border border-border bg-surface px-3 py-1.5 text-sm text-foreground focus-visible:ring-2 focus-visible:ring-selected focus-visible:outline-none"
+        className="rounded-lg border border-hud-light/30 bg-ink/30 px-3 py-1.5 text-sm text-foreground focus-visible:ring-2 focus-visible:ring-selected focus-visible:outline-none"
       >
         <span aria-hidden="true">+ </span>
         {t("detail.addMove")}
