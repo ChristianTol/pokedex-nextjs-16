@@ -420,14 +420,36 @@
 .dex-beam {
   position: absolute;
   left: 50%;
-  bottom: 0.9rem;
+  /* Its foot is the ellipse of the ring (0.9rem high, 0.7rem from the bottom). */
+  bottom: 0.7rem;
   z-index: -1;
   /* Wider and taller than the picture, so it shows around it. */
   width: 175%;
   height: 125%;
   transform: translateX(-50%);
   pointer-events: none;
-  clip-path: polygon(26% 100%, 74% 100%, 88% 0, 12% 0);
+  /* A spotlight: the foot is round and has the width of the ring. */
+  clip-path: polygon(
+    12% 0,
+    88% 0,
+    74.00% calc(100% - 0.45rem + 0.000rem),
+    73.54% calc(100% - 0.45rem + 0.088rem),
+    72.17% calc(100% - 0.45rem + 0.172rem),
+    69.96% calc(100% - 0.45rem + 0.250rem),
+    66.97% calc(100% - 0.45rem + 0.318rem),
+    63.33% calc(100% - 0.45rem + 0.374rem),
+    59.18% calc(100% - 0.45rem + 0.416rem),
+    54.68% calc(100% - 0.45rem + 0.441rem),
+    50.00% calc(100% - 0.45rem + 0.450rem),
+    45.32% calc(100% - 0.45rem + 0.441rem),
+    40.82% calc(100% - 0.45rem + 0.416rem),
+    36.67% calc(100% - 0.45rem + 0.374rem),
+    33.03% calc(100% - 0.45rem + 0.318rem),
+    30.04% calc(100% - 0.45rem + 0.250rem),
+    27.83% calc(100% - 0.45rem + 0.172rem),
+    26.46% calc(100% - 0.45rem + 0.088rem),
+    26.00% calc(100% - 0.45rem + 0.000rem)
+  );
   background: linear-gradient(
     to top,
     color-mix(in srgb, var(--hud-light) 60%, transparent),
@@ -437,11 +459,11 @@
   -webkit-mask-image: linear-gradient(
     90deg,
     transparent,
-    #000 30%,
-    #000 70%,
+    #000 22%,
+    #000 78%,
     transparent
   );
-  mask-image: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
   animation: dex-beam 7s ease-in-out infinite;
 }
 
@@ -500,10 +522,32 @@
 }
 
 .dex-holo::after {
-  bottom: 0.4rem;
-  width: 110%;
+  /* A spotlight: the round foot is exactly the ring (the ring is 100% of the
+     holo, this is 140% wide, so the foot spans 14.3% to 85.7%). */
+  bottom: 0;
+  width: 140%;
   height: 100%;
-  clip-path: polygon(22% 100%, 78% 100%, 90% 0, 10% 0);
+  clip-path: polygon(
+    4% 0,
+    96% 0,
+    85.71% calc(100% - 0.4rem + 0.000rem),
+    85.03% calc(100% - 0.4rem + 0.078rem),
+    83.00% calc(100% - 0.4rem + 0.153rem),
+    79.70% calc(100% - 0.4rem + 0.222rem),
+    75.25% calc(100% - 0.4rem + 0.283rem),
+    69.84% calc(100% - 0.4rem + 0.333rem),
+    63.67% calc(100% - 0.4rem + 0.370rem),
+    56.97% calc(100% - 0.4rem + 0.392rem),
+    50.00% calc(100% - 0.4rem + 0.400rem),
+    43.03% calc(100% - 0.4rem + 0.392rem),
+    36.33% calc(100% - 0.4rem + 0.370rem),
+    30.16% calc(100% - 0.4rem + 0.333rem),
+    24.75% calc(100% - 0.4rem + 0.283rem),
+    20.30% calc(100% - 0.4rem + 0.222rem),
+    17.00% calc(100% - 0.4rem + 0.153rem),
+    14.97% calc(100% - 0.4rem + 0.078rem),
+    14.29% calc(100% - 0.4rem + 0.000rem)
+  );
   background: linear-gradient(
     to top,
     color-mix(in srgb, var(--hud-lighter) 40%, transparent),
@@ -512,12 +556,12 @@
   );
   -webkit-mask-image: linear-gradient(
     90deg,
-    transparent,
-    #000 30%,
-    #000 70%,
-    transparent
+    transparent 2%,
+    #000 18%,
+    #000 82%,
+    transparent 98%
   );
-  mask-image: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent);
+  mask-image: linear-gradient(90deg, transparent 2%, #000 18%, #000 82%, transparent 98%);
 }
 
 /* Not selected: a dim, still disc without a beam. */
