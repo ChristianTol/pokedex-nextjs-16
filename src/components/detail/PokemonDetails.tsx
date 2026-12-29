@@ -127,7 +127,7 @@ function GenderBar({ gender }: { gender: PokemonDetail["gender"] }) {
       <div className="flex flex-col gap-1.5">
         <div
           // Between the male (sky-500) and female (pink-500) colours, but more saturated than an even mix.
-          className="h-2.5 rounded-full bg-[#9a6fd8]"
+          className="h-2.5 rounded-full bg-[#9a6fd8] shadow-[0_0_8px_0_rgb(154_111_216/0.4)]"
           role="img"
           aria-label={t("detail.genderless")}
         />
@@ -138,12 +138,18 @@ function GenderBar({ gender }: { gender: PokemonDetail["gender"] }) {
   return (
     <div className="flex flex-col gap-1.5">
       <div
-        className="flex h-2.5 overflow-hidden rounded-full bg-surface-muted"
+        className="flex h-2.5 rounded-full bg-surface-muted"
         role="img"
         aria-label={`${t("detail.male")} ${formatPercentage(gender.male, language)}, ${t("detail.female")} ${formatPercentage(gender.female, language)}`}
       >
-        <div className="bg-sky-500" style={{ width: `${gender.male}%` }} />
-        <div className="bg-pink-500" style={{ width: `${gender.female}%` }} />
+        <div
+          className="rounded-l-full bg-sky-500 shadow-[0_0_8px_0_rgb(14_165_233/0.4)]"
+          style={{ width: `${gender.male}%` }}
+        />
+        <div
+          className="rounded-r-full bg-pink-500 shadow-[0_0_8px_0_rgb(236_72_153/0.4)]"
+          style={{ width: `${gender.female}%` }}
+        />
       </div>
       <p className="flex justify-between text-sm">
         <span>
