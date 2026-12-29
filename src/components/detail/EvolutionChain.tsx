@@ -16,6 +16,7 @@ import {
 import { ItemSprite } from "@/components/shared/ItemSprite";
 import { selectableCardState } from "./selectable-style";
 import { SparkleIcon } from "@/components/shared/SparkleIcon";
+import { ShinySparkles } from "@/components/shared/ShinySparkles";
 
 type Props = {
   root: EvolutionNode;
@@ -169,6 +170,7 @@ function EvolutionButton({
           shiny={shiny}
           showSprite={showSprite}
         />
+        {shiny && <ShinySparkles />}
       </div>
       <span className="text-xs text-muted">{formatNumber(node.id)}</span>
       <span className="text-sm font-medium">
@@ -205,7 +207,7 @@ function EvolutionSprite({
       width={96}
       height={96}
       unoptimized
-      className={`max-h-full max-w-full h-auto w-auto object-contain ${showSprite ? "[image-rendering:pixelated]" : ""}`}
+      className={`max-h-full max-w-full h-auto w-auto object-contain ${showSprite ? "[image-rendering:pixelated]" : ""} ${shiny ? "shiny-glow" : ""}`}
       onError={() => setFailedCount((count) => count + 1)}
     />
   ) : null;

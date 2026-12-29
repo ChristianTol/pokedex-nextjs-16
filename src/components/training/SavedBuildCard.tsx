@@ -38,6 +38,7 @@ import { MoveChip } from "@/components/shared/MoveChip";
 import { formNumberOf } from "@/lib/pkhex/forms";
 import { PkhexDownload } from "./PkhexDownload";
 import { SparkleIcon } from "@/components/shared/SparkleIcon";
+import { ShinySparkles } from "@/components/shared/ShinySparkles";
 import { STAT_COLORS, STAT_LABELS } from "@/components/shared/stat-style";
 import {
   toggleTrainingValueMode,
@@ -264,9 +265,10 @@ export function SavedBuildCard({
                 height={96}
                 // The optimizer would flatten an animated sprite to one frame.
                 unoptimized={gameSprite !== null}
-                className={`size-16 object-contain ${gameSprite ? "[image-rendering:pixelated]" : ""}`}
+                className={`size-16 object-contain ${gameSprite ? "[image-rendering:pixelated]" : ""} ${shiny ? "shiny-glow" : ""}`}
               />
             )}
+            {shiny && artwork && <ShinySparkles />}
           </div>
           <div className="min-w-0 flex-1 pr-20">
             <p className="font-mono text-xs font-semibold tracking-widest text-accent">
