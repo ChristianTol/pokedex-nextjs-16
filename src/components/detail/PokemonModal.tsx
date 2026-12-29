@@ -285,6 +285,7 @@ export function PokemonModal({
                     spriteView={spriteView}
                     gameSprite={gameSprite}
                     artwork={artwork}
+                    shiny={shinyOn}
                   />
                 </div>
               </div>

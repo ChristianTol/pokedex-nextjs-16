@@ -9,6 +9,7 @@ import type { PokemonIndexEntry } from "@/lib/pokeapi/index-list";
 import { artworkUrl, formatName, formatNumber } from "@/lib/pokedex/shared/format";
 import { hudStyle, typeBackground } from "@/lib/pokedex/types/type-colors";
 import { FavoriteButton } from "@/components/shared/FavoriteButton";
+import { ShinySparkles } from "@/components/shared/ShinySparkles";
 import { ShinyButton } from "./ShinyButton";
 import { TypeBadge } from "@/components/types/TypeBadge";
 
@@ -119,8 +120,9 @@ export function PokemonCard({
             loading={eager ? "eager" : "lazy"}
             onLoad={() => setArtworkLoaded(true)}
             onError={() => setArtworkLoaded(true)}
-            className="relative size-full object-contain"
+            className={`relative size-full object-contain ${shiny ? "shiny-glow" : ""}`}
           />
+          {shiny && <ShinySparkles />}
         </div>
         <h2 className="max-w-full break-words text-center font-[family-name:var(--font-display)] text-xs font-bold uppercase tracking-wider [text-shadow:0_0_14px_color-mix(in_srgb,var(--hud)_40%,transparent)] sm:text-sm xl:text-base">
           {/* While the translated name loads, readers still get a name. */}

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { ShinySparkles } from "@/components/shared/ShinySparkles";
 
 /** The big picture of the window: the game sprite or the artwork. */
 export function PokemonArtwork({
@@ -7,7 +8,10 @@ export function PokemonArtwork({
   spriteView,
   gameSprite,
   artwork,
+  shiny = false,
 }: {
+  /** The shiny version is shown: it gets twinkling stars. */
+  shiny?: boolean;
   /** The details are still loading. */
   placeholders: boolean;
   /** The user wants the game sprite where there is one. */
@@ -33,7 +37,7 @@ export function PokemonArtwork({
           width={96}
           height={96}
           unoptimized
-          className="size-full object-contain [image-rendering:pixelated]"
+          className={`size-full object-contain [image-rendering:pixelated] ${shiny ? "shiny-glow" : ""}`}
         />
       ) : (
         <Image
@@ -42,10 +46,11 @@ export function PokemonArtwork({
           width={475}
           height={475}
           sizes="192px"
-          className="size-full object-contain"
+          className={`size-full object-contain ${shiny ? "shiny-glow" : ""}`}
           priority
         />
       )}
+      {shiny && !placeholders && <ShinySparkles />}
     </div>
   );
 }
