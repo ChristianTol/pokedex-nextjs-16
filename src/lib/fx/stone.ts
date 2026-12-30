@@ -62,11 +62,11 @@ const stone: FxEffect = {
     const side = Math.random() < 0.5 ? -1 : 1;
     const skyY = Math.max(-30, ground.y - ground.height * 3.7);
     const unit = Math.max(scale, 0.7);
-    const boulders = Array.from({ length: 52 }, (_, i) => {
-      const kind = i < 8 ? 2 : i < 24 ? 1 : 0; // big, medium, small
-      const size = (kind === 2 ? rnd(13, 19) : kind === 1 ? rnd(7.5, 11) : rnd(2.5, 5)) * unit;
+    const boulders = Array.from({ length: 110 }, (_, i) => {
+      const kind = i < 15 ? 2 : i < 45 ? 1 : 0; // big, medium, small
+      const size = (kind === 2 ? rnd(15, 25) : kind === 1 ? rnd(8.5, 13) : rnd(2.5, 5)) * unit;
       return {
-        born: rnd(0.05, kind === 2 ? 1.7 : 1.5),
+        born: rnd(0.05, kind === 2 ? 2.3 : 2.1),
         fall: rnd(0.5, 0.75),
         tx: ground.x + rnd(-1.05, 1.05) * ground.halfWidth,
         ty: ground.y + rnd(-0.7, 0.7) * ground.halfWidth * FLAT,
@@ -77,9 +77,27 @@ const stone: FxEffect = {
         spin: rnd(4, 9) * (Math.random() < 0.5 ? -1 : 1),
         radii: Array.from({ length: 7 }, () => rnd(0.68, 1.12)),
         shade: rnd(-18, 18),
-        puffs: kind === 2 ? 3 : kind === 1 ? 1 : 0,
+        puffs: kind === 2 ? 4 : kind === 1 ? 2 : 0,
       };
     });
+    // Gravel and stones raining down in thin streaks between the boulders.
+    const gravel = Array.from({ length: 150 }, () => ({
+      born: rnd(0.1, 2.7),
+      fall: rnd(0.35, 0.6),
+      x: ground.x + rnd(-1.15, 1.15) * ground.halfWidth,
+      lean: side * ground.halfWidth * rnd(0.3, 0.9),
+      len: rnd(10, 26) * unit,
+      size: rnd(1, 2.4) * unit,
+      ty: ground.y + rnd(-0.7, 0.7) * ground.halfWidth * FLAT,
+    }));
+    // Clouds of dust that hang on the side the slide comes from.
+    const haze = Array.from({ length: 14 }, () => ({
+      x: ground.x - side * ground.halfWidth * rnd(-0.3, 1.0),
+      y: skyY + rnd(0.2, 0.85) * (ground.y - skyY),
+      r: rnd(20, 42) * unit,
+      born: rnd(0, 1.8),
+      drift: rnd(8, 22),
+    }));
     boulders.sort((p, q) => p.ty - q.ty);
     /** Where a boulder is: falling, bouncing, rolling, or lying still. */
     const boulderAt = (b: (typeof boulders)[number], t: number) => {
@@ -363,6 +381,40 @@ const stone: FxEffect = {
         c.stroke();
         boulder(c, st.x, st.y, b.size, st.rot, b.radii, b.shade, power);
       }
+
+      // Falling gravel, and a puff of dust where each piece lands.
+      c.save();
+      c.lineCap = "round";
+      for (const g of gravel) {
+        const age = t - g.born;
+        if (age < 0) continue;
+        if (age < g.fall) {
+          const k = age / g.fall;
+          const x = g.x + g.lean * (1 - k);
+          const y = skyY + (g.ty - skyY) * k * k;
+          c.strokeStyle = `rgba(160,142,118,${0.55 * power})`;
+          c.lineWidth = g.size;
+          c.beginPath();
+          c.moveTo(x, y);
+          c.lineTo(x + g.lean * 0.1, y - g.len);
+          c.stroke();
+          c.fillStyle = `rgba(105,92,78,${0.9 * power})`;
+          c.beginPath();
+          c.arc(x, y, g.size * 0.9, 0, TAU);
+          c.fill();
+        } else if (age < g.fall + 0.45) {
+          const q = (age - g.fall) / 0.45;
+          puff(c, g.x, g.ty - 2, (5 + 9 * q) * unit, 0.35 * (1 - q) * power);
+        }
+      }
+      // The dust the slide stirs up, hanging in the air.
+      for (const h of haze) {
+        const age = t - h.born;
+        if (age < 0) continue;
+        const a = Math.sin(clamp(age / 2.2) * Math.PI) * 0.22 * power;
+        puff(c, h.x - side * h.drift * age, h.y, h.r * (0.8 + 0.4 * clamp(age / 2.2)), a);
+      }
+      c.restore();
     };
   },
 };

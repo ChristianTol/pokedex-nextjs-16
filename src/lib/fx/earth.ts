@@ -5,7 +5,7 @@ import type { FxEffect } from "./types";
  * ground, geysers of earth burst out of it and dust rolls over the disc.
  */
 const earth: FxEffect = {
-  duration: 4.2,
+  duration: 6.3,
   pace: 1.25,
   create(w, h, { stage, sprite, ground: given }) {
     // The ground is the disc of the hologram; without it the bottom middle.
@@ -86,6 +86,52 @@ const earth: FxEffect = {
         thick: rnd(5, 9) * Math.max(scale, 0.7),
       };
     });
+    // Big rocks that thrust up out of the ground, with magma in their seams.
+    const spires = Array.from({ length: 7 }, (_, i) => {
+      const a = (i / 7) * TAU + rnd(-0.4, 0.4);
+      const r = ground.halfWidth * rnd(0.3, 0.85);
+      const wid = rnd(10, 18) * Math.max(scale, 0.7);
+      return {
+        x: ground.x + Math.cos(a) * r,
+        y: ground.y + Math.sin(a) * r * FLAT * 0.7,
+        born: rnd(0.7, 2.1),
+        wid,
+        hgt: rnd(40, 85) * Math.max(scale, 0.7),
+        tipX: rnd(-0.35, 0.35) * wid,
+        tipY: rnd(0.92, 1),
+        midY: rnd(0.55, 0.85),
+        sideY: rnd(0.45, 0.8),
+        seams: Array.from({ length: 3 }, () => ({
+          x0: rnd(-0.8, 0.8),
+          x1: rnd(-0.5, 0.5),
+          top: rnd(0.35, 0.85),
+        })),
+      };
+    });
+    spires.sort((p, q) => p.y - q.y);
+    // Pools of magma that well up in the cracks and bubble.
+    const pools = Array.from({ length: 8 }, () => {
+      const a = rnd(0, TAU);
+      const r = ground.halfWidth * rnd(0.15, 0.9);
+      return {
+        x: ground.x + Math.cos(a) * r,
+        y: ground.y + Math.sin(a) * r * FLAT * 0.7,
+        born: rnd(0.5, 2.0),
+        r: ground.halfWidth * rnd(0.09, 0.17),
+        bubbles: Array.from({ length: 4 }, () => ({ dx: rnd(-0.7, 0.7), phase: rnd(0, 6), speed: rnd(2, 4) })),
+      };
+    });
+    // Blobs of magma that are thrown up and fall back.
+    const lava = Array.from({ length: 46 }, () => {
+      const p = pools[Math.floor(Math.random() * pools.length)];
+      return {
+        p,
+        born: rnd(1.0, 2.9),
+        vx: rnd(-45, 45) * scale,
+        vy: rnd(170, 340) * scale,
+        size: rnd(2.5, 6) * Math.max(scale, 0.7),
+      };
+    });
     // Grains of sand that whirl up out of the ground.
     const grains = Array.from({ length: 110 }, () => ({
       born: rnd(0.6, 2.8),
@@ -147,7 +193,8 @@ const earth: FxEffect = {
       c.restore();
 
       // The cracks: dark fissures with glowing earth inside, they cool at the end.
-      const heat = 1 - clamp((t - 2.6) / 0.9);
+      const heat = 1 - clamp((t - 5.0) / 0.9);
+      const crackPower = clamp(t / 0.3) * (1 - clamp((t - 5.5) / 0.6)); // they go last, after the rocks have sunk
       c.save();
       c.lineJoin = "round";
       c.lineCap = "round";
@@ -156,7 +203,7 @@ const earth: FxEffect = {
         ["255,140,40", 3, 0.32],
         ["255,215,130", 1.2, 0.95],
       ] as const) {
-        c.strokeStyle = `rgba(${color},${alpha * power * (color === "22,10,4" ? 1 : heat)})`;
+        c.strokeStyle = `rgba(${color},${alpha * crackPower * (color === "22,10,4" ? 1 : heat)})`;
         c.lineWidth = width;
         for (const crack of cracks) {
           const grow = clamp((t - 0.12 - crack.delay) / 0.7);
@@ -248,6 +295,112 @@ const earth: FxEffect = {
         c.restore();
       }
 
+      // Pools of magma on the ground, bubbling.
+      const cool = 1 - clamp((t - 3.0) / 0.9);
+      for (const p of pools) {
+        const k = clamp((t - p.born) / 0.8);
+        if (k <= 0) continue;
+        const rr = p.r * (0.3 + 0.7 * k);
+        c.save();
+        c.translate(p.x, p.y);
+        c.scale(1, FLAT * 1.1);
+        c.fillStyle = `rgba(30,14,6,${0.7 * power})`;
+        c.beginPath();
+        c.arc(0, 0, rr * 1.25, 0, TAU);
+        c.fill();
+        c.globalCompositeOperation = "lighter";
+        const lg = c.createRadialGradient(0, 0, 0, 0, 0, rr);
+        lg.addColorStop(0, `rgba(255,235,150,${0.95 * power * cool})`);
+        lg.addColorStop(0.45, `rgba(255,140,30,${0.85 * power * cool})`);
+        lg.addColorStop(1, `rgba(200,40,0,${0.25 * power * cool})`);
+        c.fillStyle = lg;
+        c.beginPath();
+        c.arc(0, 0, rr, 0, TAU);
+        c.fill();
+        for (const b of p.bubbles) {
+          const q = (t * b.speed + b.phase) % 1;
+          c.strokeStyle = `rgba(255,240,180,${0.8 * (1 - q) * power * cool})`;
+          c.lineWidth = 1.5;
+          c.beginPath();
+          c.arc(b.dx * rr * 0.6, 0, rr * 0.22 * q + 1, 0, TAU);
+          c.stroke();
+        }
+        c.restore();
+      }
+
+      // Big rocks thrust up out of the ground, with magma glowing in their seams.
+      for (const sp of spires) {
+        const age = t - sp.born;
+        if (age < 0) continue;
+        const e = 1 - (1 - clamp(age / 0.6)) ** 3;
+        const sink = clamp((t - 4.6) / 0.9);
+        const hold = clamp(t / 0.3) * (1 - clamp((t - 5.0) / 0.5)); // the rocks stay longer than the rest
+        const seamHeat = 1 - clamp((t - 4.3) / 1.0);
+        const hh = sp.hgt * e * (1 - sink * 0.9);
+        if (hh < 1) continue;
+        c.save();
+        c.globalCompositeOperation = "lighter";
+        const bg = c.createRadialGradient(sp.x, sp.y, 0, sp.x, sp.y, sp.wid * 2.2);
+        bg.addColorStop(0, `rgba(255,150,40,${0.55 * hold * (1 - sink)})`);
+        bg.addColorStop(1, "rgba(255,90,10,0)");
+        c.fillStyle = bg;
+        c.beginPath();
+        c.ellipse(sp.x, sp.y, sp.wid * 2.2, sp.wid * 2.2 * FLAT, 0, 0, TAU);
+        c.fill();
+        c.restore();
+        c.save();
+        c.translate(sp.x, sp.y);
+        c.globalAlpha = hold;
+        const wd = sp.wid;
+        const left = c.createLinearGradient(0, 0, 0, -hh);
+        left.addColorStop(0, "rgb(70,48,32)");
+        left.addColorStop(1, "rgb(150,116,82)");
+        c.fillStyle = left;
+        c.beginPath();
+        c.moveTo(-wd, 0);
+        c.lineTo(-wd * 0.9, -hh * sp.sideY);
+        c.lineTo(sp.tipX, -hh * sp.tipY);
+        c.lineTo(0, -hh * sp.midY);
+        c.lineTo(0, 0);
+        c.closePath();
+        c.fill();
+        const right = c.createLinearGradient(0, 0, 0, -hh);
+        right.addColorStop(0, "rgb(34,22,14)");
+        right.addColorStop(1, "rgb(88,66,46)");
+        c.fillStyle = right;
+        c.beginPath();
+        c.moveTo(0, 0);
+        c.lineTo(0, -hh * sp.midY);
+        c.lineTo(sp.tipX, -hh * sp.tipY);
+        c.lineTo(wd * 0.95, -hh * (sp.sideY - 0.08));
+        c.lineTo(wd, 0);
+        c.closePath();
+        c.fill();
+        // magma in the seams
+        c.globalCompositeOperation = "lighter";
+        c.lineCap = "round";
+        const glowK = (1 - sink) * (0.75 + 0.25 * Math.sin(t * 9 + sp.x)) * seamHeat;
+        for (const [wLine, col] of [
+          [4, "255,110,20"],
+          [1.4, "255,225,140"],
+        ] as const) {
+          c.strokeStyle = `rgba(${col},${0.75 * glowK})`;
+          c.lineWidth = wLine;
+          for (const sm of sp.seams) {
+            c.beginPath();
+            c.moveTo(sm.x0 * wd, 0);
+            c.quadraticCurveTo(sm.x1 * wd * 1.3, -hh * sm.top * 0.5, sm.x1 * wd, -hh * sm.top);
+            c.stroke();
+          }
+        }
+        c.restore();
+        // dust at the foot while it rises
+        if (age < 0.9) {
+          const q = age / 0.9;
+          for (const dir of [-1, 1]) puff(c, sp.x + dir * sp.wid * (0.9 + q * 1.6), sp.y - 3, (11 + 9 * q) * scale, 0.5 * (1 - q) * hold);
+        }
+      }
+
       // Dust rolling out over the disc.
       for (const d of dust) {
         const age = (t - d.born) / 1.7;
@@ -320,6 +473,27 @@ const earth: FxEffect = {
           c.restore();
         }
       }
+
+      // Magma thrown up out of the pools.
+      c.save();
+      c.globalCompositeOperation = "lighter";
+      for (const l of lava) {
+        const age = t - l.born;
+        if (age < 0) continue;
+        const x = l.p.x + l.vx * age;
+        const y = l.p.y - l.vy * age + 560 * scale * age * age * 0.5;
+        if (y > l.p.y + 2) continue;
+        const a = (1 - clamp((age - 0.9) / 0.4)) * power;
+        const lg = c.createRadialGradient(x, y, 0, x, y, l.size * 2.6);
+        lg.addColorStop(0, `rgba(255,240,170,${0.95 * a})`);
+        lg.addColorStop(0.4, `rgba(255,140,30,${0.8 * a})`);
+        lg.addColorStop(1, "rgba(220,60,0,0)");
+        c.fillStyle = lg;
+        c.beginPath();
+        c.arc(x, y, l.size * 2.6, 0, TAU);
+        c.fill();
+      }
+      c.restore();
 
       // Sand whirling up.
       c.fillStyle = "rgb(214,182,134)";
