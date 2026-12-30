@@ -9,7 +9,7 @@ import { softFlash } from "./shapes";
  * shrapnel.
  */
 const steel: FxEffect = {
-  duration: 4.2,
+  duration: 6.7,
   pace: 1.25,
   create(w, h, { stage, sprite, ground: given }) {
     // The ground is the disc of the hologram; without it the bottom middle.
@@ -26,19 +26,20 @@ const steel: FxEffect = {
     const cx = ground.x;
     const cy = ground.y - ground.height * 1.1;
     const R0 = ground.halfWidth * 1.0;
-    const FLING = 2.0;
+    const BALL_AT = 1.5; // the gears turn first; then the ball and the blades rise and form
+    const FLING = 4.5;
     const unit = Math.max(ground.height / 110, 0.7);
 
     /** How far a ring has turned: it spins faster and faster. */
     const spin = (t: number) => {
-      const s = Math.max(t - 0.2, 0);
-      const ramp = Math.min(s, 1.6);
-      return 2 * t + 2.8 * ramp * ramp + 9 * Math.max(s - 1.6, 0);
+      const s = Math.max(t - BALL_AT, 0);
+      const ramp = Math.min(s, FLING - BALL_AT);
+      return 1.3 * t + ramp * ramp + 6 * Math.max(s - (FLING - BALL_AT), 0);
     };
     const rings = [
       // the big blades, and the small ones turning the other way, closer in
-      { n: 8, radius: 1.0, L: ground.halfWidth * 0.3, W: ground.halfWidth * 0.075, dir: 1, phase: 0 },
-      { n: 6, radius: 0.55, L: ground.halfWidth * 0.2, W: ground.halfWidth * 0.052, dir: -1.25, phase: 0.4 },
+      { n: 8, radius: 0.6, L: ground.halfWidth * 0.3, W: ground.halfWidth * 0.075, dir: 1, phase: 0 },
+      { n: 6, radius: 0.38, L: ground.halfWidth * 0.2, W: ground.halfWidth * 0.052, dir: -1.25, phase: 0.4 },
     ];
     const sparks = Array.from({ length: 70 }, () => ({
       seed: rnd(0, 1),
@@ -48,15 +49,31 @@ const steel: FxEffect = {
       len: rnd(5, 14),
       lift: rnd(-1, 1),
     }));
+    // Pieces of metal that come out of the cogwheels and are drawn up into the ball,
+    // which fills with them.
+    const stream = Array.from({ length: 180 }, () => {
+      const left = Math.random() < 0.55;
+      return {
+        born: BALL_AT - 0.3 + Math.random() * (FLING - BALL_AT - 0.6),
+        life: rnd(1.0, 1.6),
+        // where it leaves: a spot on one of the two cogwheels
+        gx: ground.x + (left ? -1 : 1) * ground.halfWidth * 0.267 + rnd(-1, 1) * ground.halfWidth * (left ? 0.3 : 0.2),
+        gy: ground.y + rnd(-1, 1) * ground.halfWidth * 0.05,
+        curl: rnd(-1.4, 1.4),
+        size: rnd(7, 14) * unit,
+        spin: rnd(-12, 12),
+        phase: rnd(0, 6),
+      };
+    });
     // The shrapnel of the blades that are flung out.
     const shards = Array.from({ length: 44 }, () => ({
       a: rnd(0, TAU),
-      v: rnd(150, 430) * unit,
+      v: rnd(90, 250) * unit,
       size: rnd(3, 8) * unit,
       spin: rnd(-14, 14),
       lift: rnd(0.6, 1.2),
     }));
-    const burst = Array.from({ length: 64 }, () => ({ a: rnd(0, TAU), v: rnd(120, 360) * unit, len: rnd(6, 16) }));
+    const burst = Array.from({ length: 64 }, () => ({ a: rnd(0, TAU), v: rnd(80, 210) * unit, len: rnd(6, 16) }));
     let flung = false;
 
     /** A four-point flare of light. */
@@ -78,6 +95,106 @@ const steel: FxEffect = {
       c.moveTo(x, y - r * 0.9);
       c.lineTo(x, y + r * 0.9);
       c.stroke();
+      c.restore();
+    }
+
+    /**
+     * The details of the steel ball: a gyro with panel seams that turn round it, a
+     * band with bolts round the equator, a brushed surface, scratches and a
+     * highlight, and two thin gyroscope rings round the outside.
+     */
+    function gyroDetails(c: CanvasRenderingContext2D, x: number, y: number, r: number, turn: number, a: number) {
+      c.save();
+      c.globalAlpha = a;
+      c.beginPath();
+      c.arc(x, y, r, 0, TAU);
+      c.clip();
+      // brushed metal: fine curved lines that follow the sphere
+      c.lineWidth = 0.6;
+      for (let i = -9; i <= 9; i++) {
+        const yy = y + (i / 9.5) * r;
+        const half = Math.sqrt(Math.max(0, 1 - (i / 9.5) ** 2)) * r;
+        c.strokeStyle = i % 2 ? "rgba(255,255,255,0.07)" : "rgba(0,0,0,0.1)";
+        c.beginPath();
+        c.ellipse(x, yy, half, r * 0.07, 0, 0, TAU);
+        c.stroke();
+      }
+      // panel seams: great circles that turn round the vertical axis
+      for (let k = 0; k < 6; k++) {
+        const phi = turn + (k * Math.PI) / 6;
+        const rx = Math.abs(Math.cos(phi)) * r;
+        if (rx < r * 0.04) continue;
+        const front = Math.cos(phi) > 0;
+        c.strokeStyle = "rgba(14,18,30,0.8)";
+        c.lineWidth = 1.5;
+        c.beginPath();
+        c.ellipse(x, y, rx, r, 0, front ? -Math.PI / 2 : Math.PI / 2, front ? Math.PI / 2 : (3 * Math.PI) / 2);
+        c.stroke();
+        c.strokeStyle = "rgba(215,230,250,0.5)";
+        c.lineWidth = 0.7;
+        c.beginPath();
+        c.ellipse(x + 0.9, y, rx, r, 0, front ? -Math.PI / 2 : Math.PI / 2, front ? Math.PI / 2 : (3 * Math.PI) / 2);
+        c.stroke();
+      }
+      // the equator: a darker band with a bolt every so often
+      const tilt = 0.3;
+      const band = r * 0.22;
+      const bandGrad = c.createLinearGradient(x, y - band, x, y + band);
+      bandGrad.addColorStop(0, "rgba(20,26,40,0.0)");
+      bandGrad.addColorStop(0.2, "rgba(20,26,40,0.55)");
+      bandGrad.addColorStop(0.5, "rgba(60,72,96,0.7)");
+      bandGrad.addColorStop(0.8, "rgba(14,18,30,0.65)");
+      bandGrad.addColorStop(1, "rgba(14,18,30,0)");
+      c.fillStyle = bandGrad;
+      c.fillRect(x - r, y - band, r * 2, band * 2);
+      for (const dy of [-0.2, 0.2]) {
+        c.strokeStyle = "rgba(220,234,252,0.55)";
+        c.lineWidth = 0.9;
+        c.beginPath();
+        c.ellipse(x, y + dy * r * 0.6, r, r * tilt * 0.35, 0, 0, Math.PI);
+        c.stroke();
+      }
+      for (let i = 0; i < 12; i++) {
+        const ang = turn * 1.4 + (i / 12) * TAU;
+        if (Math.sin(ang) <= 0) continue;
+        const bx = x + Math.cos(ang) * r * 0.93;
+        const by2 = y + Math.sin(ang) * r * 0.1;
+        const sz = r * 0.055 * (0.5 + 0.5 * Math.sin(ang));
+        c.fillStyle = "rgb(30,38,56)";
+        c.beginPath();
+        c.arc(bx, by2, sz * 1.5, 0, TAU);
+        c.fill();
+        c.fillStyle = "rgba(235,245,255,0.9)";
+        c.beginPath();
+        c.arc(bx - sz * 0.3, by2 - sz * 0.3, sz * 0.7, 0, TAU);
+        c.fill();
+      }
+      // scratches and dents
+      c.strokeStyle = "rgba(235,245,255,0.35)";
+      c.lineWidth = 0.6;
+      c.beginPath();
+      for (const [ax, ay, bx2, by3] of [[-0.5, 0.35, -0.2, 0.55], [0.3, -0.2, 0.55, -0.05], [0.1, 0.6, 0.4, 0.5], [-0.6, -0.15, -0.35, -0.3]] as const) {
+        c.moveTo(x + ax * r, y + ay * r);
+        c.lineTo(x + bx2 * r, y + by3 * r);
+      }
+      c.stroke();
+      // the highlight
+      const hl = c.createRadialGradient(x - r * 0.38, y - r * 0.42, 0, x - r * 0.38, y - r * 0.42, r * 0.45);
+      hl.addColorStop(0, "rgba(255,255,255,0.85)");
+      hl.addColorStop(1, "rgba(255,255,255,0)");
+      c.fillStyle = hl;
+      c.fillRect(x - r, y - r, r * 2, r * 2);
+      c.restore();
+      // two thin gyroscope rings round the ball, turning slowly against each other
+      c.save();
+      c.globalAlpha = a;
+      for (const [k, rot, col] of [[1.28, turn * 0.5, "rgba(210,226,250,0.8)"], [1.14, -turn * 0.7 + 1, "rgba(150,172,205,0.75)"]] as const) {
+        c.strokeStyle = col;
+        c.lineWidth = 1.5;
+        c.beginPath();
+        c.ellipse(x, y, r * k, r * k * Math.abs(Math.cos(rot)) * 0.4 + r * 0.04, rot * 0.3, 0, TAU);
+        c.stroke();
+      }
       c.restore();
     }
 
@@ -126,8 +243,17 @@ const steel: FxEffect = {
     }
 
     return (c, t) => {
-      const fade = 1 - clamp((t - 3.4) / 0.8);
-      const grow = clamp((t - 0.15) / 0.5);
+      const fade = 1 - clamp((t - 5.9) / 0.8);
+      const grow = clamp((t - BALL_AT) / 1.0);
+      // the ball forms low over the foot and rises to the middle of the Pokémon
+      const formT = clamp((t - BALL_AT) / (FLING - BALL_AT));
+      const foot = ground.y - ground.height * 0.12;
+      const by = foot + (cy - foot) * (1 - (1 - formT) ** 2);
+      /** How far a blade is still away from the ball: 1 far out and low, 0 in its place. */
+      const pullOf = (i: number, n: number) => {
+        const v = clamp(formT * 1.25 - (i / n) * 0.25);
+        return 1 - (1 - (1 - (1 - v) ** 3));
+      };
       const out = clamp((t - FLING) / 1.0); // how far the blades have been flung
       const theta = spin(t);
 
@@ -141,7 +267,7 @@ const steel: FxEffect = {
       }
 
       // The Pokémon shines as light sweeps over it.
-      const sweep1 = clamp((t - 0.05) / 0.5);
+      const sweep1 = clamp((t - BALL_AT) / 0.5);
       const sweep2 = clamp((t - FLING) / 0.4);
       if (sprite) {
         const s = (sweep1 > 0 && sweep1 < 1 ? Math.sin(sweep1 * Math.PI) : 0) + (sweep2 > 0 && sweep2 < 1 ? Math.sin(sweep2 * Math.PI) : 0);
@@ -185,13 +311,13 @@ const steel: FxEffect = {
       }
 
       // Rings of light scan up and down over the Pokémon.
-      if (t > 0.25 && t < FLING + 0.2) {
+      if (t > BALL_AT && t < FLING + 0.2) {
         c.save();
         c.globalCompositeOperation = "lighter";
         for (let j = 0; j < 3; j++) {
           const phase = (t * 0.8 + j / 3) % 1;
           const y = ground.y - phase * ground.height * 2.3;
-          const a = Math.sin(phase * Math.PI) * 0.8 * fade * clamp((t - 0.25) / 0.3);
+          const a = Math.sin(phase * Math.PI) * 0.8 * fade * clamp((t - BALL_AT) / 0.3);
           const rx = R0 * 0.95;
           for (const [width, k] of [[5, 0.25], [1.4, 1]] as const) {
             c.strokeStyle = `rgba(215,232,255,${a * k})`;
@@ -206,12 +332,13 @@ const steel: FxEffect = {
 
       // One blade of a ring, drawn back-to-front.
       const blade = (ring: (typeof rings)[number], i: number, back: boolean) => {
-        const a = (i / ring.n) * TAU + theta * ring.dir + ring.phase;
+        const pull = pullOf(i, ring.n);
+        const a = (i / ring.n) * TAU + theta * ring.dir + ring.phase + pull * 2.2 * ring.dir;
         const behind = Math.sin(a) < 0;
         if (behind !== back) return;
-        const r = R0 * ring.radius * grow * (1 + 1.4 * out * out);
+        const r = R0 * ring.radius * grow * (1 + 0.25 * out * out) * (1 + 0.5 * pull);
         const x = cx + Math.cos(a) * r;
-        const y = cy + Math.sin(a) * r * FLAT + out * Math.sin(a) * ground.height * 0.4;
+        const y = by + Math.sin(a) * r * FLAT + out * Math.sin(a) * ground.height * 0.15 + pull * ground.height * 0.3;
         const depth = 1 + 0.32 * Math.sin(a);
         const alpha = (behind ? 0.6 : 1) * fade * (1 - clamp(out * 1.15 - 0.2));
         if (alpha <= 0.01) return;
@@ -254,7 +381,7 @@ const steel: FxEffect = {
       for (const ring of rings) for (let i = 0; i < ring.n; i++) blade(ring, i, true);
 
       // The core: a silver light that charges in the middle of the Pokémon.
-      const charge = clamp((t - 0.1) / 1.85);
+      const charge = clamp((t - BALL_AT) / (FLING - BALL_AT - 0.2));
       if (charge > 0 && t < FLING + 0.5) {
         const a = t - FLING;
         const burstK = a > 0 ? 1 + 3.5 * clamp(a / 0.35) : 1;
@@ -262,44 +389,88 @@ const steel: FxEffect = {
         const r = ground.height * (0.1 + 0.26 * charge) * (1 + 0.06 * Math.sin(t * 30)) * burstK;
         c.save();
         c.globalCompositeOperation = "lighter";
-        const og = c.createRadialGradient(cx, cy, 0, cx, cy, r * 2.4);
-        og.addColorStop(0, `rgba(255,255,255,${coreFade})`);
-        og.addColorStop(0.3, `rgba(200,222,255,${0.8 * coreFade})`);
-        og.addColorStop(1, "rgba(120,160,255,0)");
+        const og = c.createRadialGradient(cx, by, 0, cx, by, r * 2.4);
+        og.addColorStop(0, `rgba(170,190,220,${0.5 * coreFade})`);
+        og.addColorStop(0.3, `rgba(120,142,180,${0.4 * coreFade})`);
+        og.addColorStop(1, "rgba(80,100,140,0)");
         c.fillStyle = og;
         c.beginPath();
-        c.arc(cx, cy, r * 2.4, 0, TAU);
+        c.arc(cx, by, r * 2.4, 0, TAU);
         c.fill();
+        // a ball of steel: dark metal, lit from the upper left, with a cold rim light
+        c.globalCompositeOperation = "source-over";
+        const sphere = c.createRadialGradient(cx - r * 0.35, by - r * 0.4, r * 0.05, cx, by, r * 1.05);
+        sphere.addColorStop(0, `rgba(238,246,255,${coreFade})`);
+        sphere.addColorStop(0.35, `rgba(150,168,196,${coreFade})`);
+        sphere.addColorStop(0.8, `rgba(52,62,84,${coreFade})`);
+        sphere.addColorStop(1, `rgba(24,30,46,${coreFade})`);
+        c.fillStyle = sphere;
+        c.beginPath();
+        c.arc(cx, by, r, 0, TAU);
+        c.fill();
+        c.strokeStyle = `rgba(200,220,245,${0.7 * coreFade})`;
+        c.lineWidth = 1.2;
+        c.stroke();
+        gyroDetails(c, cx, by, r, theta * 0.5, coreFade * Math.min(charge * 3, 1));
+        c.globalCompositeOperation = "lighter";
         // rays that turn around the core
-        c.fillStyle = `rgba(230,242,255,${0.45 * charge * coreFade})`;
+        c.fillStyle = `rgba(200,218,245,${0.22 * charge * coreFade})`;
         for (let i = 0; i < 14; i++) {
           const ang = (i / 14) * TAU + t * 1.6;
           const len = r * (2.6 + 1.6 * Math.sin(t * 9 + i * 1.9)) * (0.5 + charge);
           c.beginPath();
-          c.moveTo(cx + Math.cos(ang + 1.57) * r * 0.1, cy + Math.sin(ang + 1.57) * r * 0.1);
-          c.lineTo(cx + Math.cos(ang) * len, cy + Math.sin(ang) * len);
-          c.lineTo(cx + Math.cos(ang - 1.57) * r * 0.1, cy + Math.sin(ang - 1.57) * r * 0.1);
+          c.moveTo(cx + Math.cos(ang + 1.57) * r * 0.1, by + Math.sin(ang + 1.57) * r * 0.1);
+          c.lineTo(cx + Math.cos(ang) * len, by + Math.sin(ang) * len);
+          c.lineTo(cx + Math.cos(ang - 1.57) * r * 0.1, by + Math.sin(ang - 1.57) * r * 0.1);
           c.closePath();
           c.fill();
         }
         c.restore();
       }
 
+      // Pieces of metal rise out of the cogwheels in curves and fill the ball.
+      for (const p of stream) {
+        const k = (t - p.born) / p.life;
+        if (k <= 0 || k >= 1) continue;
+        const e = k * k * (3 - 2 * k);
+        const x = p.gx + (cx - p.gx) * e + Math.sin(k * 6 + p.phase) * 16 * p.curl * (1 - k) * unit;
+        const y = p.gy + (by - p.gy) * e - Math.sin(k * Math.PI) * ground.height * 0.25;
+        const sz = p.size * (1 - 0.55 * k);
+        c.save();
+        c.translate(x, y);
+        c.rotate(p.spin * k + p.phase);
+        c.globalAlpha = Math.sin(Math.min(k * 1.6, 1) * Math.PI * 0.5) * (1 - clamp((k - 0.88) / 0.12)) * fade;
+        const sg = c.createLinearGradient(-sz, 0, sz, 0);
+        sg.addColorStop(0, "rgb(70,82,104)");
+        sg.addColorStop(0.5, "rgb(245,250,255)");
+        sg.addColorStop(1, "rgb(110,124,150)");
+        c.fillStyle = sg;
+        c.beginPath();
+        c.moveTo(-sz, 0);
+        c.lineTo(0, -sz * 0.55);
+        c.lineTo(sz * 1.2, 0);
+        c.lineTo(0, sz * 0.55);
+        c.closePath();
+        c.fill();
+        c.restore();
+      }
+
       // Sparks: they fly off the blades while the rings grind through the air.
-      if (t > 0.35 && t < FLING + 0.3) {
+      if (t > BALL_AT && t < FLING + 0.3) {
         c.save();
         c.globalCompositeOperation = "lighter";
         c.lineCap = "round";
         for (const s of sparks) {
           const ring = rings[s.ring];
           const phase = (t * s.speed + s.seed) % 1;
-          const a = ((s.blade % ring.n) / ring.n) * TAU + theta * ring.dir + ring.phase;
-          const r = R0 * ring.radius * grow;
+          const pull = pullOf(s.blade % ring.n, ring.n);
+          const a = ((s.blade % ring.n) / ring.n) * TAU + theta * ring.dir + ring.phase + pull * 2.2 * ring.dir;
+          const r = R0 * ring.radius * grow * (1 + 0.5 * pull);
           const tx = -Math.sin(a) * Math.sign(ring.dir);
           const ty = Math.cos(a) * FLAT * Math.sign(ring.dir);
           const x = cx + Math.cos(a) * r + tx * phase * 70 + Math.cos(a) * phase * 20;
-          const y = cy + Math.sin(a) * r * FLAT + ty * phase * 70 + s.lift * phase * 30 + phase * phase * 24;
-          const al = (1 - phase) * clamp((t - 0.35) / 0.3);
+          const y = by + Math.sin(a) * r * FLAT + ty * phase * 70 + s.lift * phase * 30 + phase * phase * 24;
+          const al = (1 - phase) * clamp((t - BALL_AT) / 0.3);
           c.strokeStyle = `rgba(255,${200 + Math.floor(40 * (1 - phase))},120,${al})`;
           c.lineWidth = 1.5;
           c.beginPath();
@@ -325,11 +496,11 @@ const steel: FxEffect = {
         band.addColorStop(0, "rgba(220,235,255,0)");
         band.addColorStop(0.5, `rgba(235,245,255,${strength * Math.sin(k * Math.PI)})`);
         band.addColorStop(1, "rgba(220,235,255,0)");
-        c.translate(cx, cy);
+        c.translate(cx, by);
         c.rotate(0.35);
-        c.translate(-cx, -cy);
+        c.translate(-cx, -by);
         c.fillStyle = band;
-        c.fillRect(x - 60, cy - h, 120, h * 2);
+        c.fillRect(x - 60, by - h, 120, h * 2);
         c.restore();
       }
 
@@ -346,15 +517,15 @@ const steel: FxEffect = {
           const q = a / 0.5;
           for (let i = 0; i < 12; i++) {
             const ang = (i / 12) * TAU + 0.2;
-            const len = Math.max(w, h) * 0.65 * (1 - (1 - Math.min(q * 2.5, 1)) ** 2);
-            const bg = c.createLinearGradient(cx, cy, cx + Math.cos(ang) * len, cy + Math.sin(ang) * len);
+            const len = ground.halfWidth * 1.7 * (1 - (1 - Math.min(q * 2.5, 1)) ** 2);
+            const bg = c.createLinearGradient(cx, by, cx + Math.cos(ang) * len, by + Math.sin(ang) * len);
             bg.addColorStop(0, `rgba(255,255,255,${0.9 * (1 - q)})`);
             bg.addColorStop(1, "rgba(150,190,255,0)");
             c.strokeStyle = bg;
             c.lineWidth = 6 * (1 - q) + 1;
             c.beginPath();
-            c.moveTo(cx, cy);
-            c.lineTo(cx + Math.cos(ang) * len, cy + Math.sin(ang) * len);
+            c.moveTo(cx, by);
+            c.lineTo(cx + Math.cos(ang) * len, by + Math.sin(ang) * len);
             c.stroke();
           }
         }
@@ -364,10 +535,10 @@ const steel: FxEffect = {
           c.strokeStyle = `rgba(225,240,255,${0.85 * (1 - k)})`;
           c.lineWidth = 2;
           c.beginPath();
-          c.ellipse(ground.x, ground.y, ground.halfWidth * (0.2 + 1.2 * k), ground.halfWidth * (0.2 + 1.2 * k) * 0.14, 0, 0, TAU);
+          c.ellipse(ground.x, ground.y, ground.halfWidth * (0.2 + 0.75 * k), ground.halfWidth * (0.2 + 0.75 * k) * 0.14, 0, 0, TAU);
           c.stroke();
           c.beginPath();
-          c.ellipse(cx, cy, ground.halfWidth * (0.2 + 1.2 * k), ground.halfWidth * (0.2 + 1.2 * k) * FLAT * 1.5, 0, 0, TAU);
+          c.ellipse(cx, by, ground.halfWidth * (0.2 + 0.75 * k), ground.halfWidth * (0.2 + 0.75 * k) * FLAT * 1.5, 0, 0, TAU);
           c.stroke();
         }
         // sparks from the burst
@@ -376,7 +547,7 @@ const steel: FxEffect = {
           const age = a;
           if (age > 0.9) continue;
           const x = cx + Math.cos(b.a) * b.v * age;
-          const y = cy + Math.sin(b.a) * b.v * age * 0.6 + 320 * age * age * 0.5;
+          const y = by + Math.sin(b.a) * b.v * age * 0.6 + 320 * age * age * 0.5;
           c.strokeStyle = `rgba(255,225,150,${1 - age / 0.9})`;
           c.lineWidth = 1.5;
           c.beginPath();
@@ -390,7 +561,7 @@ const steel: FxEffect = {
           const age = a;
           if (age > 1.3) continue;
           const x = cx + Math.cos(sh.a) * sh.v * age;
-          const y = cy + Math.sin(sh.a) * sh.v * age * 0.6 * sh.lift + 380 * unit * age * age * 0.5;
+          const y = by + Math.sin(sh.a) * sh.v * age * 0.6 * sh.lift + 380 * unit * age * age * 0.5;
           c.save();
           c.translate(x, y);
           c.rotate(sh.spin * age);
