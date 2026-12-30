@@ -75,13 +75,13 @@ const dragon: FxEffect = {
       },
     ];
 
-    const meteors = Array.from({ length: 8 }, (_, i) => {
-      const big = i === 7;
-      const spots = [-0.8, 0.55, -0.35, 0.8, 0.1, -0.6, 0.35];
+    const meteors = Array.from({ length: 10 }, (_, i) => {
+      const big = i === 9;
+      const spots = [-0.8, 0.55, -0.35, 0.8, 0.1, -0.6, 0.35, -0.1, -0.9];
       return {
         big,
-        pal: PALS[[0, 0, 0, 1, 0, 1, 0, 0][i]],
-        born: big ? BIG_AT : 0.25 + i * 0.27 + rnd(-0.05, 0.05),
+        pal: PALS[[0, 0, 0, 1, 0, 1, 0, 0, 0, 0][i]],
+        born: big ? BIG_AT : 0.25 + i * 0.23 + rnd(-0.05, 0.05),
         fall: big ? 0.8 : rnd(0.5, 0.62),
         tx: ground.x + (big ? 0 : spots[i] * ground.halfWidth),
         ty: ground.y + (big ? 0 : rnd(-0.6, 0.6) * ground.halfWidth * FLAT),
