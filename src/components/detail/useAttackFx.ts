@@ -12,7 +12,10 @@ import type { Fx } from "@/lib/fx/engine";
 import type { AttackType } from "@/lib/fx/types";
 
 /** How often the attack plays by itself on a desktop. */
-const AUTO_PLAY_MS = 20_000;
+const AUTO_PLAY_MS = 15_000;
+
+/** How long after opening, or after choosing a form, the first attack starts. */
+const START_DELAY_MS = 1000;
 
 const REDUCED_MOTION ="(prefers-reduced-motion: reduce)";
 
@@ -34,6 +37,7 @@ export function useAttackFx({
   beamRef,
   types,
   resetKey,
+  playKey,
 }: {
   canvasRef: RefObject<HTMLCanvasElement | null>;
   stageRef: RefObject<HTMLElement | null>;
@@ -43,6 +47,11 @@ export function useAttackFx({
   types: readonly AttackType[];
   /** Another value stops a running attack. */
   resetKey: unknown;
+  /**
+   * An attack of the first type starts a second after this value changes (the
+   * window opens, another form is chosen). Null: not ready yet.
+   */
+  playKey: string | null;
 }) {
   // Which attack is playing now (null: none).
   const [playingType, setPlayingType] = useState<AttackType | null>(null);
@@ -122,6 +131,19 @@ export function useAttackFx({
   }, [canvasRef, stageRef, spriteRef, beamRef, typesKey]);
 
   const available = typesKey !== "" && !reducedMotion;
+
+  // Opening the window or choosing another form plays the attack of the first
+  // type after a short pause, once per Pokémon and form.
+  const startedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!available || playKey === null || startedRef.current === playKey) return;
+    const id = window.setTimeout(() => {
+      if (document.visibilityState !== "visible") return;
+      startedRef.current = playKey;
+      void attack(typesKey.split(",")[0] as AttackType);
+    }, START_DELAY_MS);
+    return () => window.clearTimeout(id);
+  }, [available, attack, playKey, typesKey]);
 
   // On a desktop (mouse, not touch) the attack plays by itself now and then,
   // and with two types it alternates between them. Phones only play it on a

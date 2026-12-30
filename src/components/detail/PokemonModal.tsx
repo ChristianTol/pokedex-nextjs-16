@@ -227,6 +227,7 @@ export function PokemonModal({
     beamRef,
     types: attackTypes,
     resetKey: entry.id,
+    playKey: detail && !loading ? `${entry.id}:${currentFormId}` : null,
   });
 
   const name =
