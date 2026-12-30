@@ -126,7 +126,7 @@ export function EvRadarChart({
       >
         <svg
           aria-hidden="true"
-          className="absolute left-1/2 top-1/2 h-auto w-full max-w-64 -translate-x-1/2 -translate-y-1/2 text-hud [filter:drop-shadow(0_0_5px_color-mix(in_srgb,var(--hud)_45%,transparent))] dark:text-hud-light"
+          className="absolute left-1/2 top-1/2 h-auto w-full max-w-64 -translate-x-1/2 -translate-y-1/2 text-hud [filter:drop-shadow(0_0_5px_color-mix(in_srgb,var(--hud)_45%,transparent))] max-sm:[filter:none] dark:text-hud-light"
           viewBox="0 0 240 240"
         >
           <defs>

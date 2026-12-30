@@ -44,7 +44,7 @@ export function PokemonModalToolbar({
   return (
     <div
       data-training-modal-header
-      className="dex-toolbar sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-hud-light/25 bg-ink/45 px-4 py-3 backdrop-blur-md sm:pl-6 sm:pr-8"
+      className="dex-toolbar sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-hud-light/25 bg-ink/85 px-4 py-3 sm:bg-ink/45 sm:pl-6 sm:pr-8 sm:backdrop-blur-md"
     >
       <div className="flex items-center gap-1">
         {/* The lens and lights of the device; for show only. */}

@@ -54,7 +54,7 @@ export function DetailTabs({
     <div
       role="tablist"
       aria-label={t("detail.tabs")}
-      className="flex gap-1 overflow-x-auto rounded-xl border border-hud-light/30 bg-ink/50 p-1 backdrop-blur-md"
+      className="flex gap-1 overflow-x-auto rounded-xl border border-hud-light/30 bg-ink/70 p-1 sm:bg-ink/50 sm:backdrop-blur-md"
     >
       {DETAIL_TABS.map((tab, index) => {
         const selected = tab === active;
