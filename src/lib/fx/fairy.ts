@@ -7,7 +7,7 @@ import type { FxEffect } from "./types";
  * last flash the moon bursts into rings and a shower of stars.
  */
 const fairy: FxEffect = {
-  duration: 4.4,
+  duration: 5.7,
   pace: 1.25,
   create(w, h, { sprite, ground: given }) {
     // The ground is the disc of the hologram; without it the bottom middle.
@@ -26,7 +26,8 @@ const fairy: FxEffect = {
     const unit = Math.max(ground.height / 110, 0.75);
     const moonY = Math.max(24, ground.y - ground.height * 3.1);
     const moonR = ground.height * 0.34;
-    const BURST = 2.9;
+    const ORB_AT = 2.3; // a glittering orb of light leaves the moon
+    const BURST = 3.5; // and hits the Pokémon here
 
     const glitter = Array.from({ length: 150 }, () => ({
       born: rnd(0.5, 3.0),
@@ -47,10 +48,58 @@ const fairy: FxEffect = {
     }));
     const shower = Array.from({ length: 120 }, () => ({
       a: rnd(0, TAU),
-      v: rnd(90, 330) * unit,
+      v: rnd(60, 210) * unit,
       size: rnd(4, 11) * unit,
       tone: Math.random() < 0.5 ? "255,255,255" : "255,175,225",
     }));
+
+    // The orb of light and the glitter it leaves behind and carries around it.
+    const pathY = (tt: number) => {
+      const k = clamp((tt - ORB_AT) / (BURST - ORB_AT));
+      return moonY + (cy - moonY) * k * k; // it speeds up as it falls
+    };
+    const trail = Array.from({ length: 90 }, () => ({
+      lag: rnd(0.02, 0.6),
+      off: rnd(-1, 1),
+      size: rnd(1.2, 3) * unit,
+      star: Math.random() < 0.25,
+      tw: rnd(10, 24),
+      phase: rnd(0, 6),
+      tone: ["255,255,255", "255,190,230", "230,200,255"][Math.floor(rnd(0, 3))],
+    }));
+    const orbit = Array.from({ length: 26 }, () => ({
+      a: rnd(0, TAU),
+      r: rnd(1.05, 1.9),
+      speed: rnd(2, 5) * (Math.random() < 0.5 ? -1 : 1),
+      size: rnd(3, 7) * unit,
+      tw: rnd(8, 18),
+    }));
+
+    // Glitter and stars that the blast shoots high up into the air, and that float down again.
+    const fountain = Array.from({ length: 110 }, () => ({
+      a: -Math.PI / 2 + (Math.random() < 0.5 ? -1 : 1) * rnd(0.12, 1.25), // up, and a lot towards the two upper corners of the beam
+      v: rnd(140, 360) * unit,
+      size: rnd(3, 10) * unit,
+      delay: rnd(0, 0.18),
+      sway: rnd(0, 6),
+      tone: ["255,255,255", "255,175,225", "235,205,255"][Math.floor(rnd(0, 3))],
+    }));
+
+    // The light beam: as wide as the foot at the bottom and wider at the top.
+    const footA = ground.halfWidth;
+    const beamTop = ground.y - ground.height * 2.5 - 16;
+    const topY = Math.max(24, beamTop);
+    const topA = Math.min(footA + (ground.y - topY) * ((footA * 0.583) / (ground.y - beamTop)), w / 2 - 4);
+    /** Half the width of the beam at a height. */
+    const beamHalf = (y: number) => footA + (topA - footA) * (1 - clamp((y - topY) / (ground.y - topY)));
+    /** Keeps an x inside the beam, so the glitter curves along its edges instead of leaving it. */
+    const inBeam = (x: number, y: number) => {
+      const lim = beamHalf(y) * 0.94;
+      return cx + lim * Math.tanh((x - cx) / lim); // a soft limit: no pile-up along the edge
+    };
+
+    /** Nothing flies below the foot of the hologram: it fades out there, above the buttons. */
+    const floor = (y: number) => clamp(1 - (y - ground.y) / 14);
 
     function heart(c: CanvasRenderingContext2D, x: number, y: number, s: number) {
       c.beginPath();
@@ -61,15 +110,15 @@ const fairy: FxEffect = {
     }
 
     return (c, t) => {
-      const fade = 1 - clamp((t - 3.7) / 0.7);
+      const fade = 1 - clamp((t - 4.6) / 0.9);
       const appear = ease((t - 0.1) / 0.8);
-      const moonFade = t < BURST ? 1 : 1 - clamp((t - BURST) / 0.5);
-      const mr = moonR * appear * (t > BURST ? 1 + 0.6 * clamp((t - BURST) / 0.2) : 1);
+      const moonFade = t < ORB_AT ? 1 : 1 - clamp((t - ORB_AT) / 0.6);
+      const mr = moonR * appear * (1 - 0.15 * clamp((t - ORB_AT) / 0.5));
       const lightK = appear * moonFade * (0.75 + 0.25 * Math.sin(t * 6));
 
       // The Pokémon is bathed in pink light.
       if (sprite) {
-        const g = clamp((t - 0.7) / 0.5) * (1 - clamp((t - 3.5) / 0.7));
+        const g = clamp((t - 0.7) / 0.5) * (1 - clamp((t - 4.4) / 0.8));
         sprite.style.filter = g > 0.02 ? `drop-shadow(0 0 ${12 * g}px rgba(255,150,220,${0.95 * g})) brightness(${1 + 0.18 * g})` : "";
       }
 
@@ -147,7 +196,7 @@ const fairy: FxEffect = {
       for (const g of glitter) {
         const age = (t - g.born) / g.life;
         if (age < 0 || age > 1) continue;
-        if (t > BURST + 0.6) continue;
+        if (t > ORB_AT + 0.6) continue;
         const y = moonY + (ground.y - moonY) * (0.04 + 0.96 * age);
         const half = mr * 0.85 + (ground.halfWidth * 1.1 - mr * 0.85) * ((y - moonY) / (ground.y - moonY));
         const x = cx + g.frac * half * 0.95 + Math.sin(age * 5 + g.phase) * 5;
@@ -170,40 +219,71 @@ const fairy: FxEffect = {
         heart(c, hr.x + Math.sin(age * 6 + hr.sway) * 8, ground.y - age * hr.rise, hr.size * (0.7 + 0.3 * Math.sin(age * Math.PI)));
       }
 
-      // The burst: the moon fires a beam of light at the Pokémon, which blooms
-      // into soft light, fine rays, a lens flare and a rain of glitter.
-      if (t > BURST) {
-        const a = t - BURST;
-        const beam = clamp(a / 0.18) * (1 - clamp((a - 0.2) / 0.35));
-        const bx = cx;
-        const bi = cy; // where it lands: the middle of the Pokémon
-        if (beam > 0.01) {
-          const half = (mr * 0.3 + 5) * (0.6 + 0.4 * beam);
-          for (const [wide, alpha, color] of [
-            [3.2, 0.1, "255,150,220"],
-            [1.7, 0.22, "255,200,238"],
-            [0.5, 0.6, "255,255,255"],
-          ] as const) {
-            const g = c.createLinearGradient(0, moonY, 0, bi);
-            g.addColorStop(0, `rgba(${color},${alpha * beam})`);
-            g.addColorStop(1, `rgba(${color},${alpha * beam * 0.8})`);
-            c.fillStyle = g;
+      // The orb: a ball of glitter and light that leaves the moon, falls and speeds up.
+      if (t > ORB_AT && t < BURST) {
+        const k = clamp((t - ORB_AT) / (BURST - ORB_AT));
+        const oy = pathY(t);
+        const oR = moonR * (0.4 + 0.2 * k);
+        const grow = ease((t - ORB_AT) / 0.35);
+        // glitter left behind in its path
+        for (const p of trail) {
+          const tt = t - p.lag;
+          if (tt < ORB_AT) continue;
+          const px = cx + p.off * oR * (0.5 + p.lag * 2.4) + Math.sin(tt * 6 + p.phase) * 3;
+          const py = pathY(tt) + p.lag * 28 * unit;
+          const tw = 0.5 + 0.5 * Math.sin(t * p.tw + p.phase);
+          const al = (1 - p.lag / 0.6) * (0.35 + 0.65 * tw) * fade * grow;
+          if (p.star) sparkle(c, px, py, p.size * 3.2 * (0.6 + 0.4 * tw), al, p.tone);
+          else {
+            c.fillStyle = `rgba(${p.tone},${al})`;
             c.beginPath();
-            c.moveTo(bx - half * wide, moonY);
-            c.lineTo(bx + half * wide, moonY);
-            c.lineTo(bx + half * wide * 0.5, bi);
-            c.lineTo(bx - half * wide * 0.5, bi);
-            c.closePath();
+            c.arc(px, py, p.size * 0.6, 0, TAU);
             c.fill();
           }
         }
+        // a soft streak of light above it
+        const sg = c.createLinearGradient(0, oy - oR * 5 * k - 20, 0, oy);
+        sg.addColorStop(0, "rgba(255,190,235,0)");
+        sg.addColorStop(1, `rgba(255,215,242,${0.35 * grow * fade})`);
+        c.fillStyle = sg;
+        c.fillRect(cx - oR * 0.7, oy - oR * 5 * k - 20, oR * 1.4, oR * 5 * k + 20);
+        // the halo, and the glowing core
+        for (const [rad, alpha, color] of [
+          [oR * 3.4, 0.4, "255,150,220"],
+          [oR * 1.9, 0.6, "255,205,240"],
+          [oR * 1.05, 0.95, "255,255,255"],
+        ] as const) {
+          const og = c.createRadialGradient(cx, oy, 0, cx, oy, rad);
+          og.addColorStop(0, `rgba(${color},${alpha * grow})`);
+          og.addColorStop(1, `rgba(${color},0)`);
+          c.fillStyle = og;
+          c.beginPath();
+          c.arc(cx, oy, rad, 0, TAU);
+          c.fill();
+        }
+        // glitter that sparkles all over the ball and swirls around it
+        for (const o of orbit) {
+          const ang = o.a + t * o.speed;
+          const ox = cx + Math.cos(ang) * oR * o.r;
+          const oy2 = oy + Math.sin(ang) * oR * o.r * 0.8;
+          const tw = 0.5 + 0.5 * Math.sin(t * o.tw + o.a * 7);
+          sparkle(c, ox, oy2, o.size * (0.5 + 0.7 * tw), (0.4 + 0.6 * tw) * grow * fade, "255,240,250");
+        }
+      }
+
+      // The burst: the orb hits the Pokémon, which blooms
+      // into soft light, fine rays, a lens flare and a rain of glitter.
+      if (t > BURST) {
+        const a = t - BURST;
+        const bx = cx;
+        const bi = cy; // where it lands: the middle of the Pokémon
         // the bloom: layers of soft light at the point of impact
         const bloom = ease(a / 0.25) * (1 - clamp((a - 0.3) / 1.4)) * fade;
         if (bloom > 0.01) {
           for (const [rad, alpha, color] of [
-            [ground.halfWidth * 1.5, 0.35, "255,150,220"],
-            [ground.halfWidth * 0.9, 0.55, "255,200,238"],
-            [ground.halfWidth * 0.4, 0.9, "255,255,255"],
+            [ground.halfWidth * 1.0, 0.35, "255,150,220"],
+            [ground.halfWidth * 0.6, 0.55, "255,200,238"],
+            [ground.halfWidth * 0.28, 0.9, "255,255,255"],
           ] as const) {
             const bg = c.createRadialGradient(bx, bi, 0, bx, bi, rad);
             bg.addColorStop(0, `rgba(${color},${alpha * bloom})`);
@@ -216,7 +296,7 @@ const fairy: FxEffect = {
           // fine rays of light, long and soft, turning slowly
           for (let i = 0; i < 18; i++) {
             const ang = (i / 18) * TAU + a * 0.25;
-            const len = ground.halfWidth * (1.3 + 0.9 * Math.sin(i * 2.7)) * ease(a / 0.4);
+            const len = ground.halfWidth * (0.8 + 0.4 * Math.sin(i * 2.7)) * ease(a / 0.4);
             const rg = c.createLinearGradient(bx, bi, bx + Math.cos(ang) * len, bi + Math.sin(ang) * len);
             rg.addColorStop(0, `rgba(255,235,248,${0.55 * bloom})`);
             rg.addColorStop(1, "rgba(255,170,230,0)");
@@ -228,7 +308,7 @@ const fairy: FxEffect = {
             c.stroke();
           }
           // a lens flare: a few rings and a hexagon, along a line through the middle
-          for (const [off, size, alpha] of [[-0.6, 0.18, 0.35], [0.5, 0.12, 0.3], [0.9, 0.24, 0.2]] as const) {
+          for (const [off, size, alpha] of [[-0.4, 0.13, 0.35], [0.35, 0.09, 0.3], [0.6, 0.17, 0.2]] as const) {
             const fx = bx + (cx - bx + off * ground.halfWidth * 1.6);
             const fy = bi - off * ground.height * 0.9;
             c.strokeStyle = `rgba(255,215,240,${alpha * bloom})`;
@@ -253,7 +333,7 @@ const fairy: FxEffect = {
         for (let i = 0; i < 3; i++) {
           const k = clamp((a - 0.05 - i * 0.16) / 1.1);
           if (k <= 0 || k >= 1) continue;
-          const rr = ground.halfWidth * (0.2 + 1.25 * ease(k));
+          const rr = ground.halfWidth * (0.15 + 0.85 * ease(k));
           for (const [width, alpha] of [[9, 0.12], [3, 0.3], [1.1, 0.8]] as const) {
             c.strokeStyle = `rgba(255,200,240,${alpha * (1 - k) * fade})`;
             c.lineWidth = width;
@@ -265,14 +345,33 @@ const fairy: FxEffect = {
             c.stroke();
           }
         }
+        // the blast shoots glitter and stars up high: they slow down, hang and drift down
+        for (const f of fountain) {
+          const fa = a - f.delay;
+          const k = clamp(fa / 2.6);
+          if (fa <= 0 || k >= 1) continue;
+          const out = 1 - Math.exp(-fa * 3.2);
+          const fx0 = bx + Math.cos(f.a) * f.v * out * 1.15 + Math.sin(fa * 2 + f.sway) * 6 * k;
+          const fy = bi + Math.sin(f.a) * f.v * out + 95 * unit * fa * fa;
+          const fx = inBeam(fx0, fy);
+          const tw = 0.5 + 0.5 * Math.sin(fa * 18 + f.sway * 5);
+          const al = (1 - k * k) * (0.45 + 0.55 * tw) * fade * floor(fy);
+          if (f.size > 5 * unit) sparkle(c, fx, fy, f.size * (0.6 + 0.5 * tw), al, f.tone);
+          else {
+            c.fillStyle = `rgba(${f.tone},${al})`;
+            c.beginPath();
+            c.arc(fx, fy, f.size * 0.3, 0, TAU);
+            c.fill();
+          }
+        }
         // glitter and stars thrown up, that float down slowly and twinkle
         for (const s of shower) {
           const k = clamp(a / 2.0);
           if (k >= 1) continue;
-          const sx = bx + Math.cos(s.a) * s.v * ease(a / 0.8) * 0.9;
+          const sx = inBeam(bx + Math.cos(s.a) * s.v * ease(a / 0.8) * 0.9, bi);
           const sy = bi + Math.sin(s.a) * s.v * ease(a / 0.8) * 0.7 + 60 * unit * k * k * 3;
           const tw = 0.5 + 0.5 * Math.sin(a * 16 + s.a * 9);
-          const al = (1 - k) * (0.4 + 0.6 * tw) * fade;
+          const al = (1 - k) * (0.4 + 0.6 * tw) * fade * floor(sy);
           if (s.size > 7 * unit) sparkle(c, sx, sy, s.size * (0.6 + 0.5 * tw), al, s.tone);
           else {
             c.fillStyle = `rgba(${s.tone},${al})`;
