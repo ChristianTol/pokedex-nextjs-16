@@ -11,7 +11,7 @@ type Bolt = { pts: [number, number][]; main: boolean };
  * a big billow of dark smoke, plumes of smoke from the pool, lightning and fleeing souls.
  */
 const ghost: FxEffect = {
-  duration: 4.0,
+  duration: 7.2,
   pace: 1.3,
   dispose: releasePlasma,
   create(w, h, { stage, sprite, beam, ground: given }) {
@@ -29,16 +29,19 @@ const ghost: FxEffect = {
     const unit = Math.max(ground.height / 110, 0.7);
     const cx = ground.x;
     const cy = ground.y - ground.height * 1.1; // the middle of the Pokémon
-    const topY = cy - ground.height * 0.2; // where the ball charges, just above the middle
     const R = ground.height * 0.4; // the ball
-    const CHARGED = 1.7;
-    const DROP = 1.9;
-    const HIT = 2.3;
+    const BALL_AT = 1.5; // the pool is there first; then the ball starts to form
+    const HIT = 4.3; // the ball has risen to the middle and bangs
+    const CHARGED = HIT - 0.6;
+    const DROP = HIT - 0.4;
+    const SMOKE_AT = 1.3; // the smoke and dark matter start to grow after the pool
+    const foot = ground.y - ground.height * 0.12;
+    const ballY = (t: number) => foot + (cy - foot) * ease((t - BALL_AT) / (HIT - BALL_AT));
 
     // Shadows that are drawn up from the ground into the ball.
     const motes = Array.from({ length: 90 }, () => ({
       x: ground.x + rnd(-1, 1) * ground.halfWidth,
-      born: rnd(0, 1.0),
+      born: BALL_AT + rnd(0, 1.0),
       a: rnd(0, TAU),
       s: rnd(1.5, 3.8) * unit,
       curl: rnd(-1.2, 1.2),
@@ -52,23 +55,36 @@ const ghost: FxEffect = {
     }));
     // Dark smoke that rolls over the pool and rises from it in plumes.
     const puffs = Array.from({ length: 60 }, () => ({
-      born: rnd(0.1, 3.0),
+      born: SMOKE_AT + 3.6 * Math.random() ** 0.6,
       life: rnd(1.4, 2.4),
       a: rnd(0, TAU),
-      rr: rnd(0.1, 1.0),
+      rr: Math.sqrt(rnd(0.01, 1)) * 1.6,
       size: rnd(16, 34) * unit,
-      rise: rnd(0.35, 1.25) * ground.height,
+      rise: rnd(0.15, 0.6) * ground.height,
       spin: rnd(-0.8, 0.8),
       drift: rnd(-18, 18),
     }));
     // Dark matter: dense blobs with violet veins that hang and swirl over the pool.
-    const matter = Array.from({ length: 8 }, () => ({
+    const matter = Array.from({ length: 12 }, () => ({
       a: rnd(0, TAU),
-      rr: rnd(0.2, 0.8),
+      rr: Math.sqrt(rnd(0.03, 1)) * 1.4,
       size: rnd(12, 22) * unit,
-      lift: rnd(0.15, 0.7) * ground.height,
+      lift: rnd(0.06, 0.35) * ground.height,
       v: rnd(0.4, 1.0) * (Math.random() < 0.5 ? -1 : 1),
       phase: rnd(0, 6),
+    }));
+    // Purple flames that flicker up between the smoke and dark matter.
+    const flames = Array.from({ length: 30 }, () => ({
+      born: SMOKE_AT + 0.2 + 3.4 * Math.random() ** 0.6,
+      life: rnd(1.0, 1.9),
+      ...(() => {
+        const a = rnd(0, TAU);
+        const rr = Math.sqrt(rnd(0.01, 1)) * 1.5 * ground.halfWidth;
+        return { x: Math.cos(a) * rr, dy: Math.sin(a) * rr * 0.15 };
+      })(),
+      rise: rnd(0.07, 0.3) * ground.height,
+      size: rnd(6, 11) * unit,
+      sway: rnd(0, 6),
     }));
     // Soul fire that circles the Pokémon.
     const souls = Array.from({ length: 5 }, (_, i) => ({
@@ -209,12 +225,16 @@ const ghost: FxEffect = {
     }
 
     return (c, t) => {
-      const fade = 1 - clamp((t - 3.3) / 0.7);
+      const fade = 1 - clamp((t - 5.3) / 0.7);
+      // it gets dark right away: a vignette round the Pokémon, which stays until the end
+      const dim = clamp(t / 0.6) * (1 - clamp((t - 5.4) / 1.6));
+      softFlash(c, w, h, "6,0,16", 0.7 * dim, 0.3);
 
       // The ground: a pool of shadow with a ragged edge that slowly writhes,
       // a violet rim, flat banks of mist, and dark smoke and dark matter rising from the pool.
       {
-        const spread = ease(t / 0.7) * (1 - clamp((t - HIT - 1.2) / 1.2)) * fade;
+        const spread = ease(t / 1.9) * (1 - clamp((t - HIT - 0.8) / 2.0));
+        const sm = ease((t - SMOKE_AT) / 1.6) * (1 - clamp((t - HIT - 1.2) / 1.2)) * fade;
         const FLAT = 0.15;
         const edge = (a: number) =>
           ground.halfWidth * 1.05 * (1 + 0.07 * Math.sin(a * 5 + t * 1.4) + 0.045 * Math.sin(a * 9 - t * 2.2) + 0.03 * Math.sin(a * 13 + t * 3));
@@ -276,7 +296,7 @@ const ghost: FxEffect = {
         for (const p of puffs) {
           const age = (t - p.born) / p.life;
           if (age < 0 || age > 1) continue;
-          const env = Math.sin(age * Math.PI) ** 0.8 * spread;
+          const env = Math.sin(age * Math.PI) ** 0.8 * sm;
           const ang = p.a + p.spin * age;
           const x = ground.x + Math.cos(ang) * ground.halfWidth * p.rr * 0.9 + p.drift * age;
           const y = ground.y + Math.sin(ang) * ground.halfWidth * p.rr * FLAT - p.rise * ease(age);
@@ -306,7 +326,7 @@ const ghost: FxEffect = {
           const ang = m.a + t * m.v;
           const x = ground.x + Math.cos(ang) * ground.halfWidth * m.rr * 0.9;
           const y = ground.y + Math.sin(ang) * ground.halfWidth * m.rr * FLAT - m.lift - 4 * Math.sin(t * 2 + m.phase);
-          const r = m.size * spread * (1 + 0.1 * Math.sin(t * 3 + m.phase));
+          const r = m.size * sm * (1 + 0.1 * Math.sin(t * 3 + m.phase));
           if (r < 1) continue;
           c.save();
           // a cloud of black: a few soft overlapping lobes that churn, no hard edge
@@ -347,6 +367,21 @@ const ghost: FxEffect = {
         c.restore();
       }
 
+      // Purple flames between the smoke and the dark matter, also left and right of the pool.
+      {
+        const sm = ease((t - SMOKE_AT) / 1.6) * (1 - clamp((t - HIT - 1.2) / 1.2)) * fade;
+        if (sm > 0.01) {
+          for (const fl of flames) {
+            const age = (t - fl.born) / fl.life;
+            if (age <= 0 || age >= 1) continue;
+            const env = Math.sin(age * Math.PI) ** 0.7 * sm;
+            const x = ground.x + fl.x + Math.sin(t * 3 + fl.sway) * 4 * unit;
+            const y = ground.y + fl.dy - fl.rise * ease(age);
+            soulFlame(c, x, y, fl.size * (0.6 + 0.6 * Math.sin(age * Math.PI)), Math.sin(t * 15 + fl.sway * 3), 0.85 * env);
+          }
+        }
+      }
+
       // 1. Shadows are drawn up from the ground into the ball.
       if (t < CHARGED + 0.2) {
         c.globalCompositeOperation = "lighter";
@@ -356,15 +391,15 @@ const ghost: FxEffect = {
           const e = p * p;
           // they rise from the ground in a curve and are pulled into the ball
           const x = m.x + (cx - m.x) * e + Math.sin(p * 6 + m.a) * 14 * m.curl * (1 - p);
-          const y = ground.y + (topY - ground.y) * e;
+          const y = ground.y + (ballY(t) - ground.y) * e;
           glow(c, x, y, m.s * 3, `rgba(190,130,255,${0.9 * Math.sin(p * Math.PI)})`, "rgba(120,40,220,0)");
         }
         c.globalCompositeOperation = "source-over";
       }
 
       // 2. Soul fire circles the Pokémon until the ball falls.
-      if (t > 0.4 && t < HIT) {
-        const k = clamp((t - 0.4) / 0.4) * (1 - clamp((t - DROP) / 0.4));
+      if (t > BALL_AT && t < HIT) {
+        const k = clamp((t - BALL_AT) / 0.4) * (1 - clamp((t - DROP) / 0.4));
         for (const s of souls) {
           const a = s.a + t * s.v;
           const x = cx + Math.cos(a) * ground.halfWidth * s.d * 0.85;
@@ -374,23 +409,15 @@ const ghost: FxEffect = {
         }
       }
 
-      // 3. The ball grows above the Pokémon and drops onto it.
-      if (t > 0.25 && t < HIT) {
-        const grow = ease((t - 0.25) / 1.35);
-        const drop = clamp((t - DROP) / (HIT - DROP));
-        const y = topY + (cy - topY) * drop * drop;
-        const r = R * grow * (1 - 0.15 * drop);
-        // the trail behind the falling ball
-        for (let i = 4; i > 0 && drop > 0; i--) {
-          const q = Math.max(drop - i * 0.1, 0);
-          glow(
-            c,
-            cx,
-            topY + (cy - topY) * q * q,
-            r * (2.2 - i * 0.25),
-            `rgba(130,50,240,${0.3 / i})`,
-            "rgba(60,0,120,0)",
-          );
+      // 3. The ball forms low over the foot and rises to the middle of the Pokémon.
+      if (t > BALL_AT && t < HIT) {
+        const grow = ease((t - BALL_AT) / 2.6);
+        const rise = clamp((t - BALL_AT) / (HIT - BALL_AT));
+        const y = ballY(t);
+        const r = R * grow;
+        // the trail below the rising ball
+        for (let i = 4; i > 0 && rise > 0; i--) {
+          glow(c, cx, y + i * r * 0.35, r * (2.2 - i * 0.25), `rgba(130,50,240,${0.3 / i})`, "rgba(60,0,120,0)");
         }
         ball(c, cx, y, r, t);
       }
@@ -586,12 +613,12 @@ const ghost: FxEffect = {
 
       // The Pokémon: shadows gather round it, it darkens and flickers on impact.
       if (sprite) {
-        const gather = clamp((t - 0.3) / 1.4) * (1 - clamp((t - HIT - 0.6) / 0.6));
+        const gather = Math.max(clamp((t - BALL_AT) / 1.4) * (1 - clamp((t - HIT - 0.6) / 0.6)), dim);
         let dark = 0;
         if (t >= HIT && t < HIT + 0.7) dark = (1 - (t - HIT) / 0.7) * (0.6 + 0.4 * Math.sin(t * 60));
         sprite.style.filter =
           gather > 0.02 || dark > 0.02
-            ? `drop-shadow(0 0 ${6 + 10 * gather}px rgba(150,60,255,${0.85 * gather})) brightness(${1 - 0.55 * dark}) saturate(${1 + 0.4 * dark})`
+            ? `brightness(${Math.max(0.2, 1 - 0.5 * dim - 0.2 * gather - 0.55 * dark)}) drop-shadow(0 0 ${12 + 14 * gather}px rgba(28,4,60,${0.95 * gather})) drop-shadow(0 0 ${5 + 8 * gather}px rgba(150,60,255,${0.8 * gather})) saturate(${1 + 0.4 * dark})`
             : "";
         sprite.style.translate = dark > 0.05 ? `${Math.sin(t * 160) * 3 * dark}px 0` : "";
         // it is pushed down a little when the ball lands
