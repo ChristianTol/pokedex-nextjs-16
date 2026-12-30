@@ -95,6 +95,23 @@ const ice: FxEffect = {
       }
       return pts;
     });
+    // Crystals that grow on the frozen water along both edges, just before the others fall.
+    const EDGE_CRYSTALS = 14;
+    const edgeCrystals = [-1, 1].flatMap((side) =>
+      Array.from({ length: EDGE_CRYSTALS }, (_, i) => {
+        const u = 0.1 + ((i + rnd(0.1, 0.9)) / EDGE_CRYSTALS) * 0.85;
+        const len = rnd(14, 32) * unit;
+        return {
+          side,
+          u,
+          born: 2.0 + u * 0.9 + rnd(0, 0.25), // after the frost has passed that spot
+          len,
+          wid: len * rnd(0.26, 0.34),
+          rot: -side * rnd(0.35, 1.1) + rnd(-0.15, 0.15),
+          out: rnd(0, 5),
+        };
+      }),
+    );
     const firstLanding = Math.min(...shards.map((k) => k.born + k.fall));
     let shaken = false;
 
@@ -396,6 +413,16 @@ const ice: FxEffect = {
 
       // The water on the inside of the edges, the pool it forms and the ice it turns into.
       water(c, t, fade);
+
+      // Crystals growing out of the frozen edges.
+      for (const k of edgeCrystals) {
+        const g = clamp((t - k.born) / 0.6);
+        if (g <= 0) continue;
+        const grow = 1 - (1 - g) ** 3;
+        const [ex, ey] = onEdge(k.u, k.side, -(5 + RIBBON * 0.4) + k.out);
+        crystal(c, ex, ey, k.len * grow, k.wid * (0.4 + 0.6 * grow), k.rot, clamp(g * 4) * fade);
+        if (g < 0.6) sparkle(c, ex, ey - k.len * grow, 7 + 4 * Math.sin(t * 30 + k.u * 50), 0.8 * (1 - g / 0.6) * fade, "225,245,255");
+      }
 
       // The crystals fall from above, land on the foot, bounce and stay.
       for (const k of shards) {
