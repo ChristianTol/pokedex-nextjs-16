@@ -65,6 +65,7 @@ const messages: Messages = {
   "forms.without-mega": "Formen ohne Mega-Entwicklungen",
   "forms.gigantamax": "Gigadynamax",
   "detail.playCry": "Schrei abspielen",
+  "detail.attack": "Angriff",
   "detail.gender": "Geschlecht",
   "detail.genderless": "Geschlechtslos",
   "detail.male": "Männlich",

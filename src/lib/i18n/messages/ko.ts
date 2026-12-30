@@ -65,6 +65,7 @@ const messages: Messages = {
   "forms.without-mega": "메가진화 없는 폼",
   "forms.gigantamax": "거다이맥스",
   "detail.playCry": "울음소리 재생",
+  "detail.attack": "공격",
   "detail.gender": "성별",
   "detail.genderless": "무성",
   "detail.male": "수컷",

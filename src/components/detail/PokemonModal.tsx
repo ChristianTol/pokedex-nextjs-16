@@ -37,6 +37,8 @@ import {
 import type { Neighbor } from "./NeighborButton";
 import { PokemonArtwork } from "./PokemonArtwork";
 import { PokemonModalToolbar } from "./PokemonModalToolbar";
+import { useAttackFx } from "./useAttackFx";
+import { attackTypesOf, type AttackType } from "@/lib/fx/types";
 import { usePokemonModalKeyboard } from "./usePokemonModalKeyboard";
 import { usePokemonModalMotion } from "./usePokemonModalMotion";
 import { usePokemonModalSwipe } from "./usePokemonModalSwipe";
@@ -90,6 +92,11 @@ export function PokemonModal({
   const panelRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  // The hologram, for the attack animation of the Pokémon's type.
+  const scannerRef = useRef<HTMLDivElement>(null);
+  const floatRef = useRef<HTMLDivElement>(null);
+  const beamRef = useRef<HTMLDivElement>(null);
+  const fxCanvasRef = useRef<HTMLCanvasElement>(null);
   const { language, t } = useLanguage();
   // The tab stays while you browse to other Pokémon; a build opens on training.
   const [tab, setTab] = useState<DetailTab>(
@@ -211,6 +218,17 @@ export function PokemonModal({
     artworkUrl(entry.id, shinyOn);
   const showImageToggle = hasSpriteToggle(gameSprite, artwork);
 
+  // The attack animations of the types that have one (tap a type to play it).
+  const attackTypes = attackTypesOf(shown?.types ?? initialTypes);
+  const attackFx = useAttackFx({
+    canvasRef: fxCanvasRef,
+    stageRef: scannerRef,
+    spriteRef: floatRef,
+    beamRef,
+    types: attackTypes,
+    resetKey: entry.id,
+  });
+
   const name =
     pickText(detail?.names ?? initialNames, language) ?? formatName(entry.name);
   const description =
@@ -279,9 +297,9 @@ export function PokemonModal({
           <header className="mb-3 grid grid-cols-1 items-center justify-items-center gap-6 text-center sm:grid-cols-[auto_1fr_auto] sm:justify-items-start sm:gap-x-8 sm:text-left">
             <div className="flex flex-col items-center gap-2 sm:min-w-64">
               {/* A hologram: the picture hovers above the disc, in a faint beam. */}
-              <div className="dex-scanner">
-                <div aria-hidden="true" className="dex-beam" />
-                <div className="dex-float">
+              <div ref={scannerRef} className="dex-scanner">
+                <div ref={beamRef} aria-hidden="true" className="dex-beam" />
+                <div ref={floatRef} className="dex-float">
                   <PokemonArtwork
                     placeholders={placeholders}
                     showSprite={showSprite}
@@ -290,6 +308,23 @@ export function PokemonModal({
                     artwork={artwork}
                     shiny={shinyOn}
                   />
+                </div>
+                {/* Tapping the Pokémon makes it attack (its type's animation). */}
+                {!placeholders && attackFx.available && (
+                  <button
+                    type="button"
+                    onClick={() => void attackFx.attack()}
+                    disabled={attackFx.playing}
+                    aria-label={t("detail.attack")}
+                    className="absolute inset-0 z-[5] cursor-pointer rounded-xl disabled:cursor-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-selected"
+                  />
+                )}
+                {/* The attack animation is drawn here, a bit wider than the hologram. */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -inset-14 z-10"
+                >
+                  <canvas ref={fxCanvasRef} className="size-full" />
                 </div>
               </div>
             <div className="flex flex-wrap items-center justify-center gap-2 [&>button]:whitespace-nowrap">
@@ -323,10 +358,24 @@ export function PokemonModal({
                   <p className="min-h-5 text-sm text-muted">
                     {pickText(detail?.genus, language)}
                   </p>
-                  <div className="flex min-h-6 flex-wrap justify-center gap-1.5 sm:justify-start">
-                    {shown?.types.map((type) => (
-                      <TypeBadge key={type} type={type} />
-                    ))}
+                  <div className="flex min-h-6 flex-wrap items-start justify-center gap-1.5 sm:justify-start">
+                    {shown?.types.map((type) =>
+                      attackFx.available &&
+                      attackTypes.includes(type as AttackType) ? (
+                        // A type with an animation: tapping it plays that attack.
+                        <button
+                          key={type}
+                          type="button"
+                          onClick={() => void attackFx.attack(type as AttackType)}
+                          aria-pressed={attackFx.playingType === type}
+                          className={`flex cursor-pointer rounded-md transition duration-200 hover:brightness-125 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-selected ${attackFx.playingType === type ? "ring-2 ring-white/70 brightness-125" : ""}`}
+                        >
+                          <TypeBadge type={type} />
+                        </button>
+                      ) : (
+                        <TypeBadge key={type} type={type} />
+                      ),
+                    )}
                   </div>
                   {description.text && (
                     <div className="mt-1 max-w-prose text-sm text-muted">

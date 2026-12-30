@@ -65,6 +65,7 @@ const messages: Messages = {
   "forms.without-mega": "メガシンカなしのフォルム",
   "forms.gigantamax": "キョダイマックス",
   "detail.playCry": "鳴き声を再生",
+  "detail.attack": "こうげき",
   "detail.gender": "せいべつ",
   "detail.genderless": "性別不明",
   "detail.male": "オス",

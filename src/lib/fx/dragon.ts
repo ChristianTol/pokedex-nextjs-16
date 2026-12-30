@@ -1,0 +1,348 @@
+import type { FxEffect } from "./types";
+
+/**
+ * Dragon: Draco Meteor. The sky glows blue-violet and meteors of dragon fire
+ * fall out of it onto the hologram: flaming heads with a streaming tail of
+ * embers. Every one leaves a burst of flame and a scorch mark, and the last,
+ * big one hits the middle and sends a ring of dragon fire over the ground.
+ */
+const dragon: FxEffect = {
+  duration: 4.4,
+  create(w, h, { stage, ground: given }) {
+    // The ground is the disc of the hologram; without it the bottom middle.
+    const ground = given ?? {
+      x: w / 2,
+      y: h * 0.82,
+      halfWidth: w * 0.3,
+      height: h * 0.6,
+    };
+    const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+    const clamp = (v: number) => Math.max(0, Math.min(1, v));
+    const FLAT = 0.14;
+    const topY = Math.max(6, ground.y - ground.height * 3.4);
+    const lean = ground.halfWidth * 0.9; // how far to the side they come from
+    const BIG_AT = 2.25;
+
+    const meteors = Array.from({ length: 8 }, (_, i) => {
+      const big = i === 7;
+      const spots = [-0.8, 0.55, -0.35, 0.8, 0.1, -0.6, 0.35];
+      return {
+        big,
+        born: big ? BIG_AT : 0.25 + i * 0.27 + rnd(-0.05, 0.05),
+        fall: big ? 0.8 : rnd(0.5, 0.62),
+        tx: ground.x + (big ? 0 : spots[i] * ground.halfWidth),
+        ty: ground.y + (big ? 0 : rnd(-0.6, 0.6) * ground.halfWidth * FLAT),
+        r: big ? 12 : rnd(5, 7.5),
+        // embers that stream behind it, each at its own place in the tail
+        embers: Array.from({ length: big ? 46 : 26 }, () => ({
+          s: Math.random(),
+          off: rnd(-1, 1),
+          size: rnd(0.8, 1),
+          seed: rnd(0, 20),
+        })),
+        sparks: Array.from({ length: big ? 28 : 12 }, () => ({
+          a: rnd(0, Math.PI * 2),
+          v: rnd(50, big ? 220 : 130),
+        })),
+        flames: Array.from({ length: big ? 8 : 4 }, () => ({
+          dx: rnd(-1, 1),
+          hgt: rnd(0.6, 1),
+          phase: rnd(0, 6),
+        })),
+      };
+    });
+    // Small meteors far away, in the sky behind the big ones.
+    const distant = Array.from({ length: 18 }, () => ({
+      born: rnd(0.05, 3.2),
+      x: rnd(-0.1, 1.1) * w,
+      len: rnd(40, 90),
+      speed: rnd(700, 1100),
+    }));
+    let shaken = false;
+
+    /** A flame: a teardrop with a bright core; it flickers by `wobble`. */
+    function flame(
+      c: CanvasRenderingContext2D,
+      x: number,
+      y: number,
+      hh: number,
+      ww: number,
+      a: number,
+      wobble = 0,
+    ) {
+      for (const [scale, from, mid, to] of [
+        [1, "90,60,255", "150,130,255", "220,230,255"],
+        [0.55, "150,200,255", "215,235,255", "255,255,255"],
+      ] as const) {
+        const hs = hh * (scale === 1 ? 1 : 0.7);
+        const ws = ww * scale;
+        const g = c.createLinearGradient(x, y, x, y - hs);
+        g.addColorStop(0, `rgba(${from},${a})`);
+        g.addColorStop(0.5, `rgba(${mid},${a})`);
+        g.addColorStop(1, `rgba(${to},${a * 0.15})`);
+        c.fillStyle = g;
+        c.beginPath();
+        c.moveTo(x - ws, y);
+        c.quadraticCurveTo(x - ws * 1.1 + wobble, y - hs * 0.5, x + wobble * 1.6, y - hs);
+        c.quadraticCurveTo(x + ws * 1.1 + wobble, y - hs * 0.5, x + ws, y);
+        c.closePath();
+        c.fill();
+      }
+    }
+
+    return (c, t) => {
+      const fade = 1 - clamp((t - 3.7) / 0.7);
+
+      c.save();
+      c.globalCompositeOperation = "lighter";
+
+      // The sky glows blue-violet, strongest at the top.
+      const sky = c.createLinearGradient(0, 0, 0, h * 0.7);
+      const skyPower = clamp(t / 0.5) * fade;
+      sky.addColorStop(0, `rgba(90,55,235,${0.34 * skyPower})`);
+      sky.addColorStop(1, "rgba(60,30,200,0)");
+      c.fillStyle = sky;
+      c.fillRect(0, 0, w, h * 0.7);
+
+      // Small meteors far away.
+      c.lineCap = "round";
+      for (const d of distant) {
+        const age = t - d.born;
+        const life = (h * 1.1) / d.speed;
+        if (age < 0 || age > life) continue;
+        const k = age / life;
+        const x = d.x + lean * 0.5 * (1 - k * 1.2) - lean * 0.2;
+        const y = -d.len * 0.3 + (h + d.len) * k;
+        const ux = -0.38;
+        const uy = 1;
+        const m = Math.hypot(ux, uy);
+        const g = c.createLinearGradient(x, y, x - (ux / m) * d.len, y - (uy / m) * d.len);
+        g.addColorStop(0, `rgba(220,225,255,${0.65 * fade})`);
+        g.addColorStop(1, "rgba(110,90,255,0)");
+        c.strokeStyle = g;
+        c.lineWidth = 1.1;
+        c.beginPath();
+        c.moveTo(x, y);
+        c.lineTo(x - (ux / m) * d.len, y - (uy / m) * d.len);
+        c.stroke();
+      }
+
+      // The ground glows while the meteors fall.
+      const glow = clamp(t / 0.6) * fade;
+      c.save();
+      c.translate(ground.x, ground.y);
+      c.scale(1, FLAT * 1.6);
+      const gg = c.createRadialGradient(0, 0, 0, 0, 0, ground.halfWidth * 1.15);
+      gg.addColorStop(0, `rgba(110,90,255,${0.32 * glow})`);
+      gg.addColorStop(1, "rgba(70,40,220,0)");
+      c.fillStyle = gg;
+      c.beginPath();
+      c.arc(0, 0, ground.halfWidth * 1.15, 0, 7);
+      c.fill();
+      c.restore();
+      c.restore();
+
+      // Scorch marks of the meteors that have landed, until the end.
+      for (const m of meteors) {
+        if (t < m.born + m.fall) continue;
+        const R = ground.halfWidth * (m.big ? 0.62 : 0.2);
+        const grow = clamp((t - m.born - m.fall) / 0.25);
+        c.save();
+        c.globalAlpha = 0.6 * grow * fade;
+        const sg = c.createRadialGradient(m.tx, m.ty, 0, m.tx, m.ty, R);
+        sg.addColorStop(0, "rgba(10,4,30,0.95)");
+        sg.addColorStop(0.75, "rgba(20,8,50,0.6)");
+        sg.addColorStop(1, "rgba(20,8,50,0)");
+        c.fillStyle = sg;
+        c.beginPath();
+        c.ellipse(m.tx, m.ty, R, R * FLAT * 1.4, 0, 0, 7);
+        c.fill();
+        c.restore();
+      }
+
+      c.save();
+      c.globalCompositeOperation = "lighter";
+      for (const m of meteors) {
+        const age = t - m.born;
+        if (age < 0) continue;
+        const k = age / m.fall;
+        const sx = m.tx + lean;
+        if (k < 1) {
+          // in the air: a flaming head with a wavy tail of fire and embers
+          const e = k ** 1.5;
+          const hx = sx + (m.tx - sx) * e;
+          const hy = topY + (m.ty - topY) * e;
+          const dx = m.tx - sx;
+          const dy = m.ty - topY;
+          const len = Math.hypot(dx, dy);
+          const ux = dx / len;
+          const uy = dy / len;
+          const nx = -uy;
+          const ny = ux;
+          const tail = Math.min(len * 0.5, 210) * (m.big ? 1.3 : 1) * Math.min(k * 3, 1);
+          // the tail: a ribbon whose edges wave, in two layers
+          for (const [wide, from, to] of [
+            [1, "rgba(110,90,255,0.65)", "rgba(70,30,200,0)"],
+            [0.42, "rgba(235,240,255,0.95)", "rgba(150,190,255,0)"],
+          ] as const) {
+            const N = 16;
+            const left: [number, number][] = [];
+            const right: [number, number][] = [];
+            for (let i = 0; i <= N; i++) {
+              const s = i / N;
+              const wv = 1 + 0.3 * Math.sin(s * 13 - t * 38 + m.born * 9);
+              const half = m.r * (1 - s) * wv * wide * 1.1;
+              const px = hx - ux * tail * s;
+              const py = hy - uy * tail * s;
+              left.push([px + nx * half, py + ny * half]);
+              right.push([px - nx * half, py - ny * half]);
+            }
+            const tg = c.createLinearGradient(hx, hy, hx - ux * tail, hy - uy * tail);
+            tg.addColorStop(0, from);
+            tg.addColorStop(1, to);
+            c.fillStyle = tg;
+            c.beginPath();
+            left.forEach(([px, py], i) => (i ? c.lineTo(px, py) : c.moveTo(px, py)));
+            for (let i = right.length - 1; i >= 0; i--) c.lineTo(right[i][0], right[i][1]);
+            c.closePath();
+            c.fill();
+          }
+          // embers streaming off the tail
+          for (const em of m.embers) {
+            const s = em.s;
+            const px = hx - ux * tail * s + nx * em.off * m.r * (0.4 + 2.4 * s) + Math.sin(t * 25 + em.seed) * 1.5;
+            const py = hy - uy * tail * s + ny * em.off * m.r * (0.4 + 2.4 * s);
+            const a = (1 - s) * (0.55 + 0.45 * Math.sin(t * 30 + em.seed));
+            c.fillStyle = s < 0.35 ? `rgba(235,240,255,${a})` : `rgba(130,110,255,${a})`;
+            c.beginPath();
+            c.arc(px, py, em.size * (m.big ? 2.2 : 1.5) * (1 - s * 0.6), 0, 7);
+            c.fill();
+          }
+          // the head: a glow, with flame tongues streaming backwards
+          const hg = c.createRadialGradient(hx, hy, 0, hx, hy, m.r * 3.4);
+          hg.addColorStop(0, "rgba(255,255,255,1)");
+          hg.addColorStop(0.25, "rgba(190,200,255,0.9)");
+          hg.addColorStop(1, "rgba(100,70,255,0)");
+          c.fillStyle = hg;
+          c.beginPath();
+          c.arc(hx, hy, m.r * 3.4, 0, 7);
+          c.fill();
+          const back = Math.atan2(-uy, -ux);
+          for (let i = 0; i < 7; i++) {
+            const a = back + (i - 3) * 0.4;
+            const tl = m.r * (1.9 + 0.7 * Math.sin(t * 32 + i * 2.1));
+            const bx = hx + Math.cos(a) * m.r * 0.5;
+            const by = hy + Math.sin(a) * m.r * 0.5;
+            const tx2 = hx + Math.cos(a) * (m.r * 0.5 + tl);
+            const ty2 = hy + Math.sin(a) * (m.r * 0.5 + tl);
+            const px = -Math.sin(a) * m.r * 0.38;
+            const py = Math.cos(a) * m.r * 0.38;
+            c.fillStyle = i % 2 ? "rgba(160,150,255,0.8)" : "rgba(230,235,255,0.85)";
+            c.beginPath();
+            c.moveTo(bx + px, by + py);
+            c.lineTo(tx2, ty2);
+            c.lineTo(bx - px, by - py);
+            c.closePath();
+            c.fill();
+          }
+          continue;
+        }
+
+        // The impact.
+        const a = age - m.fall; // seconds since it landed
+        const life = m.big ? 1.6 : 1.0;
+        if (a > life) continue;
+        const q = a / life;
+        if (!shaken && !m.big && a < 0.05) {
+          shaken = true;
+          stage?.animate(
+            [0, -3, 3, -2, 1, 0].map((x) => ({ transform: `translateX(${x}px)` })),
+            350,
+          );
+          navigator.vibrate?.(25);
+        }
+        if (m.big && a < 0.08) {
+          c.fillStyle = `rgba(190,190,255,${0.5 * (1 - a / 0.08)})`;
+          c.fillRect(0, 0, w, h);
+          if (a < 0.05) {
+            stage?.animate(
+              [0, -8, 8, -6, 5, -3, 2, 0].map((x) => ({ transform: `translateX(${x}px)` })),
+              550,
+            );
+            navigator.vibrate?.([40, 30, 40]);
+          }
+        }
+        // a flash and rings spreading flat on the ground
+        const R = ground.halfWidth * (m.big ? 1.05 : 0.36);
+        const flash = (1 - q) ** 2;
+        const fg = c.createRadialGradient(m.tx, m.ty, 0, m.tx, m.ty, R * 0.7);
+        fg.addColorStop(0, `rgba(235,240,255,${0.9 * flash})`);
+        fg.addColorStop(0.4, `rgba(130,110,255,${0.5 * flash})`);
+        fg.addColorStop(1, "rgba(80,40,220,0)");
+        c.save();
+        c.translate(m.tx, m.ty);
+        c.scale(1, FLAT * 2);
+        c.translate(-m.tx, -m.ty);
+        c.fillStyle = fg;
+        c.beginPath();
+        c.arc(m.tx, m.ty, R * 0.7, 0, 7);
+        c.fill();
+        c.restore();
+        for (let i = 0; i < (m.big ? 2 : 1); i++) {
+          const rq = clamp((q - i * 0.15) / (1 - i * 0.15));
+          c.strokeStyle = `rgba(170,160,255,${0.8 * (1 - rq)})`;
+          c.lineWidth = 2;
+          c.beginPath();
+          c.ellipse(m.tx, m.ty, R * (0.1 + 0.9 * rq), R * (0.1 + 0.9 * rq) * FLAT, 0, 0, 7);
+          c.stroke();
+        }
+        // flames that burst up and flicker out
+        m.flames.forEach((f, i) => {
+          const fq = clamp(a / (life * 0.75));
+          if (fq >= 1) return;
+          const flick = Math.sin(a * 30 + f.phase + i);
+          const hh = f.hgt * (m.big ? 105 : 46) * Math.sin(fq * Math.PI) * (0.8 + 0.2 * flick);
+          flame(c, m.tx + f.dx * R * (m.big ? 0.7 : 0.5), m.ty, hh, (m.big ? 15 : 8) * (1 - fq * 0.5), 0.85 * (1 - fq), flick * 3);
+        });
+        // the big one: a ring of dragon fire rolls over the ground
+        if (m.big && a > 0.05) {
+          const rq = clamp((a - 0.05) / 1.3);
+          const Rr = ground.halfWidth * (0.12 + 0.95 * (1 - (1 - rq) ** 2));
+          const N = 34;
+          const order = Array.from({ length: N }, (_, i) => (i / N) * Math.PI * 2).sort(
+            (p1, p2) => Math.sin(p1) - Math.sin(p2),
+          );
+          for (const ang of order) {
+            const flick = Math.sin(a * 26 + ang * 5);
+            const hh = (24 + 14 * Math.sin(ang * 3 + a * 6)) * (1 - rq) ** 0.8 * (0.85 + 0.15 * flick);
+            flame(
+              c,
+              m.tx + Math.cos(ang) * Rr,
+              m.ty + Math.sin(ang) * Rr * FLAT,
+              hh,
+              6.5,
+              0.8 * (1 - rq),
+              flick * 2,
+            );
+          }
+        }
+        // sparks that fly out and fall
+        c.strokeStyle = "rgba(255,225,150,0.9)";
+        c.lineWidth = 1.4;
+        for (const s of m.sparks) {
+          const sx2 = m.tx + Math.cos(s.a) * s.v * a;
+          const sy2 = m.ty - Math.abs(Math.sin(s.a)) * s.v * a * 0.9 + 320 * a * a;
+          c.globalAlpha = 1 - q;
+          c.beginPath();
+          c.moveTo(sx2, sy2);
+          c.lineTo(sx2 - Math.cos(s.a) * 5, sy2 + 3);
+          c.stroke();
+        }
+        c.globalAlpha = 1;
+      }
+      c.restore();
+    };
+  },
+};
+
+export default dragon;

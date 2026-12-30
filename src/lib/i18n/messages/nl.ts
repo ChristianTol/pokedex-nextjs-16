@@ -64,6 +64,7 @@ export const nl = {
   "forms.without-mega": "Vormen zonder mega-evoluties",
   "forms.gigantamax": "Gigantamax",
   "detail.playCry": "Kreet afspelen",
+  "detail.attack": "Aanval",
   "detail.gender": "Geslacht",
   "detail.genderless": "Geslachtloos",
   "detail.male": "Man",

@@ -1,0 +1,113 @@
+import { getTide, releaseTide } from "./tide";
+import type { FxEffect } from "./types";
+
+/** Water: a wave of water rolls out over the ground under the Pokémon. */
+const water: FxEffect = {
+  duration: 3.6,
+  dispose: releaseTide,
+  create(w, h, { stage, ground: given }) {
+    // Phones draw the water smaller and scale it up: less memory, less heat.
+    const quality = window.matchMedia("(pointer: coarse)").matches ? 0.8 : 1.25;
+    // The ground is the disc of the hologram; without it the bottom middle.
+    const ground = given ?? {
+      x: w / 2,
+      y: h * 0.82,
+      halfWidth: w * 0.3,
+      height: h * 0.6,
+    };
+    const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+    const clamp = (v: number) => Math.max(0, Math.min(1, v));
+    // Where the front of the wave is at a moment (as in the shader).
+    const reachAt = (t: number) => clamp((t - 0.2) / 0.95) * 1.25;
+    const height = ground.height * 1.15;
+
+    // Drops that fly up from the front of the wave and fall back.
+    const drops = Array.from({ length: 80 }, () => {
+      const born = rnd(0.35, 2.5);
+      return {
+        born,
+        side: Math.random() < 0.5 ? -1 : 1,
+        // Mostly at the front, some a little behind it.
+        behind: rnd(0, 0.35),
+        vx: rnd(10, 70),
+        vy: rnd(120, 280),
+        s: rnd(1.2, 3.2),
+      };
+    });
+    let shaken = false;
+
+    function glow(
+      c: CanvasRenderingContext2D,
+      x: number,
+      y: number,
+      r: number,
+      inner: string,
+    ) {
+      const g = c.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, inner);
+      g.addColorStop(1, "rgba(60,160,255,0)");
+      c.fillStyle = g;
+      c.beginPath();
+      c.arc(x, y, r, 0, 7);
+      c.fill();
+    }
+
+    return (c, t) => {
+      const reach = reachAt(t);
+      const power = clamp(t / 0.35) * (1 - clamp((t - 2.7) / 0.8));
+
+      // The ground: a cool glow, and rings that spread over it like ripples.
+      c.save();
+      c.globalCompositeOperation = "lighter";
+      c.translate(ground.x, ground.y);
+      c.scale(1, 0.3);
+      glow(c, 0, 0, ground.halfWidth * 1.5, `rgba(80,190,255,${0.3 * power})`);
+      c.lineWidth = 2;
+      for (let i = 0; i < 3; i++) {
+        const phase = (t * 0.75 + i / 3) % 1;
+        c.strokeStyle = `rgba(190,235,255,${0.5 * (1 - phase) * power})`;
+        c.beginPath();
+        c.arc(0, 0, ground.halfWidth * (0.2 + 1.05 * phase), 0, 7);
+        c.stroke();
+      }
+      c.restore();
+
+      if (t > 0.15) {
+        const img = getTide()?.render(Math.round(w * quality), Math.round(h * quality), {
+          t,
+          reach,
+          power,
+          ground: [ground.x * quality, ground.y * quality, ground.halfWidth * quality],
+          height: height * quality,
+        });
+        if (img) {
+          c.globalCompositeOperation = "source-over";
+          c.drawImage(img, 0, 0, w, h);
+        }
+      }
+
+      // The spray.
+      c.globalCompositeOperation = "lighter";
+      for (const d of drops) {
+        const age = t - d.born;
+        if (age < 0 || age > 1.3) continue;
+        const frontAtBirth = Math.min(reachAt(d.born), 1.1) - d.behind;
+        const x = ground.x + d.side * ground.halfWidth * Math.max(frontAtBirth, 0) + d.side * d.vx * age;
+        const y = ground.y - height * 0.35 - d.vy * age + 420 * age * age * 0.5;
+        const fade = 1 - age / 1.3;
+        glow(c, x, y, d.s * 3, `rgba(200,240,255,${0.9 * fade * power})`);
+      }
+      c.globalCompositeOperation = "source-over";
+
+      if (t > 0.5 && !shaken) {
+        shaken = true;
+        stage?.animate(
+          [0, -2, 2, -1, 1, 0].map((x) => ({ transform: `translateX(${x}px)` })),
+          500,
+        );
+      }
+    };
+  },
+};
+
+export default water;
