@@ -22,32 +22,89 @@ const stone: FxEffect = {
     const TAU = Math.PI * 2;
     const FLAT = 0.2;
     const scale = ground.height / 110;
-    const N = 7;
+    const N = 14;
 
     const order = Array.from({ length: N }, (_, i) => i).sort(() => Math.random() - 0.5);
     const pillars = Array.from({ length: N }, (_, i) => {
-      const a = (i / N) * TAU + rnd(-0.12, 0.12);
-      const ring = ground.halfWidth * rnd(0.56, 0.66);
-      const hgt = ground.height * rnd(0.75, 1.1);
-      const wid = ground.halfWidth * rnd(0.1, 0.145);
+      // a few big boulders, the rest smaller; most on a ring, some in between
+      const big = i < 3;
+      const a = (i / N) * TAU + rnd(-0.2, 0.2);
+      const ring = ground.halfWidth * (i % 3 === 2 ? rnd(0.12, 0.42) : rnd(0.5, 0.82));
+      const wid = ground.halfWidth * (big ? rnd(0.3, 0.38) : rnd(0.17, 0.27));
+      const hgt = Math.min(big ? wid * rnd(1.8, 2.4) : wid * rnd(1.5, 2.5), ground.height * 1.5);
+      const jit = (v: number, j: number) => v + rnd(-j, j);
+      // the outline as fractions of width (-1..1) and height (0..1): a lumpy
+      // body that is a bit wider than the foot of it, and a broken, uneven top
+      const peak = rnd(-0.45, 0.45);
+      const outline: [number, number][] = [
+        [-1, 0],
+        [jit(-1.06, 0.05), 0.22],
+        [jit(-0.98, 0.06), 0.46],
+        ...Array.from({ length: 6 }, (_, k): [number, number] => {
+          const x = -0.82 + (k / 5) * 1.64;
+          const y = 1.0 - Math.abs(x - peak) * rnd(0.4, 0.85) + rnd(-0.08, 0.06);
+          return [x, Math.max(0.4, Math.min(1, y))];
+        }),
+        [jit(0.98, 0.06), 0.5],
+        [jit(1.06, 0.05), 0.24],
+        [1, 0],
+      ];
+      // the point the facets fan out from, and how much each one catches the light
+      const hub: [number, number] = [jit(peak * 0.4, 0.15), rnd(0.4, 0.6)];
+      const facetJitter = outline.map(() => rnd(-0.12, 0.12));
+      // the grain of the stone: pits and grains, and short hairline fractures, all
+      // over it (not long straight lines: those look like wood)
+      const speckles = Array.from({ length: 90 }, () => ({
+        x: rnd(-1, 1),
+        y: rnd(0.02, 0.95),
+        r: rnd(0.4, 1.6),
+        dark: Math.random() < 0.6,
+        a: rnd(0.12, 0.34),
+      }));
+      const scratches = Array.from({ length: 16 }, () => {
+        let x = rnd(-0.9, 0.9);
+        let y = rnd(0.05, 0.85);
+        let ang = rnd(0, TAU);
+        const pts: [number, number][] = [[x, y]];
+        for (let k = 0; k < 3; k++) {
+          ang += rnd(-1, 1);
+          x += Math.cos(ang) * rnd(0.04, 0.1);
+          y += Math.sin(ang) * rnd(0.03, 0.08);
+          pts.push([x, y]);
+        }
+        return pts;
+      });
+      // cracks: jagged lines, some with a branch
+      const mkCrack = (x: number, y: number, len: number): [number, number][] => {
+        const pts: [number, number][] = [[x, y]];
+        let ang = rnd(-0.5, 0.5) + (Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2);
+        for (let k = 0; k < 5; k++) {
+          ang += rnd(-0.8, 0.8);
+          const [lx, ly] = pts[pts.length - 1];
+          pts.push([lx + Math.cos(ang) * len * 0.25, ly - Math.sin(ang) * len * 0.25]);
+        }
+        return pts;
+      };
+      const cracks = Array.from({ length: 2 + Math.floor(Math.random() * 3) }, () => {
+        const main = mkCrack(rnd(-0.7, 0.7), rnd(0.1, 0.6), rnd(0.35, 0.7));
+        const at = main[2];
+        return { main, branch: mkCrack(at[0], at[1], rnd(0.15, 0.3)) };
+      });
       return {
         a,
         x: ground.x + Math.cos(a) * ring,
         y: ground.y + Math.sin(a) * ring * FLAT,
         hgt,
         wid,
-        born: 1.0 + order[i] * 0.1,
+        born: 0.9 + order[i % order.length] * 0.1 + (i >= order.length ? 0.55 : 0),
         crumble: rnd(3.0, 3.45),
-        // the outline of the top: jagged, as broken stone
-        tipX: rnd(-0.3, 0.3) * wid,
-        tipY: rnd(1.0, 1.1),
-        midY: rnd(0.9, 0.97),
-        sideY: rnd(0.75, 0.88),
-        cracks: Array.from({ length: 3 }, () => ({
-          x: rnd(-0.8, 0.8) * wid,
-          y: rnd(0.15, 0.8) * hgt,
-          len: rnd(0.1, 0.25) * hgt,
-        })),
+        outline,
+        hub,
+        facetJitter,
+        speckles,
+        scratches,
+        cracks,
+        chips: Array.from({ length: 3 }, () => ({ x: rnd(-0.7, 0.7), y: rnd(0.15, 0.7), s: rnd(0.06, 0.12) })),
         rocks: Array.from({ length: 8 }, () => ({
           dx: rnd(-1, 1) * wid,
           dy: rnd(0.15, 0.95) * hgt,
@@ -285,48 +342,107 @@ const stone: FxEffect = {
           c.translate(p.x, p.y + sinking * p.hgt * 0.12);
           c.globalAlpha = (1 - sinking) * power;
           const wd = p.wid;
-          // the left face is lit, the right face is in shade
-          const left = c.createLinearGradient(0, 0, 0, -hh);
-          left.addColorStop(0, "rgb(120,106,90)");
-          left.addColorStop(1, "rgb(196,180,155)");
-          c.fillStyle = left;
-          c.beginPath();
-          c.moveTo(-wd, 0);
-          c.lineTo(-wd * 0.92, -hh * p.sideY);
-          c.lineTo(p.tipX, -hh * p.tipY);
-          c.lineTo(0, -hh * p.midY);
-          c.lineTo(0, 0);
-          c.closePath();
-          c.fill();
-          const right = c.createLinearGradient(0, 0, 0, -hh);
-          right.addColorStop(0, "rgb(58,50,43)");
-          right.addColorStop(1, "rgb(112,98,84)");
-          c.fillStyle = right;
-          c.beginPath();
-          c.moveTo(0, 0);
-          c.lineTo(0, -hh * p.midY);
-          c.lineTo(p.tipX, -hh * p.tipY);
-          c.lineTo(wd * 0.95, -hh * (p.sideY - 0.08));
-          c.lineTo(wd, 0);
-          c.closePath();
-          c.fill();
-          // cracks in the stone and a bright edge
-          c.strokeStyle = "rgba(25,20,15,0.65)";
-          c.lineWidth = 1.1;
-          for (const k of p.cracks) {
+          const P = ([fx, fy]: [number, number]): [number, number] => [fx * wd, -fy * hh];
+          const [hx, hy] = P(p.hub);
+          const n = p.outline.length;
+          // facets: flat planes fanning out from the middle, lit from the top left
+          for (let i = 0; i < n - 1; i++) {
+            const [ax, ay] = P(p.outline[i]);
+            const [bx, by] = P(p.outline[i + 1]);
+            const mx = (ax + bx) / 2 - hx;
+            const my = hy - (ay + by) / 2; // up is positive
+            const len = Math.hypot(mx, my) || 1;
+            const lit = (-mx * 0.55 + my * 0.83) / len; // -1..1
+            const k = Math.max(0, Math.min(1, (lit + 1) / 2 + p.facetJitter[i]));
+            const r = Math.round(66 + 150 * k);
+            const g = Math.round(57 + 140 * k);
+            const b = Math.round(48 + 118 * k);
+            const fgr = c.createLinearGradient(hx, hy, (ax + bx) / 2, (ay + by) / 2);
+            fgr.addColorStop(0, `rgb(${Math.min(255, r + 14)},${Math.min(255, g + 12)},${Math.min(255, b + 10)})`);
+            fgr.addColorStop(1, `rgb(${Math.round(r * 0.78)},${Math.round(g * 0.78)},${Math.round(b * 0.78)})`);
+            c.fillStyle = fgr;
             c.beginPath();
-            c.moveTo(k.x, -k.y * e);
-            c.lineTo(k.x + 3, -(k.y + k.len * 0.5) * e);
-            c.lineTo(k.x - 2, -(k.y + k.len) * e);
+            c.moveTo(hx, hy);
+            c.lineTo(ax, ay);
+            c.lineTo(bx, by);
+            c.closePath();
+            c.fill();
+          }
+          // the underside: dark, where it meets the ground
+          c.fillStyle = "rgb(40,34,29)";
+          c.beginPath();
+          c.moveTo(hx, hy);
+          c.lineTo(...P(p.outline[n - 1]));
+          c.lineTo(...P(p.outline[0]));
+          c.closePath();
+          c.fill();
+          // everything on the rock stays inside its outline
+          c.save();
+          c.beginPath();
+          p.outline.forEach((q, i) => (i ? c.lineTo(...P(q)) : c.moveTo(...P(q))));
+          c.closePath();
+          c.clip();
+          // the grain: pits and grains of stone, and short hairline fractures
+          for (const sp of p.speckles) {
+            c.fillStyle = sp.dark ? `rgba(25,18,12,${sp.a})` : `rgba(245,232,210,${sp.a * 0.9})`;
+            c.beginPath();
+            c.arc(sp.x * wd, -sp.y * hh, sp.r, 0, TAU);
+            c.fill();
+          }
+          c.strokeStyle = "rgba(25,18,12,0.28)";
+          c.lineWidth = 0.7;
+          c.lineJoin = "round";
+          for (const sc of p.scratches) {
+            c.beginPath();
+            sc.forEach((q, i) => (i ? c.lineTo(...P(q)) : c.moveTo(...P(q))));
             c.stroke();
           }
-          c.strokeStyle = "rgba(235,222,200,0.8)";
+          // chips: small flat patches where pieces broke off
+          for (const ch of p.chips) {
+            const cxp = ch.x * wd;
+            const cyp = -ch.y * hh;
+            const r = ch.s * wd * 1.4;
+            c.fillStyle = "rgba(240,225,200,0.2)";
+            c.beginPath();
+            c.moveTo(cxp - r, cyp + r * 0.4);
+            c.lineTo(cxp, cyp - r);
+            c.lineTo(cxp + r * 0.9, cyp + r * 0.5);
+            c.closePath();
+            c.fill();
+            c.strokeStyle = "rgba(25,18,12,0.5)";
+            c.lineWidth = 0.8;
+            c.stroke();
+          }
+          // cracks, dark and sharp, with a branch
+          c.lineJoin = "round";
+          for (const [color, wdth] of [
+            ["rgba(18,12,8,0.55)", 1.2],
+            ["rgba(0,0,0,0.8)", 0.5],
+          ] as const) {
+            c.strokeStyle = color;
+            c.lineWidth = wdth;
+            for (const cr of p.cracks) {
+              for (const line of [cr.main, cr.branch]) {
+                c.beginPath();
+                line.forEach((q, i) => (i ? c.lineTo(...P(q)) : c.moveTo(...P(q))));
+                c.stroke();
+              }
+            }
+          }
+          c.restore();
+          // the edges between facets, and a bright edge along the top
+          c.strokeStyle = "rgba(20,15,10,0.3)";
+          c.lineWidth = 0.8;
+          for (let i = 1; i < n - 1; i++) {
+            c.beginPath();
+            c.moveTo(hx, hy);
+            c.lineTo(...P(p.outline[i]));
+            c.stroke();
+          }
+          c.strokeStyle = "rgba(240,228,206,0.8)";
           c.lineWidth = 1;
           c.beginPath();
-          c.moveTo(-wd, 0);
-          c.lineTo(-wd * 0.92, -hh * p.sideY);
-          c.lineTo(p.tipX, -hh * p.tipY);
-          c.lineTo(0, -hh * p.midY);
+          p.outline.slice(2, n - 2).forEach((q, i) => (i ? c.lineTo(...P(q)) : c.moveTo(...P(q))));
           c.stroke();
           c.restore();
         }
