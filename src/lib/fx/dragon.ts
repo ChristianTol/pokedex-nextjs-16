@@ -3,7 +3,7 @@ import { softFlash } from "./shapes";
 
 /**
  * Dragon: Draco Meteor. The sky glows blue-violet and meteors of dragon fire
- * fall out of it onto the hologram: flaming heads with a streaming tail of
+ * (red, green and pink, and a blue-violet big one) fall out of it onto the hologram: flaming heads with a streaming tail of
  * embers. Every one leaves a burst of flame and a scorch mark, and the last,
  * big one hits the middle and sends a ring of dragon fire over the ground.
  */
@@ -25,11 +25,92 @@ const dragon: FxEffect = {
     const lean = ground.halfWidth * 0.9; // how far to the side they come from
     const BIG_AT = 2.25;
 
+    // The colours of a meteor: the big one is blue-violet and white, the others are
+    // fire red, dragon green or pink, each with its own flames.
+    type Pal = {
+      tail: [string, string, string, string];
+      emberHi: string;
+      emberLo: string;
+      headMid: string;
+      headOuter: string;
+      tongue: [string, string];
+      flame: [[string, string, string], [string, string, string]];
+      blueF: [[string, string, string], [string, string, string], [string, string, string]];
+      bloom: [string, string, string];
+      ray: [string, string];
+      rise: [string, string];
+      flash: [string, string, string];
+      ring: string;
+    };
+    const PALS: Pal[] = [
+      {
+        tail: ["110,90,255", "70,30,200", "235,240,255", "150,190,255"],
+        emberHi: "235,240,255",
+        emberLo: "130,110,255",
+        headMid: "190,200,255",
+        headOuter: "100,70,255",
+        tongue: ["160,150,255", "230,235,255"],
+        flame: [["90,60,255", "150,130,255", "220,230,255"], ["150,200,255", "215,235,255", "255,255,255"]],
+        blueF: [["40,70,255", "70,160,255", "150,225,255"], ["90,190,255", "160,235,255", "235,252,255"], ["150,215,255", "200,240,255", "235,250,255"]],
+        bloom: ["190,230,255", "60,140,255", "30,60,255"],
+        ray: ["200,235,255", "60,120,255"],
+        rise: ["200,235,255", "110,170,255"],
+        flash: ["235,240,255", "130,110,255", "80,40,220"],
+        ring: "170,160,255",
+      },
+      {
+        tail: ["255,90,40", "200,40,10", "255,235,170", "255,160,60"],
+        emberHi: "255,240,200",
+        emberLo: "255,110,40",
+        headMid: "255,220,160",
+        headOuter: "255,90,30",
+        tongue: ["255,140,60", "255,240,200"],
+        flame: [["220,50,20", "255,140,50", "255,220,120"], ["255,170,60", "255,220,120", "255,255,230"]],
+        blueF: [["200,40,20", "255,110,40", "255,200,100"], ["255,150,50", "255,210,110", "255,245,200"], ["255,210,110", "255,235,170", "255,250,220"]],
+        bloom: ["255,230,170", "255,120,40", "255,50,10"],
+        ray: ["255,230,170", "255,90,30"],
+        rise: ["255,230,170", "255,120,50"],
+        flash: ["255,240,210", "255,110,50", "200,40,10"],
+        ring: "255,150,90",
+      },
+      {
+        tail: ["40,220,150", "10,120,100", "225,255,235", "110,240,190"],
+        emberHi: "225,255,235",
+        emberLo: "60,220,150",
+        headMid: "200,255,225",
+        headOuter: "30,200,140",
+        tongue: ["70,230,160", "225,255,240"],
+        flame: [["20,130,90", "60,220,150", "190,255,220"], ["90,230,170", "190,255,220", "245,255,250"]],
+        blueF: [["10,110,90", "30,200,150", "130,245,200"], ["60,215,160", "150,245,205", "225,255,240"], ["130,235,190", "195,250,225", "235,255,245"]],
+        bloom: ["200,255,225", "40,200,140", "10,110,80"],
+        ray: ["210,255,235", "30,190,130"],
+        rise: ["210,255,235", "60,210,150"],
+        flash: ["225,255,240", "50,200,140", "10,110,80"],
+        ring: "120,240,190",
+      },
+      {
+        tail: ["255,70,200", "150,20,150", "255,225,245", "250,130,220"],
+        emberHi: "255,230,250",
+        emberLo: "240,80,200",
+        headMid: "255,215,245",
+        headOuter: "230,50,190",
+        tongue: ["255,110,220", "255,235,250"],
+        flame: [["140,20,130", "240,80,200", "255,190,240"], ["250,130,220", "255,200,245", "255,245,252"]],
+        blueF: [["130,20,120", "220,60,190", "250,150,230"], ["240,110,215", "250,180,235", "255,230,250"], ["250,170,235", "255,210,245", "255,240,252"]],
+        bloom: ["255,215,245", "230,60,190", "120,20,120"],
+        ray: ["255,220,245", "220,50,180"],
+        rise: ["255,220,245", "240,90,200"],
+        flash: ["255,235,250", "235,70,190", "130,20,130"],
+        ring: "245,130,220",
+      },
+    ];
+
     const meteors = Array.from({ length: 8 }, (_, i) => {
       const big = i === 7;
       const spots = [-0.8, 0.55, -0.35, 0.8, 0.1, -0.6, 0.35];
       return {
         big,
+        pal: PALS[[1, 2, 3, 1, 3, 2, 1, 0][i]],
         born: big ? BIG_AT : 0.25 + i * 0.27 + rnd(-0.05, 0.05),
         fall: big ? 0.8 : rnd(0.5, 0.62),
         tx: ground.x + (big ? 0 : spots[i] * ground.halfWidth),
@@ -80,6 +161,7 @@ const dragon: FxEffect = {
       x: rnd(-0.1, 1.1) * w,
       len: rnd(40, 90),
       speed: rnd(700, 1100),
+      pal: PALS[Math.floor(rnd(0, PALS.length))],
     }));
     let shaken = false;
 
@@ -91,11 +173,12 @@ const dragon: FxEffect = {
       hh: number,
       ww: number,
       a: number,
+      pal: Pal,
       wobble = 0,
     ) {
       for (const [scale, from, mid, to] of [
-        [1, "90,60,255", "150,130,255", "220,230,255"],
-        [0.55, "150,200,255", "215,235,255", "255,255,255"],
+        [1, ...pal.flame[0]],
+        [0.55, ...pal.flame[1]],
       ] as const) {
         const hs = hh * (scale === 1 ? 1 : 0.7);
         const ws = ww * scale;
@@ -123,11 +206,12 @@ const dragon: FxEffect = {
       a: number,
       sway: number,
       flick: number,
+      pal: Pal,
     ) {
       for (const [scale, hs, from, mid, to] of [
-        [1, 1, "40,70,255", "70,160,255", "150,225,255"],
-        [0.62, 0.8, "90,190,255", "160,235,255", "235,252,255"],
-        [0.26, 0.5, "150,215,255", "200,240,255", "235,250,255"],
+        [1, 1, ...pal.blueF[0]],
+        [0.62, 0.8, ...pal.blueF[1]],
+        [0.26, 0.5, ...pal.blueF[2]],
       ] as const) {
         const H = hh * hs;
         const W = ww * scale;
@@ -174,8 +258,8 @@ const dragon: FxEffect = {
         const uy = 1;
         const m = Math.hypot(ux, uy);
         const g = c.createLinearGradient(x, y, x - (ux / m) * d.len, y - (uy / m) * d.len);
-        g.addColorStop(0, `rgba(220,225,255,${0.65 * fade})`);
-        g.addColorStop(1, "rgba(110,90,255,0)");
+        g.addColorStop(0, `rgba(${d.pal.emberHi},${0.65 * fade})`);
+        g.addColorStop(1, `rgba(${d.pal.tail[0]},0)`);
         c.strokeStyle = g;
         c.lineWidth = 1.1;
         c.beginPath();
@@ -239,8 +323,8 @@ const dragon: FxEffect = {
           const tail = Math.min(len * 0.5, 210) * (m.big ? 1.3 : 1) * Math.min(k * 3, 1);
           // the tail: a ribbon whose edges wave, in two layers
           for (const [wide, from, to] of [
-            [1, "rgba(110,90,255,0.65)", "rgba(70,30,200,0)"],
-            [0.42, "rgba(235,240,255,0.95)", "rgba(150,190,255,0)"],
+            [1, `rgba(${m.pal.tail[0]},0.65)`, `rgba(${m.pal.tail[1]},0)`],
+            [0.42, `rgba(${m.pal.tail[2]},0.95)`, `rgba(${m.pal.tail[3]},0)`],
           ] as const) {
             const N = 16;
             const left: [number, number][] = [];
@@ -270,7 +354,7 @@ const dragon: FxEffect = {
             const px = hx - ux * tail * s + nx * em.off * m.r * (0.4 + 2.4 * s) + Math.sin(t * 25 + em.seed) * 1.5;
             const py = hy - uy * tail * s + ny * em.off * m.r * (0.4 + 2.4 * s);
             const a = (1 - s) * (0.55 + 0.45 * Math.sin(t * 30 + em.seed));
-            c.fillStyle = s < 0.35 ? `rgba(235,240,255,${a})` : `rgba(130,110,255,${a})`;
+            c.fillStyle = s < 0.35 ? `rgba(${m.pal.emberHi},${a})` : `rgba(${m.pal.emberLo},${a})`;
             c.beginPath();
             c.arc(px, py, em.size * (m.big ? 2.2 : 1.5) * (1 - s * 0.6), 0, 7);
             c.fill();
@@ -278,8 +362,8 @@ const dragon: FxEffect = {
           // the head: a glow, with flame tongues streaming backwards
           const hg = c.createRadialGradient(hx, hy, 0, hx, hy, m.r * 3.4);
           hg.addColorStop(0, "rgba(255,255,255,1)");
-          hg.addColorStop(0.25, "rgba(190,200,255,0.9)");
-          hg.addColorStop(1, "rgba(100,70,255,0)");
+          hg.addColorStop(0.25, `rgba(${m.pal.headMid},0.9)`);
+          hg.addColorStop(1, `rgba(${m.pal.headOuter},0)`);
           c.fillStyle = hg;
           c.beginPath();
           c.arc(hx, hy, m.r * 3.4, 0, 7);
@@ -294,7 +378,7 @@ const dragon: FxEffect = {
             const ty2 = hy + Math.sin(a) * (m.r * 0.5 + tl);
             const px = -Math.sin(a) * m.r * 0.38;
             const py = Math.cos(a) * m.r * 0.38;
-            c.fillStyle = i % 2 ? "rgba(160,150,255,0.8)" : "rgba(230,235,255,0.85)";
+            c.fillStyle = i % 2 ? `rgba(${m.pal.tongue[0]},0.8)` : `rgba(${m.pal.tongue[1]},0.85)`;
             c.beginPath();
             c.moveTo(bx + px, by + py);
             c.lineTo(tx2, ty2);
@@ -332,9 +416,9 @@ const dragon: FxEffect = {
         const R = ground.halfWidth * (m.big ? 1.05 : 0.36);
         const flash = (1 - q) ** 2;
         const fg = c.createRadialGradient(m.tx, m.ty, 0, m.tx, m.ty, R * 0.7);
-        fg.addColorStop(0, `rgba(235,240,255,${0.9 * flash})`);
-        fg.addColorStop(0.4, `rgba(130,110,255,${0.5 * flash})`);
-        fg.addColorStop(1, "rgba(80,40,220,0)");
+        fg.addColorStop(0, `rgba(${m.pal.flash[0]},${0.9 * flash})`);
+        fg.addColorStop(0.4, `rgba(${m.pal.flash[1]},${0.5 * flash})`);
+        fg.addColorStop(1, `rgba(${m.pal.flash[2]},0)`);
         c.save();
         c.translate(m.tx, m.ty);
         c.scale(1, FLAT * 2);
@@ -346,7 +430,7 @@ const dragon: FxEffect = {
         c.restore();
         for (let i = 0; i < (m.big ? 2 : 1); i++) {
           const rq = clamp((q - i * 0.15) / (1 - i * 0.15));
-          c.strokeStyle = `rgba(170,160,255,${0.8 * (1 - rq)})`;
+          c.strokeStyle = `rgba(${m.pal.ring},${0.8 * (1 - rq)})`;
           c.lineWidth = 2;
           c.beginPath();
           c.ellipse(m.tx, m.ty, R * (0.1 + 0.9 * rq), R * (0.1 + 0.9 * rq) * FLAT, 0, 0, 7);
@@ -358,7 +442,7 @@ const dragon: FxEffect = {
           if (fq >= 1) return;
           const flick = Math.sin(a * 30 + f.phase + i);
           const hh = f.hgt * (m.big ? 105 : 46) * Math.sin(fq * Math.PI) * (0.8 + 0.2 * flick);
-          flame(c, m.tx + f.dx * R * (m.big ? 0.7 : 0.5), m.ty, hh, (m.big ? 15 : 8) * (1 - fq * 0.5), 0.85 * (1 - fq), flick * 3);
+          flame(c, m.tx + f.dx * R * (m.big ? 0.7 : 0.5), m.ty, hh, (m.big ? 15 : 8) * (1 - fq * 0.5), 0.85 * (1 - fq), m.pal, flick * 3);
         });
         // blue fire: a bloom, rays, tongues of flame and rising embers
         {
@@ -366,9 +450,9 @@ const dragon: FxEffect = {
           const grow = Math.sin(clamp(a / (life * 0.8)) * Math.PI);
           const bloomR = R * (m.big ? 0.75 : 0.5);
           const bg = c.createRadialGradient(m.tx, m.ty - bloomR * 0.25, 0, m.tx, m.ty - bloomR * 0.25, bloomR);
-          bg.addColorStop(0, `rgba(190,230,255,${0.4 * grow})`);
-          bg.addColorStop(0.35, `rgba(60,140,255,${0.3 * grow})`);
-          bg.addColorStop(1, "rgba(30,60,255,0)");
+          bg.addColorStop(0, `rgba(${m.pal.bloom[0]},${0.4 * grow})`);
+          bg.addColorStop(0.35, `rgba(${m.pal.bloom[1]},${0.3 * grow})`);
+          bg.addColorStop(1, `rgba(${m.pal.bloom[2]},0)`);
           c.fillStyle = bg;
           c.beginPath();
           c.arc(m.tx, m.ty - bloomR * 0.25, bloomR, 0, 7);
@@ -378,8 +462,8 @@ const dragon: FxEffect = {
             const rx = m.tx + Math.cos(ray.a) * rl;
             const ry = m.ty - bloomR * 0.25 + Math.sin(ray.a) * rl * 0.7;
             const rg = c.createLinearGradient(m.tx, m.ty, rx, ry);
-            rg.addColorStop(0, `rgba(200,235,255,${0.7 * (1 - bq)})`);
-            rg.addColorStop(1, "rgba(60,120,255,0)");
+            rg.addColorStop(0, `rgba(${m.pal.ray[0]},${0.7 * (1 - bq)})`);
+            rg.addColorStop(1, `rgba(${m.pal.ray[1]},0)`);
             c.strokeStyle = rg;
             c.lineWidth = 1.5;
             c.beginPath();
@@ -401,12 +485,13 @@ const dragon: FxEffect = {
               0.4 * (1 - bt ** 2),
               b.lean * 10 * bt + flick * 3,
               flick,
+              m.pal,
             );
           });
           for (const e of m.rise) {
             const ex = m.tx + e.dx * R * 0.7 + Math.sin(a * 6 + e.phase) * 6 * e.drift;
             const ey = m.ty - e.v * a * (1 - bq * 0.4);
-            c.fillStyle = `rgba(${bq < 0.4 ? "200,235,255" : "110,170,255"},${(1 - bq) * (0.6 + 0.4 * Math.sin(a * 30 + e.phase))})`;
+            c.fillStyle = `rgba(${bq < 0.4 ? m.pal.rise[0] : m.pal.rise[1]},${(1 - bq) * (0.6 + 0.4 * Math.sin(a * 30 + e.phase))})`;
             c.beginPath();
             c.arc(ex, ey, e.size * (1 - bq * 0.5), 0, 7);
             c.fill();
@@ -430,6 +515,7 @@ const dragon: FxEffect = {
               hh,
               6.5,
               0.8 * (1 - rq),
+              m.pal,
               flick * 2,
             );
           }
