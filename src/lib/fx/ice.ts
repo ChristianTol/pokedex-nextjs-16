@@ -62,6 +62,14 @@ const ice: FxEffect = {
         bounce: rnd(10, 22) * unit,
       };
     });
+    // Only a few crystals shine: 8 on the foot, and 4 on each of the two edges.
+    const pick = (n: number, of: number) => {
+      const set = new Set<number>();
+      while (set.size < Math.min(n, of)) set.add(Math.floor(Math.random() * of));
+      return set;
+    };
+    const shinyShards = pick(8, shards.length);
+    const shardShiny = new Set(shards.filter((_, i) => shinyShards.has(i)));
     shards.sort((a, b) => a.dy - b.dy); // the ones at the back first
         const RIBBON = ground.halfWidth * 0.14;
     const FLOW_FROM = 0.15;
@@ -97,8 +105,9 @@ const ice: FxEffect = {
     });
     // Crystals that grow on the frozen water along both edges, just before the others fall.
     const EDGE_CRYSTALS = 14;
-    const edgeCrystals = [-1, 1].flatMap((side) =>
-      Array.from({ length: EDGE_CRYSTALS }, (_, i) => {
+    const edgeCrystals = [-1, 1].flatMap((side) => {
+      const shiny = pick(4, EDGE_CRYSTALS);
+      return Array.from({ length: EDGE_CRYSTALS }, (_, i) => {
         const u = 0.1 + ((i + rnd(0.1, 0.9)) / EDGE_CRYSTALS) * 0.85;
         const len = rnd(14, 32) * unit;
         return {
@@ -109,9 +118,10 @@ const ice: FxEffect = {
           wid: len * rnd(0.26, 0.34),
           rot: -side * rnd(0.35, 1.1) + rnd(-0.15, 0.15),
           out: rnd(0, 5),
+          shiny: shiny.has(i),
         };
-      }),
-    );
+      });
+    });
     const firstLanding = Math.min(...shards.map((k) => k.born + k.fall));
     let shaken = false;
 
@@ -324,6 +334,8 @@ const ice: FxEffect = {
       wid: number,
       rot: number,
       alpha: number,
+      time = 0,
+      shiny = false,
     ) {
       c.save();
       c.translate(x, y);
@@ -372,6 +384,52 @@ const ice: FxEffect = {
       c.moveTo(-third * 0.2, ew * 0.5);
       c.lineTo(-third * 0.2, sh * 0.8);
       c.stroke();
+      if (alpha > 0.4 && len > 8) {
+        // inside the ice: faint cracks and bubbles that catch the light
+        c.strokeStyle = "rgba(255,255,255,0.3)";
+        c.lineWidth = 0.8;
+        c.beginPath();
+        c.moveTo(-wid * 0.75, -len * 0.08);
+        c.lineTo(-wid * 0.2, -len * 0.42);
+        c.moveTo(wid * 0.5, -len * 0.12);
+        c.lineTo(wid * 0.15, -len * 0.34);
+        c.stroke();
+        c.strokeStyle = "rgba(70,130,205,0.35)";
+        c.beginPath();
+        c.moveTo(wid * 0.7, -len * 0.45);
+        c.lineTo(wid * 0.3, -len * 0.6);
+        c.stroke();
+        c.fillStyle = "rgba(255,255,255,0.55)";
+        c.beginPath();
+        c.arc(-wid * 0.45, -len * 0.3, Math.max(0.8, wid * 0.07), 0, 7);
+        c.arc(wid * 0.35, -len * 0.5, Math.max(0.6, wid * 0.05), 0, 7);
+        c.fill();
+        // a glint that sweeps across the crystal now and then, and a sparkle at its tip
+        const cyc = (time * 0.5 + x * 0.0071 + y * 0.0043) % 1;
+        if (shiny && cyc < 0.35) {
+          const k = cyc / 0.35;
+          c.save();
+          c.beginPath();
+          c.moveTo(-wid, 0);
+          c.lineTo(-wid, sh);
+          c.lineTo(tip[0], tip[1]);
+          c.lineTo(wid, sh);
+          c.lineTo(wid, 0);
+          c.closePath();
+          c.clip();
+          c.globalCompositeOperation = "lighter";
+          c.rotate(0.45);
+          const bx = -wid * 2 + k * wid * 4;
+          const bg = c.createLinearGradient(bx - wid * 0.4, 0, bx + wid * 0.4, 0);
+          bg.addColorStop(0, "rgba(255,255,255,0)");
+          bg.addColorStop(0.5, `rgba(255,255,255,${0.75 * Math.sin(k * Math.PI)})`);
+          bg.addColorStop(1, "rgba(255,255,255,0)");
+          c.fillStyle = bg;
+          c.fillRect(bx - wid * 0.4, -len * 1.3, wid * 0.8, len * 1.6);
+          c.restore();
+          if (k > 0.35 && k < 0.95) sparkle(c, tip[0], tip[1], 5 + wid * 0.6, Math.sin(((k - 0.35) / 0.6) * Math.PI) * 0.95, "235,250,255");
+        }
+      }
       c.restore();
     }
 
@@ -420,7 +478,7 @@ const ice: FxEffect = {
         if (g <= 0) continue;
         const grow = 1 - (1 - g) ** 3;
         const [ex, ey] = onEdge(k.u, k.side, -(5 + RIBBON * 0.4) + k.out);
-        crystal(c, ex, ey, k.len * grow, k.wid * (0.4 + 0.6 * grow), k.rot, clamp(g * 4) * fade);
+        crystal(c, ex, ey, k.len * grow, k.wid * (0.4 + 0.6 * grow), k.rot, clamp(g * 4) * fade, t, k.shiny);
         if (g < 0.6) sparkle(c, ex, ey - k.len * grow, 7 + 4 * Math.sin(t * 30 + k.u * 50), 0.8 * (1 - g / 0.6) * fade, "225,245,255");
       }
 
@@ -443,7 +501,7 @@ const ice: FxEffect = {
           y = rest - k.bounce * Math.exp(-5 * b) * Math.abs(Math.sin(b * 13));
           rot = k.rest;
         }
-        crystal(c, x, y, k.len, k.wid, rot, clamp(age * 10) * fade);
+        crystal(c, x, y, k.len, k.wid, rot, clamp(age * 10) * fade, t, shardShiny.has(k));
       }
 
       // The impact, when the head reaches the ground.
