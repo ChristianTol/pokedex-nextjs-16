@@ -191,9 +191,12 @@ export function PokemonModal({
     const opener = document.activeElement as HTMLElement | null;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    // Lets the CSS pause the animations of the list behind the window.
+    document.body.dataset.modalOpen = "true";
     closeButtonRef.current?.focus();
     return () => {
       document.body.style.overflow = previousOverflow;
+      delete document.body.dataset.modalOpen;
       if (opener?.isConnected) opener.focus();
     };
   }, []);
@@ -233,7 +236,7 @@ export function PokemonModal({
   return createPortal(
     <div
       ref={backdropRef}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-0 backdrop-blur-sm sm:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-0 sm:p-4 sm:backdrop-blur-sm"
       onClick={(event) => {
         if (event.target === event.currentTarget) requestClose();
       }}

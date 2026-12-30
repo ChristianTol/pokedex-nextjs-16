@@ -135,10 +135,13 @@
   transition:
     transform 200ms ease-out,
     box-shadow 200ms ease-out;
-  will-change: transform;
+  /* No permanent will-change here: with hundreds of cards in the list it gave
+     every card its own GPU layer, and iOS reloads the page when that runs out
+     of memory. The layer is only promoted while a card is being tilted. */
 }
 
 .tilt-card[data-tilting="true"] {
+  will-change: transform;
   transform: perspective(800px) rotateX(var(--tilt-x, 0deg))
     rotateY(var(--tilt-y, 0deg)) scale(1.04);
   box-shadow: 0 18px 32px -12px rgb(0 0 0 / 0.35);
@@ -1066,4 +1069,10 @@ body {
   .shiny-glow {
     animation: none;
   }
+}
+
+/* While the detail window is open the list behind it is hidden, so its shiny
+   animations only cost battery and memory (iOS reloads heavy pages). */
+body[data-modal-open] [data-pokemon-card] :is(.shiny-glow, .shiny-sparkle) {
+  animation-play-state: paused;
 }
