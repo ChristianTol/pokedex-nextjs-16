@@ -7,7 +7,7 @@ type Bolt = { pts: [number, number][]; main: boolean };
  * Ghost: Shadow Ball. Shadows are drawn up out of the hologram's foot, wisps
  * of soul fire circle the Pokémon and a plasma ball charges above it. The ball
  * drops onto the Pokémon, and the impact throws out rings, smoke, sparks and
- * a big billow of dark smoke, lightning, columns of shadow and fleeing souls.
+ * a big billow of dark smoke, plumes of smoke from the pool, lightning and fleeing souls.
  */
 const ghost: FxEffect = {
   duration: 4.0,
@@ -48,15 +48,25 @@ const ghost: FxEffect = {
       size: rnd(24, 44) * unit,
       v: rnd(0.2, 0.6) * (Math.random() < 0.5 ? 1 : -1),
     }));
-    // Strands of shadow that curl up from the edge of the pool.
-    const strands = Array.from({ length: 18 }, () => ({
+    // Dark smoke that rolls over the pool and rises from it in plumes.
+    const puffs = Array.from({ length: 60 }, () => ({
+      born: rnd(0.1, 3.0),
+      life: rnd(1.4, 2.4),
       a: rnd(0, TAU),
-      rr: rnd(0.55, 1.0),
-      born: rnd(0, 3.0),
-      life: rnd(1.1, 1.8),
-      height: rnd(0.45, 1.05) * ground.height,
-      sway: rnd(0, 6),
-      width: rnd(3, 6) * unit,
+      rr: rnd(0.1, 1.0),
+      size: rnd(16, 34) * unit,
+      rise: rnd(0.35, 1.25) * ground.height,
+      spin: rnd(-0.8, 0.8),
+      drift: rnd(-18, 18),
+    }));
+    // Dark matter: dense blobs with violet veins that hang and swirl over the pool.
+    const matter = Array.from({ length: 8 }, () => ({
+      a: rnd(0, TAU),
+      rr: rnd(0.2, 0.8),
+      size: rnd(12, 22) * unit,
+      lift: rnd(0.15, 0.7) * ground.height,
+      v: rnd(0.4, 1.0) * (Math.random() < 0.5 ? -1 : 1),
+      phase: rnd(0, 6),
     }));
     // Soul fire that circles the Pokémon.
     const souls = Array.from({ length: 5 }, (_, i) => ({
@@ -86,12 +96,12 @@ const ghost: FxEffect = {
       tilt: rnd(-1.2, 1.2),
       s: rnd(0.02, 0.055),
     }));
-    // The blast: spikes of shadow, columns that burst from the pool, souls that flee.
+    // The blast: spikes of shadow, plumes of smoke that blow up from the pool, souls that flee.
     const columns = Array.from({ length: 9 }, () => ({
       x: ground.x + rnd(-0.85, 0.85) * ground.halfWidth,
       y: ground.y + rnd(-0.5, 0.5) * ground.halfWidth * 0.14,
       height: rnd(0.9, 1.9) * ground.height,
-      width: rnd(7, 13) * unit,
+      width: rnd(9, 15) * unit,
       delay: rnd(0, 0.25),
       sway: rnd(0, 6),
     }));
@@ -200,7 +210,7 @@ const ghost: FxEffect = {
       const fade = 1 - clamp((t - 3.3) / 0.7);
 
       // The ground: a pool of shadow with a ragged edge that slowly writhes,
-      // a violet rim, flat banks of mist, and strands of shadow curling up.
+      // a violet rim, flat banks of mist, and dark smoke and dark matter rising from the pool.
       {
         const spread = ease(t / 0.7) * (1 - clamp((t - HIT - 1.2) / 1.2)) * fade;
         const FLAT = 0.15;
@@ -259,32 +269,78 @@ const ghost: FxEffect = {
           c.fill();
           c.restore();
         }
-        // strands of shadow that rise and curl, thinning as they go
-        c.lineCap = "round";
-        for (const st of strands) {
-          const age = (t - st.born) / st.life;
+        // dark smoke: puffs roll round the pool and rise from it in plumes, each a
+        // dark body with violet light from the pool shining up into its underside
+        for (const p of puffs) {
+          const age = (t - p.born) / p.life;
           if (age < 0 || age > 1) continue;
-          const bx = ground.x + Math.cos(st.a) * ground.halfWidth * st.rr * 0.9;
-          const by = ground.y + Math.sin(st.a) * ground.halfWidth * st.rr * 0.14;
-          const SEG = 9;
-          let px = bx;
-          let py = by;
-          for (let k = 1; k <= SEG; k++) {
-            const q = k / SEG;
-            const grown = Math.min(1, age * 1.6);
-            if (q > grown) break;
-            const x = bx + Math.sin(q * 5 + st.sway + t * 1.6) * 9 * q + Math.cos(st.a) * 10 * q;
-            const y = by - q * st.height * ease(age * 1.4);
-            const al = Math.sin(age * Math.PI) * (1 - q) * 0.75 * spread;
-            c.strokeStyle = `rgba(${120 + 60 * (1 - q)},${50 + 40 * (1 - q)},230,${al})`;
-            c.lineWidth = st.width * (1 - q * 0.8);
+          const env = Math.sin(age * Math.PI) ** 0.8 * spread;
+          const ang = p.a + p.spin * age;
+          const x = ground.x + Math.cos(ang) * ground.halfWidth * p.rr * 0.9 + p.drift * age;
+          const y = ground.y + Math.sin(ang) * ground.halfWidth * p.rr * FLAT - p.rise * ease(age);
+          const r = p.size * (0.6 + 0.9 * age);
+          c.save();
+          c.globalCompositeOperation = "source-over";
+          const body = c.createRadialGradient(x, y, 0, x, y, r);
+          body.addColorStop(0, `rgba(10,1,22,${0.55 * env})`);
+          body.addColorStop(0.65, `rgba(26,5,56,${0.38 * env})`);
+          body.addColorStop(1, "rgba(26,5,56,0)");
+          c.fillStyle = body;
+          c.beginPath();
+          c.arc(x, y, r, 0, TAU);
+          c.fill();
+          c.globalCompositeOperation = "lighter";
+          const lit = c.createRadialGradient(x, y + r * 0.45, 0, x, y + r * 0.45, r * 0.8);
+          lit.addColorStop(0, `rgba(140,60,235,${0.3 * env * (1 - age)})`);
+          lit.addColorStop(1, "rgba(90,20,190,0)");
+          c.fillStyle = lit;
+          c.beginPath();
+          c.arc(x, y + r * 0.45, r * 0.8, 0, TAU);
+          c.fill();
+          c.restore();
+        }
+        // dark matter: dense, almost black blobs that swirl, with veins of violet light
+        for (const m of matter) {
+          const ang = m.a + t * m.v;
+          const x = ground.x + Math.cos(ang) * ground.halfWidth * m.rr * 0.9;
+          const y = ground.y + Math.sin(ang) * ground.halfWidth * m.rr * FLAT - m.lift - 4 * Math.sin(t * 2 + m.phase);
+          const r = m.size * spread * (1 + 0.1 * Math.sin(t * 3 + m.phase));
+          if (r < 1) continue;
+          c.save();
+          // a cloud of black: a few soft overlapping lobes that churn, no hard edge
+          for (let lobe = 0; lobe < 4; lobe++) {
+            const la = t * 1.4 * (lobe % 2 ? 1 : -1) + m.phase + lobe * 1.7;
+            const lx = x + Math.cos(la) * r * 0.45;
+            const ly = y + Math.sin(la) * r * 0.38;
+            const lr = r * (0.75 + 0.1 * lobe);
+            c.globalCompositeOperation = "source-over";
+            const g = c.createRadialGradient(lx, ly, 0, lx, ly, lr);
+            g.addColorStop(0, `rgba(3,0,8,${0.8 * spread})`);
+            g.addColorStop(0.6, `rgba(10,1,22,${0.5 * spread})`);
+            g.addColorStop(1, "rgba(14,2,30,0)");
+            c.fillStyle = g;
             c.beginPath();
-            c.moveTo(px, py);
-            c.lineTo(x, y);
-            c.stroke();
-            px = x;
-            py = y;
+            c.arc(lx, ly, lr, 0, TAU);
+            c.fill();
           }
+          // violet light leaks through at the edges, and a few veins swirl inside
+          c.globalCompositeOperation = "lighter";
+          const rim = c.createRadialGradient(x, y, r * 0.7, x, y, r * 1.5);
+          rim.addColorStop(0, `rgba(140,60,235,${0.28 * spread})`);
+          rim.addColorStop(1, "rgba(90,20,190,0)");
+          c.fillStyle = rim;
+          c.beginPath();
+          c.arc(x, y, r * 1.5, 0, TAU);
+          c.fill();
+          c.strokeStyle = `rgba(200,140,255,${0.35 * spread})`;
+          c.lineWidth = 0.8;
+          for (let v = 0; v < 2; v++) {
+            const va = t * 1.3 + m.phase + v * 2.6;
+            c.beginPath();
+            c.arc(x, y, r * (0.4 + 0.22 * v), va, va + 1.1);
+            c.stroke();
+          }
+          c.restore();
         }
         c.restore();
       }
@@ -387,34 +443,39 @@ const ghost: FxEffect = {
             c.restore();
           }
         }
-        // columns of shadow burst up from the pool
+        // plumes of dark smoke blow up out of the pool: stacked, churning puffs
+        // that swell as they rise, with violet light from below
         for (const col of columns) {
-          const k = clamp((a - col.delay) / 0.9);
+          const k = clamp((a - col.delay) / 1.4);
           if (k <= 0 || k >= 1) continue;
-          const up = ease(k * 1.5);
-          const SEG = 10;
-          for (const [pass, width, color] of [
-            [0, 1.0, "18,3,40"],
-            [1, 0.35, "205,140,255"],
-          ] as const) {
+          const up = ease(k * 1.3);
+          const PUFFS = 7;
+          for (let n = 0; n < PUFFS; n++) {
+            const q = n / (PUFFS - 1);
+            const reach = q * up;
+            if (reach <= 0.01) continue;
+            const x = col.x + Math.sin(q * 4 + col.sway + a * 3) * 10 * q + (q * 10 * col.sway) / 6;
+            const y = col.y - reach * col.height;
+            const r = col.width * (1.1 + 1.6 * q) * (0.7 + 0.5 * k);
+            const al = (1 - k) ** 0.7 * (1 - q * 0.5) * fade;
             c.save();
-            if (pass === 1) c.globalCompositeOperation = "lighter";
-            c.lineCap = "round";
-            let px = col.x;
-            let py = col.y;
-            for (let n = 1; n <= SEG; n++) {
-              const q = n / SEG;
-              const x = col.x + Math.sin(q * 5 + col.sway + a * 4) * 8 * q;
-              const y = col.y - q * col.height * up;
-              c.strokeStyle = `rgba(${color},${(1 - q * 0.6) * (1 - k) ** 0.6 * 0.9 * fade})`;
-              c.lineWidth = col.width * width * (1 - q * 0.85);
-              c.beginPath();
-              c.moveTo(px, py);
-              c.lineTo(x, y);
-              c.stroke();
-              px = x;
-              py = y;
-            }
+            c.globalCompositeOperation = "source-over";
+            const body = c.createRadialGradient(x, y, 0, x, y, r);
+            body.addColorStop(0, `rgba(10,1,22,${0.7 * al})`);
+            body.addColorStop(0.65, `rgba(26,5,56,${0.45 * al})`);
+            body.addColorStop(1, "rgba(26,5,56,0)");
+            c.fillStyle = body;
+            c.beginPath();
+            c.arc(x, y, r, 0, TAU);
+            c.fill();
+            c.globalCompositeOperation = "lighter";
+            const lit = c.createRadialGradient(x, y + r * 0.4, 0, x, y + r * 0.4, r * 0.8);
+            lit.addColorStop(0, `rgba(150,70,240,${0.3 * al * (1 - q)})`);
+            lit.addColorStop(1, "rgba(90,20,190,0)");
+            c.fillStyle = lit;
+            c.beginPath();
+            c.arc(x, y + r * 0.4, r * 0.8, 0, TAU);
+            c.fill();
             c.restore();
           }
         }
