@@ -3,7 +3,7 @@ import type { FxEffect } from "./types";
 
 /** Water: a wave of water rolls out over the ground under the Pokémon. */
 const water: FxEffect = {
-  duration: 4.3,
+  duration: 6.4,
   pace: 1.3,
   dispose: releaseTide,
   create(w, h, { stage, ground: given }) {
@@ -19,12 +19,12 @@ const water: FxEffect = {
     const rnd = (a: number, b: number) => a + Math.random() * (b - a);
     const clamp = (v: number) => Math.max(0, Math.min(1, v));
     // Where the front of the wave is at a moment (as in the shader).
-    const reachAt = (t: number) => clamp((t - 0.2) / 0.95) * 1.25;
+    const reachAt = (t: number) => clamp((t - 0.2) / 1.3) * 1.25;
     const height = ground.height * 1.15;
 
     // Drops that fly up from the front of the wave and fall back.
     const drops = Array.from({ length: 80 }, () => {
-      const born = rnd(0.35, 2.5);
+      const born = rnd(0.35, 3.8);
       return {
         born,
         side: Math.random() < 0.5 ? -1 : 1,
@@ -55,7 +55,7 @@ const water: FxEffect = {
 
     return (c, t) => {
       const reach = reachAt(t);
-      const power = clamp(t / 0.35) * (1 - clamp((t - 2.4) / 1.6));
+      const power = clamp(t / 0.35) * (1 - clamp((t - 3.3) / 2.8));
 
       // The ground: a cool glow, and rings that spread over it like ripples.
       c.save();

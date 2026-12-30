@@ -42,12 +42,12 @@ void main(){
   float a2=a-lean*smoothstep(0.,.3,reach)*exp(-pow((a-reach)*3.,2.));
   // the wave rolls out from the middle with a high crest at its front
   float front=smoothstep(reach+.03,reach-.28,a2);   // a sloping front, no wall
-  float crest=1.+.55*exp(-pow((a2-reach)*4.,2.));
+  float crest=1.+.4*exp(-pow((a2-reach)*4.,2.));
   float edge=smoothstep(1.25,.8,a2);
   // the surface swells: long waves that travel outwards
-  float swell=.62+.18*sin(a2*6.-t*5.)+.1*sin(a2*11.-t*8.+1.3)+.06*sin(x*4.+t*2.);
+  float swell=.62+.09*sin(a2*5.-t*3.)+.045*sin(a2*9.-t*4.5+1.3)+.03*sin(x*4.+t*1.5);
   float top=hmax*swell*crest*front*edge*power;
-  float surf=top+(fbm(vec3(x*6.,t*1.5,2.))-.5)*hmax*.14*front;
+  float surf=top+(fbm(vec3(x*6.,t*1.5,2.))-.5)*hmax*.09*front;
   float body=smoothstep(surf+1.5,surf-1.5,y)*smoothstep(-8.,2.,y)*step(3.,top);
   float depth=clamp(y/max(surf,1.),0.,1.);   // 0 = bottom, 1 = surface
   // colours: deep blue below, bright turquoise at the top
@@ -55,7 +55,8 @@ void main(){
   vec3 col=mix(deep,mid,smoothstep(0.,.6,depth));
   col=mix(col,shallow,smoothstep(.55,1.,depth));
   // caustics: moving nets of light inside the water
-  vec2 cp=vec2(x*7.,y*.05);
+  // the light bends in the moving water: the nets of light are pulled out of line
+  vec2 cp=vec2(x*7.+(fbm(vec3(x*3.,y*.03,t*.7))-.5)*1.6,y*.05+(fbm(vec3(x*4.+9.,y*.02,t*.6))-.5)*.5);
   float c1=fbm(vec3(cp+vec2(t*.6,0.),t*.8));
   float c2=fbm(vec3(cp*1.7-vec2(0.,t*.5),t*1.1+5.));
   float caust=pow(1.-abs(c1*2.-1.),7.)+pow(1.-abs(c2*2.-1.),9.)*.8;
@@ -65,6 +66,15 @@ void main(){
   float fn=fbm(vec3(x*20.,y*.12,t*2.));
   float foam=smoothstep(10.+8.*fn,0.,fdist)*step(0.,fdist)*(.6+.4*fn);
   foam=max(foam,smoothstep(.62,.8,fn)*exp(-pow((a2-reach)*6.,2.))*.8*smoothstep(0.,.5,depth));
+  // deeper water absorbs light, the shallow top is clear
+  col*=.72+.28*smoothstep(0.,.7,depth);
+  // a thin bright line where the surface catches the light, and glints on it
+  float rim=smoothstep(3.2,0.,abs(fdist))*(.45+.55*fn);
+  float glint=smoothstep(.74,.92,noise(vec3(x*38.,y*.35-t*1.5,t*3.)))*smoothstep(16.,0.,abs(fdist-4.));
+  col+=vec3(.55,.9,1.)*rim*.55+vec3(1.)*glint*.9;
+  // long streaks of foam trailing behind the crest
+  float lace=smoothstep(.6,.85,fbm(vec3(x*10.,y*.05,t*1.2-a2*2.)))*smoothstep(0.,.5,reach-a2)*smoothstep(22.,2.,fdist)*step(0.,fdist);
+  foam=max(foam,lace*.55);
   col=mix(col,vec3(.95,.99,1.),clamp(foam,0.,1.));
   // see-through: you can see the Pokémon behind the water
   float al=clamp(body*(.55+.3*depth+.5*foam),0.,1.)*smoothstep(0.,.3,power);
