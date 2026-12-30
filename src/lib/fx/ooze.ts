@@ -40,7 +40,7 @@ float fbm(vec3 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*noise(p);p=p*2.03+ve
 const float FLAT=.12;
 vec2 onGround(vec2 g){return (g-ground.xy)/vec2(1.,FLAT)/ground.z;}
 // how far a point on the ground is from the middle, with a wobbly edge
-float dist(vec2 g){vec2 q=onGround(g);return length(q)+(noise(vec3(q*1.7,t*.35))-.5)*.1;}
+float dist(vec2 g){vec2 q=onGround(g);return length(q)+(noise(vec3(normalize(q+1e-4)*2.4,t*.3))-.5)*.2;}
 // how high the sludge stands there: a thick wave on the edge, and a swell inside
 float wave(vec2 g){
   vec2 q=onGround(g);
@@ -48,7 +48,8 @@ float wave(vec2 g){
   float c=reach-.06;
   float w=exp(-pow((d-c)/(d>c?.04:.09),2.));   // a steep face outwards, a long slope inwards
   float ang=atan(q.y,q.x);
-  float var=.2+1.1*smoothstep(.25,.75,noise(vec3(cos(ang)*2.+3.,sin(ang)*2.,t*.5)));   // high in places, low in others
+  float var=.04+1.25*smoothstep(.4,.72,noise(vec3(cos(ang)*2.3+3.,sin(ang)*2.3,t*.4)));
+  var*=.6+.7*noise(vec3(cos(ang)*5.+8.,sin(ang)*5.,t*.5+2.));   // high in places, low in others
   float c2=reach*(.35+.2*sin(t*2.2));
   float w2=.35*exp(-pow((d-c2)/.1,2.))*smoothstep(.3,.9,reach);
   return hmax*(w*var+w2)*power*smoothstep(0.,.25,reach);
@@ -56,7 +57,7 @@ float wave(vec2 g){
 
 void main(){
   vec2 px=vec2(v.x,1.-v.y)*size;
-  vec3 deep=vec3(.2,.04,.34), mid=vec3(.45,.12,.65), bright=vec3(.78,.28,.92), pale=vec3(.96,.82,1.);
+  vec3 deep=vec3(.13,.03,.22), mid=vec3(.33,.09,.48), bright=vec3(.62,.22,.78), pale=vec3(.9,.7,.95);
   vec3 col=vec3(0.); float al=0.;
 
   // the pool: swirling sludge with bubbles
@@ -64,23 +65,26 @@ void main(){
   float d0=dist(px);
   float inPool=smoothstep(reach+.02,reach-.04,d0);
   if(inPool>0.){
-    float n=fbm(vec3(q*2.2+vec2(t*.12,0.),t*.15));
+    // the pool is seen at a slant, so a pattern in it is squashed into a few
+    // pixels of height; sampled at a lower rate across, it stays smooth
+    vec2 qt=vec2(q.x,q.y*.3);
+    float n=fbm(vec3(qt*1.5+vec2(t*.1,0.),t*.15));
     vec3 c=mix(deep,mid,n);
-    float vein=pow(1.-abs(fbm(vec3(q*3.,t*.2+4.))*2.-1.),6.);
-    c+=bright*vein*.35;
+    float vein=pow(1.-abs(fbm(vec3(qt*2.,t*.2+4.))*2.-1.),3.);
+    c+=bright*vein*.14;
     // bubbles: one per cell, they grow, shine and pop
-    vec2 p=q*4.5; vec2 cell=floor(p); vec2 f=fract(p)-.5;
+    vec2 p=vec2(q.x*3.2,q.y*1.6); vec2 cell=floor(p); vec2 f=fract(p)-.5;
     float r1=hash(vec3(cell,1.));
     vec2 ctr=(vec2(hash(vec3(cell,2.)),hash(vec3(cell,3.)))-.5)*.4;
     float phase=fract(t*.45+r1);
     float rad=.4*sin(phase*3.14159)*step(.3,r1);
     float bd=length(f-ctr);
-    float ring=smoothstep(.07,0.,abs(bd-rad));
+    float ring=smoothstep(.1,0.,abs(bd-rad));
     float fill=smoothstep(rad,rad-.04,bd);
     float spec=smoothstep(.07,0.,length(f-ctr-vec2(-.4,-.4)*rad))*step(bd,rad);
     float pop=smoothstep(.88,1.,phase)*step(.3,r1)*smoothstep(.08,0.,abs(bd-.4));
     c+=vec3(.9,.65,1.)*(ring*1.1+spec*1.2+pop*.7)+bright*fill*.45;
-    c+=bright*smoothstep(reach-.15,reach,d0)*.5;               // the rim glows
+    c+=bright*smoothstep(reach-.15,reach,d0)*.18;               // the rim glows
     col=c; al=inPool*.94;
   }
 
@@ -89,21 +93,21 @@ void main(){
   float cx=abs(px.x-ground.x)/ground.z;
   if(cx<1.5&&px.y>ground.y-FLAT*ground.z*1.5-hmax*1.5&&px.y<ground.y+FLAT*ground.z*1.5){
     // walk up from the ground; where the sludge stops is the surface we see
-    float stepZ=hmax*1.5/14.;
+    float stepZ=hmax*1.5/32.;
     float prev=wave(px), root=-1.;
-    for(int k=1;k<=14;k++){
+    for(int k=1;k<=32;k++){
       float z=float(k)*stepZ;
       float cur=wave(vec2(px.x,px.y+z))-z;
       if(prev>0.&&cur<=0.) root=z-stepZ+stepZ*prev/(prev-cur);   // between two steps, so no bands
       prev=cur;
     }
-    if(root>.8){
+    if(root>0.){
       float zr=clamp(root/hmax,0.,1.);
       vec3 c=mix(deep*1.3,mid*1.3,smoothstep(0.,.5,zr));
-      c=mix(c,bright,smoothstep(.4,1.,zr));
-      c+=mid*(noise(vec3(px*.06,t*.3))-.4)*.6;
-      c=mix(c,vec3(.9,.55,1.),smoothstep(.75,1.,zr)*.6);     // a shiny crest
-      float on=smoothstep(.8,3.,root);      // it fades in as it rises out of the pool
+      c=mix(c,bright,smoothstep(.4,1.,zr)*.6);
+      c+=mid*(fbm(vec3(px*.09,t*.3))-.45)*1.1;
+      c=mix(c,vec3(.8,.5,.9),smoothstep(.75,1.,zr)*.18);     // a shiny crest
+      float on=smoothstep(0.,3.,root);      // it fades in as it rises out of the pool
       col=mix(col,c,on); al=mix(al,.97,on);
     }
   }

@@ -20,7 +20,7 @@ const poison: FxEffect = {
     // The pool grows slowly and stays within the foot of the hologram.
     const reachAt = (t: number) => clamp((t - 0.15) / 2.6) * 0.95;
     // The wave on the edge stays low: a thick swell, not a wall.
-    const waveHeight = ground.halfWidth * 0.11;
+    const waveHeight = ground.halfWidth * 0.075;
 
     // Bubbles that rise out of the pool, wobble up and pop.
     const bubbles = Array.from({ length: 22 }, () => ({
