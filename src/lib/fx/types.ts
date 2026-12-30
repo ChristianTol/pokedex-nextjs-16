@@ -27,6 +27,8 @@ export type FxParts = {
 export type FxEffect = {
   /** Seconds. */
   duration: number;
+  /** Slow-motion factor: 1.3 plays the effect 30% slower. Default 1. */
+  pace?: number;
   create(
     width: number,
     height: number,

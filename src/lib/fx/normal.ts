@@ -9,6 +9,7 @@ import type { FxEffect } from "./types";
  */
 const normal: FxEffect = {
   duration: 4.0,
+  pace: 1.25,
   create(w, h, { stage, sprite, ground: given }) {
     // The ground is the disc of the hologram; without it the bottom middle.
     const ground = given ?? {

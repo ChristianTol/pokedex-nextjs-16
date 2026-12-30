@@ -4,6 +4,7 @@ import type { FxEffect } from "./types";
 /** Water: a wave of water rolls out over the ground under the Pokémon. */
 const water: FxEffect = {
   duration: 3.6,
+  pace: 1.3,
   dispose: releaseTide,
   create(w, h, { stage, ground: given }) {
     // Phones draw the water smaller and scale it up: less memory, less heat.

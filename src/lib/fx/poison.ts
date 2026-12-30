@@ -4,6 +4,7 @@ import type { FxEffect } from "./types";
 /** Poison: a pool of toxic sludge spreads over the ground and bubbles. */
 const poison: FxEffect = {
   duration: 4.8,
+  pace: 1.25,
   dispose: releaseOoze,
   create(w, h, { ground: given }) {
     // Phones draw the sludge smaller and scale it up: less memory, less heat.

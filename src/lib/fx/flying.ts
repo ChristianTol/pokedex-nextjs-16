@@ -6,6 +6,7 @@ import type { FxEffect } from "./types";
  */
 const flying: FxEffect = {
   duration: 3.6,
+  pace: 1.25,
   create(w, h, { ground: given }) {
     // The ground is the disc of the hologram; without it the bottom middle.
     const ground = given ?? {

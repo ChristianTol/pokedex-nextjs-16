@@ -3,7 +3,8 @@ import type { FxEffect } from "./types";
 
 /** Electric: shockwaves of lightning spread from the Pokémon. */
 const electric: FxEffect = {
-  duration: 3.0,
+  duration: 3.2,
+  pace: 1.9,
   dispose: releaseShock,
   create(w, h, { stage, sprite, ground: given }) {
     // Phones draw the lightning smaller and scale it up: less memory, less heat.
@@ -43,8 +44,8 @@ const electric: FxEffect = {
     let hit = false;
 
     return (c, t) => {
-      const p1 = clamp((t - 0.12) / 0.95);
-      const p2 = clamp((t - 0.95) / 1.0);
+      const p1 = clamp((t - 0.12) / 1.4);
+      const p2 = clamp((t - 1.2) / 1.5);
 
       // The flash of the first hit.
       if (t < 0.3) {
@@ -86,9 +87,9 @@ const electric: FxEffect = {
       }
 
       // Crackling arcs around the Pokémon, until the waves have passed.
-      const crackle = clamp((t - 0.1) / 0.2) * (1 - clamp((t - 2.0) / 0.8));
+      const crackle = clamp((t - 0.1) / 0.2) * (1 - clamp((t - 2.2) / 0.8));
       if (crackle > 0) {
-        if (t - arcsAt > 1 / 16) {
+        if (t - arcsAt > 1 / 32) {
           arcsAt = t;
           makeArcs();
         }

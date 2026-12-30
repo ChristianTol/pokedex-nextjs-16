@@ -11,6 +11,7 @@ type Bolt = { pts: [number, number][]; main: boolean };
  */
 const ghost: FxEffect = {
   duration: 4.0,
+  pace: 1.3,
   dispose: releasePlasma,
   create(w, h, { stage, sprite, beam, ground: given }) {
     // The ground is the disc of the hologram; without it the bottom middle.

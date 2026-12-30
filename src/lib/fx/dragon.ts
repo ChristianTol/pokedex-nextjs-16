@@ -8,6 +8,7 @@ import type { FxEffect } from "./types";
  */
 const dragon: FxEffect = {
   duration: 4.4,
+  pace: 1.25,
   create(w, h, { stage, ground: given }) {
     // The ground is the disc of the hologram; without it the bottom middle.
     const ground = given ?? {
@@ -43,6 +44,27 @@ const dragon: FxEffect = {
         sparks: Array.from({ length: big ? 28 : 12 }, () => ({
           a: rnd(0, Math.PI * 2),
           v: rnd(50, big ? 220 : 130),
+        })),
+        // tongues of blue fire that rise from the impact
+        blue: Array.from({ length: big ? 24 : 6 }, () => ({
+          dx: rnd(-1, 1),
+          hgt: rnd(0.45, 1),
+          wid: rnd(0.7, 1.3),
+          lean: rnd(-1, 1),
+          phase: rnd(0, 6),
+          delay: rnd(0, 0.25),
+        })),
+        // embers and rays of the blast
+        rise: Array.from({ length: big ? 46 : 8 }, () => ({
+          dx: rnd(-1, 1),
+          v: rnd(40, 150),
+          drift: rnd(-1, 1),
+          size: rnd(0.8, 2),
+          phase: rnd(0, 6),
+        })),
+        rays: Array.from({ length: big ? 16 : 0 }, (_, i) => ({
+          a: (i / 16) * Math.PI * 2 + rnd(-0.12, 0.12),
+          len: rnd(0.6, 1.2),
         })),
         flames: Array.from({ length: big ? 8 : 4 }, () => ({
           dx: rnd(-1, 1),
@@ -85,6 +107,40 @@ const dragon: FxEffect = {
         c.moveTo(x - ws, y);
         c.quadraticCurveTo(x - ws * 1.1 + wobble, y - hs * 0.5, x + wobble * 1.6, y - hs);
         c.quadraticCurveTo(x + ws * 1.1 + wobble, y - hs * 0.5, x + ws, y);
+        c.closePath();
+        c.fill();
+      }
+    }
+
+    /** A tongue of blue fire: dark blue edge, cyan body, white core, a split, flickering tip. */
+    function blueFlame(
+      c: CanvasRenderingContext2D,
+      x: number,
+      y: number,
+      hh: number,
+      ww: number,
+      a: number,
+      sway: number,
+      flick: number,
+    ) {
+      for (const [scale, hs, from, mid, to] of [
+        [1, 1, "40,70,255", "70,160,255", "150,225,255"],
+        [0.62, 0.8, "90,190,255", "160,235,255", "235,252,255"],
+        [0.26, 0.5, "150,215,255", "200,240,255", "235,250,255"],
+      ] as const) {
+        const H = hh * hs;
+        const W = ww * scale;
+        const g = c.createLinearGradient(x, y, x, y - H);
+        g.addColorStop(0, `rgba(${from},${a})`);
+        g.addColorStop(0.5, `rgba(${mid},${a * 0.9})`);
+        g.addColorStop(1, `rgba(${to},0)`);
+        c.fillStyle = g;
+        c.beginPath();
+        c.moveTo(x - W, y);
+        c.quadraticCurveTo(x - W * 1.15 + sway * 0.4, y - H * 0.45, x + sway * 0.8 - W * 0.25, y - H * (0.8 + 0.08 * flick));
+        c.lineTo(x + sway * 1.2, y - H);
+        c.lineTo(x + sway * 0.8 + W * 0.3, y - H * (0.75 - 0.08 * flick));
+        c.quadraticCurveTo(x + W * 1.15 + sway * 0.4, y - H * 0.45, x + W, y);
         c.closePath();
         c.fill();
       }
@@ -304,6 +360,58 @@ const dragon: FxEffect = {
           const hh = f.hgt * (m.big ? 105 : 46) * Math.sin(fq * Math.PI) * (0.8 + 0.2 * flick);
           flame(c, m.tx + f.dx * R * (m.big ? 0.7 : 0.5), m.ty, hh, (m.big ? 15 : 8) * (1 - fq * 0.5), 0.85 * (1 - fq), flick * 3);
         });
+        // blue fire: a bloom, rays, tongues of flame and rising embers
+        {
+          const bq = clamp(a / life);
+          const grow = Math.sin(clamp(a / (life * 0.8)) * Math.PI);
+          const bloomR = R * (m.big ? 0.75 : 0.5);
+          const bg = c.createRadialGradient(m.tx, m.ty - bloomR * 0.25, 0, m.tx, m.ty - bloomR * 0.25, bloomR);
+          bg.addColorStop(0, `rgba(190,230,255,${0.4 * grow})`);
+          bg.addColorStop(0.35, `rgba(60,140,255,${0.3 * grow})`);
+          bg.addColorStop(1, "rgba(30,60,255,0)");
+          c.fillStyle = bg;
+          c.beginPath();
+          c.arc(m.tx, m.ty - bloomR * 0.25, bloomR, 0, 7);
+          c.fill();
+          for (const ray of m.rays) {
+            const rl = bloomR * 1.5 * ray.len * clamp(a / 0.25) * (1 - bq);
+            const rx = m.tx + Math.cos(ray.a) * rl;
+            const ry = m.ty - bloomR * 0.25 + Math.sin(ray.a) * rl * 0.7;
+            const rg = c.createLinearGradient(m.tx, m.ty, rx, ry);
+            rg.addColorStop(0, `rgba(200,235,255,${0.7 * (1 - bq)})`);
+            rg.addColorStop(1, "rgba(60,120,255,0)");
+            c.strokeStyle = rg;
+            c.lineWidth = 1.5;
+            c.beginPath();
+            c.moveTo(m.tx, m.ty - bloomR * 0.25);
+            c.lineTo(rx, ry);
+            c.stroke();
+          }
+          m.blue.forEach((b, i) => {
+            const bt = clamp((a - b.delay) / (life * 0.8));
+            if (bt <= 0 || bt >= 1) return;
+            const flick = Math.sin(a * 28 + b.phase + i);
+            const hh = b.hgt * (m.big ? 120 : 52) * Math.sin(bt * Math.PI) ** 0.8 * (0.85 + 0.15 * flick);
+            blueFlame(
+              c,
+              m.tx + b.dx * R * (m.big ? 0.85 : 0.6),
+              m.ty + Math.abs(b.dx) * 3,
+              hh,
+              (m.big ? 14 : 7) * b.wid * (1 - bt * 0.4),
+              0.4 * (1 - bt ** 2),
+              b.lean * 10 * bt + flick * 3,
+              flick,
+            );
+          });
+          for (const e of m.rise) {
+            const ex = m.tx + e.dx * R * 0.7 + Math.sin(a * 6 + e.phase) * 6 * e.drift;
+            const ey = m.ty - e.v * a * (1 - bq * 0.4);
+            c.fillStyle = `rgba(${bq < 0.4 ? "200,235,255" : "110,170,255"},${(1 - bq) * (0.6 + 0.4 * Math.sin(a * 30 + e.phase))})`;
+            c.beginPath();
+            c.arc(ex, ey, e.size * (1 - bq * 0.5), 0, 7);
+            c.fill();
+          }
+        }
         // the big one: a ring of dragon fire rolls over the ground
         if (m.big && a > 0.05) {
           const rq = clamp((a - 0.05) / 1.3);

@@ -8,6 +8,7 @@ import type { FxEffect } from "./types";
  */
 const fighting: FxEffect = {
   duration: 3.8,
+  pace: 1.35,
   create(w, h, { stage, sprite, ground: given }) {
     // The ground is the disc of the hologram; without it the bottom middle.
     const ground = given ?? {

@@ -9,7 +9,7 @@ import type { FxEffect } from "./types";
  * Finally crystals of ice fall from above onto the new ice.
  */
 const ice: FxEffect = {
-  duration: 4.8,
+  duration: 8.6,
   dispose: releaseSnow,
   create(w, h, { stage, ground: given }) {
     // Phones draw the mist smaller and scale it up: less memory, less heat.
@@ -48,7 +48,7 @@ const ice: FxEffect = {
     const shards = Array.from({ length: EVEN + 10 }, (_, i) => {
       const size = rnd(7, 18) * unit;
       return {
-        born: rnd(2.3, 3.4),
+        born: rnd(3.1, 4.2),
         fall: rnd(0.5, 0.7),
         x:
           ground.x +
@@ -360,8 +360,8 @@ const ice: FxEffect = {
 
     return (c, t) => {
       const front = frontAt(t);
-      const power = clamp(t / 0.25) * (1 - clamp((t - 4.1) / 0.7));
-      const fade = 1 - clamp((t - 4.1) / 0.7);
+      const power = clamp(t / 0.25) * (1 - clamp((t - 7.8) / 0.8));
+      const fade = 1 - clamp((t - 7.8) / 0.8);
 
       // A cold glow on the ground once the ice arrives.
       const arrive = clamp((front - 0.7) / 0.4) * power;

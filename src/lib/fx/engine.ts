@@ -81,7 +81,7 @@ export function createFX(canvas: HTMLCanvasElement, parts: FxParts = {}): Fx {
         };
         const frame = (now: number) => {
           start ??= now;
-          const t = (now - start) / 1000;
+          const t = (now - start) / 1000 / (effect.pace ?? 1);
           if (cancelled || t >= effect.duration) {
             finish();
             return;

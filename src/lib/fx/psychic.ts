@@ -7,7 +7,7 @@ import type { FxEffect } from "./types";
  * prismatic rings throws them out.
  */
 const psychic: FxEffect = {
-  duration: 4.6,
+  duration: 6.9,
   dispose: releasePulse,
   create(w, h, { sprite, ground: given }) {
     // Phones draw the pulses smaller and scale them up: less memory, less heat.
@@ -180,11 +180,11 @@ const psychic: FxEffect = {
     }
 
     return (c, t) => {
-      const power = clamp(t / 0.5) * (1 - clamp((t - 3.9) / 0.65));
+      const power = clamp(t / 0.5) * (1 - clamp((t - 6.0) / 0.75));
 
       // The Pokémon floats up, and gets a purple glow while it is held.
       const held =
-        ease((t - 0.5) / 1.0) * (1 - ease((t - 3.3) / 0.9));
+        ease((t - 0.5) / 1.0) * (1 - ease((t - 3.6) / 2.2));
       if (sprite) {
         sprite.style.translate = `0 ${-lift * held}px`;
         sprite.style.filter =
@@ -259,9 +259,9 @@ const psychic: FxEffect = {
 
       // The prismatic pulses: one at the end of the orbit, with two after it.
       const p: [number, number, number] = [
-        clamp((t - PULSE_AT) / 1.0),
-        clamp((t - PULSE_AT - 0.22) / 1.0),
-        clamp((t - PULSE_AT - 0.44) / 1.0),
+        clamp((t - PULSE_AT) / 2.5),
+        clamp((t - PULSE_AT - 0.4) / 2.5),
+        clamp((t - PULSE_AT - 0.8) / 2.5),
       ];
       if (p[0] > 0) {
         const img = getPulse()?.render(Math.round(w * quality), Math.round(h * quality), {

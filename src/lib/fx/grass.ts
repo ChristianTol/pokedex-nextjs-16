@@ -4,6 +4,7 @@ import type { FxEffect } from "./types";
 /** Grass: Petal Dance. A whirlwind of petals climbs around the Pokémon. */
 const grass: FxEffect = {
   duration: 3.8,
+  pace: 1.25,
   dispose: releasePetals,
   create(w, h, { stage, ground: given }) {
     // Phones draw the petals smaller and scale them up: less memory, less heat.

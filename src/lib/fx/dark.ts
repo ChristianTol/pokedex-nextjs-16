@@ -5,11 +5,11 @@ import type { FxEffect } from "./types";
  * Dark: a dark pulse. The light dims, black rings of smoke with a violet edge
  * spread from the Pokémon, and dark motes rise from the ground. Before the
  * first ring leaves, dark energy is drawn into the Pokémon and gathers in a
- * black orb; every pulse flashes violet, cracks of light run over the ground
- * and strands of black smoke curl up from the pool.
+ * black orb; every pulse flashes violet, cracks of light run over the ground.
  */
 const dark: FxEffect = {
-  duration: 3.8,
+  duration: 3.9,
+  pace: 1.3,
   dispose: releaseDusk,
   create(w, h, { stage, sprite, ground: given }) {
     // Phones draw the smoke smaller and scale it up: less memory, less heat.
@@ -26,11 +26,11 @@ const dark: FxEffect = {
     const FLAT = 0.14;
     const cx = ground.x;
     const cy = ground.y - ground.height * 1.15;
-    const START = 0.45; // when the first ring leaves
+    const START = 0.9; // when the first ring leaves
 
     // Dark motes that rise from the ground and fade.
     const motes = Array.from({ length: 34 }, () => ({
-      born: rnd(0.3, 2.6),
+      born: rnd(0.3, 3.2),
       x: ground.x + rnd(-1, 1) * ground.halfWidth * 0.9,
       rise: rnd(0.6, 1.8) * ground.height,
       size: rnd(1.5, 4),
@@ -63,21 +63,11 @@ const dark: FxEffect = {
       }
       return pts;
     });
-    // Strands of black smoke that curl up from the pool.
-    const strands = Array.from({ length: 16 }, () => ({
-      a: rnd(0, TAU),
-      rr: rnd(0.4, 0.98),
-      born: rnd(0.3, 2.6),
-      life: rnd(1.2, 1.9),
-      height: rnd(0.5, 1.2) * ground.height,
-      width: rnd(4, 8) * unit,
-      sway: rnd(0, 6),
-    }));
     let shaken = false;
 
     return (c, t) => {
       // How much the light is dimmed: in quickly, out slowly.
-      const dim = clamp(t / 0.45) * (1 - clamp((t - 2.7) / 1.0));
+      const dim = clamp(t / 0.45) * (1 - clamp((t - 3.1) / 0.7));
 
       // The Pokémon goes dark, with a violet rim of light.
       if (sprite) {
@@ -206,7 +196,7 @@ const dark: FxEffect = {
       // Each pulse leaves with a violet flash and a ring of light that is
       // gone quickly: round round the Pokémon, flat on the ground.
       for (let i = 0; i < 3; i++) {
-        const k = clamp((t - START - i * 0.4) / 0.45);
+        const k = clamp((t - START - i * 0.5) / 0.45);
         if (k <= 0 || k >= 1) continue;
         c.save();
         c.globalCompositeOperation = "lighter";
@@ -227,9 +217,9 @@ const dark: FxEffect = {
 
       // The three pulses of smoke.
       const p: [number, number, number] = [
-        clamp((t - START) / 1.2),
-        clamp((t - START - 0.4) / 1.2),
-        clamp((t - START - 0.8) / 1.2),
+        clamp((t - START) / 1.8),
+        clamp((t - START - 0.5) / 1.8),
+        clamp((t - START - 1.0) / 1.8),
       ];
       if (p[0] > 0) {
         const img = getDusk()?.render(Math.round(w * quality), Math.round(h * quality), {
@@ -258,36 +248,6 @@ const dark: FxEffect = {
         c.arc(x, y, m.size, 0, 7);
         c.fill();
       }
-
-      // Strands of black smoke curl up from the pool, with a violet edge.
-      c.save();
-      c.lineCap = "round";
-      for (const st of strands) {
-        const age = (t - st.born) / st.life;
-        if (age < 0 || age > 1) continue;
-        const bx = ground.x + Math.cos(st.a) * ground.halfWidth * st.rr * 0.9;
-        const by = ground.y + Math.sin(st.a) * ground.halfWidth * st.rr * FLAT;
-        for (const [pass, wide] of [[0, 1.7], [1, 1]] as const) {
-          let px = bx;
-          let py = by;
-          for (let n = 1; n <= 9; n++) {
-            const q = n / 9;
-            if (q > Math.min(1, age * 1.6)) break;
-            const x = bx + Math.sin(q * 5 + st.sway + t * 1.5) * 9 * q;
-            const y = by - q * st.height * ease(age * 1.4);
-            const al = Math.sin(age * Math.PI) * (1 - q * 0.7);
-            c.strokeStyle = pass === 0 ? `rgba(150,70,235,${0.4 * al})` : `rgba(6,0,14,${0.9 * al})`;
-            c.lineWidth = st.width * wide * (1 - q * 0.8);
-            c.beginPath();
-            c.moveTo(px, py);
-            c.lineTo(x, y);
-            c.stroke();
-            px = x;
-            py = y;
-          }
-        }
-      }
-      c.restore();
 
       if (!shaken && t > START) {
         shaken = true;

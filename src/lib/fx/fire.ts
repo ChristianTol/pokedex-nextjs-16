@@ -4,6 +4,7 @@ import type { FxEffect } from "./types";
 /** Fire: a wave of flames rolls out over the ground under the Pokémon. */
 const fire: FxEffect = {
   duration: 3.4,
+  pace: 1.3,
   dispose: releaseFlame,
   create(w, h, { stage, ground: given }) {
     // Phones draw the flames smaller and scale them up: less memory, less heat.
