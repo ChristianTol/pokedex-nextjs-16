@@ -1,4 +1,4 @@
-import { sparkle, speedLines, starburst } from "./shapes";
+import { sparkle } from "./shapes";
 import type { FxEffect } from "./types";
 
 /**
@@ -66,6 +66,12 @@ const normal: FxEffect = {
       y: cy + rnd(-1, 1) * ground.height * 0.9,
       born: rnd(0.05, 0.6),
       size: rnd(9, 18) * unit,
+    }));
+    const billows = Array.from({ length: 12 }, () => ({
+      a: rnd(0, TAU),
+      off: rnd(0.05, 0.5),
+      size: rnd(0.28, 0.5),
+      delay: rnd(0, 0.12),
     }));
     let burst = false;
 
@@ -219,10 +225,37 @@ const normal: FxEffect = {
         }
         const e = ease(a / 0.28);
         const al = (1 - clamp(a / 0.7)) * fade;
-        // two stars, turned against each other, and speed lines
-        starburst(c, cx, cy, ground.halfWidth * 0.62 * e, al, "255,150,60", 14, 0.4, a * 0.4);
-        starburst(c, cx, cy, ground.halfWidth * 0.42 * e, al * 0.9, "255,190,110", 10, 0.5, -a * 0.6);
-        speedLines(c, cx, cy, ground.height * 0.25, Math.min(w, h) * 0.46 * e, 32, 0.7 * al, "255,236,200", 3);
+        // a soft fireball: overlapping billows of warm light that swell, then thin out
+        for (const b of billows) {
+          const k = clamp((a - b.delay) / 0.9);
+          if (k <= 0 || k >= 1) continue;
+          const ee = ease(k);
+          const x = cx + Math.cos(b.a) * ground.halfWidth * b.off * ee;
+          const y = cy + Math.sin(b.a) * ground.halfWidth * b.off * ee * 0.85;
+          const r = ground.halfWidth * b.size * (0.4 + 0.6 * ee);
+          const bg = c.createRadialGradient(x, y, 0, x, y, r);
+          bg.addColorStop(0, `rgba(255,240,205,${0.75 * (1 - k) ** 1.3})`);
+          bg.addColorStop(0.5, `rgba(255,175,90,${0.4 * (1 - k) ** 1.3})`);
+          bg.addColorStop(1, "rgba(220,110,50,0)");
+          c.fillStyle = bg;
+          c.beginPath();
+          c.arc(x, y, r, 0, TAU);
+          c.fill();
+        }
+        // a few long, soft rays
+        for (let i = 0; i < 10; i++) {
+          const ang = (i / 10) * TAU + 0.3;
+          const len = ground.halfWidth * (0.9 + 0.5 * Math.sin(i * 3.1)) * e;
+          const rg = c.createLinearGradient(cx, cy, cx + Math.cos(ang) * len, cy + Math.sin(ang) * len * 0.85);
+          rg.addColorStop(0, `rgba(255,235,195,${0.4 * al})`);
+          rg.addColorStop(1, "rgba(255,170,90,0)");
+          c.strokeStyle = rg;
+          c.lineWidth = i % 2 ? 2 : 4;
+          c.beginPath();
+          c.moveTo(cx, cy);
+          c.lineTo(cx + Math.cos(ang) * len, cy + Math.sin(ang) * len * 0.85);
+          c.stroke();
+        }
         // rings: round, and flat over the ground
         for (let i = 0; i < 3; i++) {
           const k = clamp((a - i * 0.12) / 0.8);

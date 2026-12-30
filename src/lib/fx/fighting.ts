@@ -56,7 +56,7 @@ const fighting: FxEffect = {
       return pts;
     });
     // A fiery aura: soft tongues of fire that rise along the Pokémon.
-    const aura = Array.from({ length: 95 }, () => {
+    const aura = Array.from({ length: 34 }, () => {
       const side = rnd(-1, 1);
       return {
         x: cx + side * ground.halfWidth * 0.55,
@@ -64,7 +64,7 @@ const fighting: FxEffect = {
         born: rnd(0, 3),
         life: rnd(0.6, 1.1),
         rise: rnd(0.5, 1.0) * ground.height,
-        size: rnd(14, 26) * unit,
+        size: rnd(9, 16) * unit,
         sway: rnd(0, 6),
       };
     });
@@ -139,7 +139,7 @@ const fighting: FxEffect = {
       if (sprite) {
         sprite.style.translate = jolt > 0 ? `${Math.sin(t * 200) * 4 * jolt}px ${Math.cos(t * 170) * 2 * jolt}px` : "";
         const glow = clamp(t / 0.3) * fade;
-        sprite.style.filter = glow > 0.02 ? `drop-shadow(0 0 ${8 + 8 * jolt}px rgba(255,80,30,${0.9 * glow})) drop-shadow(0 0 3px rgba(255,170,80,${0.8 * glow})) brightness(${1 + 0.5 * jolt})` : "";
+        sprite.style.filter = glow > 0.02 ? `drop-shadow(0 0 ${5 + 6 * jolt}px rgba(255,90,40,${0.4 * glow + 0.3 * jolt * glow})) brightness(${1 + 0.5 * jolt})` : "";
       }
 
       c.save();
@@ -149,7 +149,7 @@ const fighting: FxEffect = {
       c.translate(ground.x, ground.y);
       c.scale(1, 0.15);
       const gg = c.createRadialGradient(0, 0, 0, 0, 0, ground.halfWidth * 1.2);
-      gg.addColorStop(0, `rgba(255,80,40,${(0.3 + 0.15 * jolt) * spirit})`);
+      gg.addColorStop(0, `rgba(255,80,40,${(0.16 + 0.15 * jolt) * spirit})`);
       gg.addColorStop(1, "rgba(220,40,20,0)");
       c.fillStyle = gg;
       c.beginPath();
@@ -168,8 +168,8 @@ const fighting: FxEffect = {
         c.save();
         c.translate(x, y);
         const fg = c.createRadialGradient(0, ry * 0.2, 0, 0, 0, ry);
-        fg.addColorStop(0, `rgba(255,235,180,${1 * e * spirit})`);
-        fg.addColorStop(0.4, `rgba(255,130,40,${0.85 * e * spirit})`);
+        fg.addColorStop(0, `rgba(255,235,180,${0.55 * e * spirit})`);
+        fg.addColorStop(0.4, `rgba(255,130,40,${0.4 * e * spirit})`);
         fg.addColorStop(1, "rgba(220,30,10,0)");
         c.scale(rx / ry, 1);
         c.fillStyle = fg;
