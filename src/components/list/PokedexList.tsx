@@ -48,6 +48,7 @@ import {
 import { STATS_INDEX } from "@/lib/pokedex/list/stats-data";
 import { Select } from "@/components/Select";
 import { FilterBar } from "./FilterBar";
+import { OffscreenGate } from "./OffscreenGate";
 import { PokemonCard } from "./PokemonCard";
 import { ScrollToTopButton } from "./ScrollToTopButton";
 import { PokemonModal } from "@/components/detail/PokemonModal";
@@ -447,25 +448,31 @@ export function PokedexList({ entries, types, regions }: Props) {
                   ),
                 )
               : visible.map((entry, index) => (
-                  <PokemonCard
+                  // Cards far off screen are swapped for an empty box of the
+                  // same shape (3:4), to keep the memory of a long list low.
+                  <OffscreenGate
                     key={entry.id}
-                    entry={entry}
-                    eager={index < EAGER_CARD_COUNT}
-                    types={summaries[entry.id]?.types}
-                    names={summaries[entry.id]?.names}
-                    typesLoading={!summaries[entry.id] && !failed}
-                    nameLoading={
-                      hasLocalizedNames(language) &&
-                      !summaries[entry.id]?.names &&
-                      !failed
-                    }
-                    onSelect={openPokemon}
-                    favorite={favoriteIds.has(entry.id)}
-                    onToggleFavorite={toggleFavorite}
-                    shiny={shinyIds.has(entry.id)}
-                    onToggleShiny={toggleCardShiny}
-                    statText={statText(entry.id)}
-                  />
+                    placeholderClassName="aspect-[3/4]"
+                  >
+                    <PokemonCard
+                      entry={entry}
+                      eager={index < EAGER_CARD_COUNT}
+                      types={summaries[entry.id]?.types}
+                      names={summaries[entry.id]?.names}
+                      typesLoading={!summaries[entry.id] && !failed}
+                      nameLoading={
+                        hasLocalizedNames(language) &&
+                        !summaries[entry.id]?.names &&
+                        !failed
+                      }
+                      onSelect={openPokemon}
+                      favorite={favoriteIds.has(entry.id)}
+                      onToggleFavorite={toggleFavorite}
+                      shiny={shinyIds.has(entry.id)}
+                      onToggleShiny={toggleCardShiny}
+                      statText={statText(entry.id)}
+                    />
+                  </OffscreenGate>
                 ))}
           </div>
           {/* Loading more happens ahead of the scroll position (see
