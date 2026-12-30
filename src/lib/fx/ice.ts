@@ -43,12 +43,16 @@ const ice: FxEffect = {
 
     // The crystals fall from above onto the foot, one after the other, and bounce.
     const unit = Math.max(ground.height / 110, 0.7);
-    const shards = Array.from({ length: 22 }, () => {
+    // 38 spread evenly over the foot, so no side stays empty, and 10 more on the right.
+    const EVEN = 38;
+    const shards = Array.from({ length: EVEN + 10 }, (_, i) => {
       const size = rnd(7, 18) * unit;
       return {
         born: rnd(2.3, 3.4),
         fall: rnd(0.5, 0.7),
-        x: ground.x + rnd(-0.88, 0.88) * ground.halfWidth,
+        x:
+          ground.x +
+          (i < EVEN ? ((i + rnd(0, 1)) / EVEN) * 1.76 - 0.88 : rnd(0.1, 0.9)) * ground.halfWidth,
         dy: rnd(-7, 9) * unit,
         drift: rnd(-25, 25),
         len: size * rnd(1.5, 2.3),
