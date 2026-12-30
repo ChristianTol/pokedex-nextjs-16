@@ -36,6 +36,7 @@ float noise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
   return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
              mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float h1(float n){return fract(sin(n*127.1)*43758.5453);}
+float ym=0., yh=0.; // how yellow the current wave is, and the yellow collected
 float glow(float d,float w){float x=d/w;return 1./(1.+x*x);}
 
 // a ring of lightning: three strands that jitter a few times per frame-second
@@ -47,7 +48,10 @@ void ring(float dist, vec2 dir, float seed, float amp, float k, inout float core
     float n2=noise(vec3(dir*9.+fi*2., tq*1.7+fi+seed));
     float dd=dist+(n-.5)*amp+(n2-.5)*amp*.4;
     core+=k*glow(dd,1.3);
-    halo+=k*.55*glow(dd,6.);
+    // one strand of the three is yellow, the others stay white and blue
+    float y=clamp((i==1?.95:.1)+ym*.3,0.,1.);
+    halo+=k*.55*glow(dd,6.)*(1.-y);
+    yh+=k*.7*glow(dd,6.)*y;
     aura+=k*.22*glow(dd,26.);
   }
 }
@@ -64,7 +68,9 @@ void bolts(vec2 q, float d, float R, float e, float k, float seed, inout float c
     float lat=ds*d+jag;
     float mask=smoothstep(R+4.,R-10.,d)*smoothstep(6.,26.,d);
     core+=k*.9*mask*glow(lat,1.5);
-    halo+=k*.6*mask*glow(lat,5.5);
+    float yb=mod(fi,2.)<1.?.85:.1;
+    halo+=k*.6*mask*glow(lat,5.5)*(1.-yb);
+    yh+=k*.75*mask*glow(lat,5.5)*yb;
     aura+=k*.22*mask*glow(lat,22.);
   }
 }
@@ -75,11 +81,12 @@ void main(){
   vec2 q=px-cc; float d=length(q); vec2 dir=q/max(d,1.);
   // the same ring on the ground: flattened, as seen at an angle
   vec2 qg=(px-ground.xy)/vec2(1.,.3); float dg=length(qg); vec2 dirg=qg/max(dg,1.);
-  float core=0., halo=0., aura=0.;
+  float core=0., halo=0., aura=0.; yh=0.;
   for(int w=0;w<2;w++){
     float p=w==0?p1:p2;
     float weight=w==0?1.:.65;
     float seed=float(w)*17.;
+    ym=w==0?.3:.5;
     if(p>0.&&p<1.){
       float e=1.-pow(1.-p,3.);
       float R=rmax*e*(w==0?1.:.85);
@@ -90,10 +97,12 @@ void main(){
       bolts(q,d,R,e,k,seed,core,halo,aura);
     }
   }
+  yh=clamp(yh,0.,1.5);
   core=clamp(core,0.,1.5); halo=clamp(halo,0.,1.5); aura=clamp(aura,0.,1.2);
-  // a white-blue core, a light blue glow around it, and a wide yellow aura
-  vec3 col=vec3(.92,.97,1.)*core+vec3(.3,.62,1.)*halo*1.2
-    +vec3(1.,.74,.14)*max(aura*1.35-halo,0.);   // the yellow only shows where the blue has faded
+  // a white-blue core, blue and yellow glows (every ring mixes them), and a wide yellow aura
+  vec3 col=vec3(.95,.97,.95)*core*.8+vec3(.3,.62,1.)*halo*1.7
+    +vec3(1.,.78,.15)*yh*2.2
+    +vec3(1.,.74,.14)*max(aura*.9-halo,0.);   // the yellow only shows where the blue has faded
   float a=clamp(max(col.r,max(col.g,col.b)),0.,1.);
   gl_FragColor=vec4(min(col,vec3(a)),a);
 }`;
