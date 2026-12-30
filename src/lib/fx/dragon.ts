@@ -1,4 +1,5 @@
 import type { FxEffect } from "./types";
+import { softFlash } from "./shapes";
 
 /**
  * Dragon: Draco Meteor. The sky glows blue-violet and meteors of dragon fire
@@ -318,8 +319,7 @@ const dragon: FxEffect = {
           navigator.vibrate?.(25);
         }
         if (m.big && a < 0.08) {
-          c.fillStyle = `rgba(190,190,255,${0.5 * (1 - a / 0.08)})`;
-          c.fillRect(0, 0, w, h);
+          softFlash(c, w, h, "190,190,255", 0.5 * (1 - a / 0.08));
           if (a < 0.05) {
             stage?.animate(
               [0, -8, 8, -6, 5, -3, 2, 0].map((x) => ({ transform: `translateX(${x}px)` })),

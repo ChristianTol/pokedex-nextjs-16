@@ -1,4 +1,5 @@
 import { getPlasma, releasePlasma } from "./plasma";
+import { softFlash } from "./shapes";
 import type { FxEffect } from "./types";
 
 type Bolt = { pts: [number, number][]; main: boolean };
@@ -415,8 +416,7 @@ const ghost: FxEffect = {
         const reach = ground.halfWidth * 1.1;
         // the whole scene dims for a moment, as if the light is sucked in
         if (a < 0.6) {
-          c.fillStyle = `rgba(14,2,32,${0.5 * Math.sin(clamp(a / 0.6) * Math.PI) * fade})`;
-          c.fillRect(0, 0, w, h);
+          softFlash(c, w, h, "14,2,32", 0.5 * Math.sin(clamp(a / 0.6) * Math.PI) * fade);
         }
         // a sphere of black void that swells and tears: ragged, with a violet edge
         {
@@ -517,8 +517,7 @@ const ghost: FxEffect = {
         // the core flash: sickly pale violet
         glow(c, cx, cy, reach * (0.3 + 0.8 * e), `rgba(235,200,255,${0.9 * f ** 2})`, "rgba(110,30,220,0)");
         if (a < 0.1) {
-          c.fillStyle = `rgba(200,140,255,${0.45 * (1 - a / 0.1)})`;
-          c.fillRect(0, 0, w, h);
+          softFlash(c, w, h, "200,140,255", 0.45 * (1 - a / 0.1));
         }
         // lightning that crackles out of the impact, for a moment
         if (a < 0.55) {

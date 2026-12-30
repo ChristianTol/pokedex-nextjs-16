@@ -1,4 +1,5 @@
 import type { FxEffect } from "./types";
+import { softFlash } from "./shapes";
 
 /**
  * Steel: Gyro Ball with Flash Cannon. Two cogwheels grind on the ground, a
@@ -336,8 +337,7 @@ const steel: FxEffect = {
       if (t > FLING) {
         const a = t - FLING;
         if (a < 0.1) {
-          c.fillStyle = `rgba(235,245,255,${0.5 * (1 - a / 0.1)})`;
-          c.fillRect(0, 0, w, h);
+          softFlash(c, w, h, "235,245,255", 0.5 * (1 - a / 0.1));
         }
         c.save();
         c.globalCompositeOperation = "lighter";

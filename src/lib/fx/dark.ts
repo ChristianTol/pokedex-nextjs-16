@@ -1,4 +1,5 @@
 import { getDusk, releaseDusk } from "./dusk";
+import { softFlash } from "./shapes";
 import type { FxEffect } from "./types";
 
 /**
@@ -78,11 +79,7 @@ const dark: FxEffect = {
       }
 
       // The edges of the hologram darken: a vignette around the Pokémon.
-      const vignette = c.createRadialGradient(cx, cy, ground.height * 0.9, cx, cy, Math.max(w, h) * 0.75);
-      vignette.addColorStop(0, "rgba(6,0,16,0)");
-      vignette.addColorStop(1, `rgba(6,0,16,${0.7 * dim})`);
-      c.fillStyle = vignette;
-      c.fillRect(0, 0, w, h);
+      softFlash(c, w, h, "6,0,16", 0.7 * dim, 0.3);
 
       // A black pool on the ground with a violet rim.
       const pool = clamp((t - 0.1) / 0.8) * dim;

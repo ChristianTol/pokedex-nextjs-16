@@ -1,4 +1,4 @@
-import { speedLines, starburst } from "./shapes";
+import { speedLines, starburst, softFlash } from "./shapes";
 import type { FxEffect } from "./types";
 
 /**
@@ -254,8 +254,7 @@ const fighting: FxEffect = {
         c.save();
         c.globalCompositeOperation = "lighter";
         if (a < 0.12) {
-          c.fillStyle = `rgba(255,225,205,${0.55 * (1 - a / 0.12)})`;
-          c.fillRect(0, 0, w, h);
+          softFlash(c, w, h, "255,225,205", 0.55 * (1 - a / 0.12));
         }
         const e = ease(a / 0.25);
         const al = (1 - clamp(a / 0.8)) * fade;

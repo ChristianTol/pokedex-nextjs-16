@@ -1,4 +1,5 @@
 import { getShock, releaseShock } from "./shock";
+import { softFlash } from "./shapes";
 import type { FxEffect } from "./types";
 
 /** Electric: shockwaves of lightning spread from the Pokémon. */
@@ -49,8 +50,7 @@ const electric: FxEffect = {
 
       // The flash of the first hit.
       if (t < 0.3) {
-        c.fillStyle = `rgba(225,240,255,${0.55 * (1 - t / 0.3) ** 2})`;
-        c.fillRect(0, 0, w, h);
+        softFlash(c, w, h, "225,240,255", 0.55 * (1 - t / 0.3) ** 2);
       }
 
       // The ground lights up under every wave.

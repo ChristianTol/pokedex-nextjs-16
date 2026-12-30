@@ -1,4 +1,4 @@
-import { sparkle } from "./shapes";
+import { sparkle, softFlash } from "./shapes";
 import type { FxEffect } from "./types";
 
 /**
@@ -221,8 +221,7 @@ const normal: FxEffect = {
         c.save();
         c.globalCompositeOperation = "lighter";
         if (a < 0.12) {
-          c.fillStyle = `rgba(255,245,225,${0.55 * (1 - a / 0.12)})`;
-          c.fillRect(0, 0, w, h);
+          softFlash(c, w, h, "255,245,225", 0.55 * (1 - a / 0.12));
         }
         const e = ease(a / 0.28);
         const al = (1 - clamp(a / 0.7)) * fade;

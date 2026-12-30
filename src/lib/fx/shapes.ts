@@ -106,3 +106,30 @@ export function speedLines(
   }
   c.restore();
 }
+
+/**
+ * A flash or dimming over the whole scene that fades out toward the edges, so
+ * the edge of the canvas never shows as a hard rectangle. `hole` (0-1) leaves
+ * the middle clear, for a vignette.
+ */
+export function softFlash(
+  c: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  rgb: string,
+  alpha: number,
+  hole = 0,
+) {
+  if (alpha <= 0) return;
+  c.save();
+  c.translate(w / 2, h / 2);
+  c.scale(w / 2, h / 2);
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+  g.addColorStop(0, `rgba(${rgb},${hole ? 0 : alpha})`);
+  if (hole) g.addColorStop(hole, `rgba(${rgb},0)`);
+  g.addColorStop(hole ? 0.5 + hole / 2 : 0.55, `rgba(${rgb},${alpha * 0.8})`);
+  g.addColorStop(1, `rgba(${rgb},0)`);
+  c.fillStyle = g;
+  c.fillRect(-1, -1, 2, 2);
+  c.restore();
+}
