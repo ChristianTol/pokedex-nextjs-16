@@ -23,6 +23,8 @@ const grass: FxEffect = {
     };
     // The whirlwind climbs over the whole Pokémon, a little higher than the shader's height.
     const height = Math.min(ground.height * 2.5, ground.y - 30);   // all the way up the light beam
+    // At the end the vines and the grass sink back into the ground instead of vanishing.
+    const SINK_AT = 9.4;
     // Blades of grass that grow out of the foot, sway in the wind and are blown flat at the end.
     const rnd = (a: number, b: number) => a + Math.random() * (b - a);
     const unit = Math.max(ground.height / 110, 0.7);
@@ -74,7 +76,7 @@ const grass: FxEffect = {
       c.lineCap = "round";
       c.lineJoin = "round";
       for (const v of vines) {
-        const p = smooth(0.3 + v.delay, 2.5 + v.delay, t);
+        const p = smooth(0.3 + v.delay, 2.5 + v.delay, t) * (1 - smooth(SINK_AT + v.delay, SINK_AT + v.delay + 1.8, t));
         if (p <= 0.01) continue;
         const N = 40;
         c.globalAlpha = power;
@@ -162,12 +164,12 @@ const grass: FxEffect = {
       for (let x = 0; x < t; x += 0.02) spinT += turnSpeed(x) * Math.min(0.02, t - x);
 
       // Vines that climb the two edges of the light beam, with leaves and curls.
-      drawVines(c, t, power);
+      drawVines(c, t, smooth(0, 1.4, t));
 
       // The grass: blades that grow, lean with the wind and flutter.
       c.save();
       for (const b of blades) {
-        const grow = smooth(b.born, b.born + 0.7, t);
+        const grow = smooth(b.born, b.born + 0.7, t) * (1 - smooth(SINK_AT + b.born * 0.5, SINK_AT + b.born * 0.5 + 1.2, t));
         if (grow <= 0.01) continue;
         const len = b.len * grow;
         const wind = 0.28 + 0.12 * Math.sin(t * 3 + b.phase) * (1 - burst * 0.7) + 0.2 * smooth(0.5, 2.0, t);
@@ -179,7 +181,7 @@ const grass: FxEffect = {
         g2.addColorStop(0, `rgb(${Math.round(30 + 20 * b.shade)},${Math.round(95 + 30 * b.shade)},40)`);
         g2.addColorStop(1, `rgb(${Math.round(130 + 40 * b.shade)},${Math.round(225 - 20 * b.shade)},90)`);
         c.fillStyle = g2;
-        c.globalAlpha = power;
+        c.globalAlpha = smooth(0, 1.4, t);
         c.beginPath();
         c.moveTo(b.x - b.wid, b.y);
         c.quadraticCurveTo(cpx - b.wid * 0.6, cpy, tipX, tipY);
