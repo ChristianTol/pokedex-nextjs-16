@@ -31,20 +31,34 @@ precision highp float; varying vec2 v;
 uniform float t, rmax; uniform vec3 p, ground; uniform vec2 size, cen;
 const float FLAT=.14;
 // one pulse: a soft band with echoes behind it, as colour and glow
-vec3 pulse(float d, float prog){
+vec3 pulse(float d, float prog, float ang){
   if(prog<=0.||prog>=1.) return vec3(0.);
   float e=1.-pow(1.-prog,3.);
   float R=rmax*e;
   float fade=pow(1.-prog,1.4)*smoothstep(0.,.06,prog);
-  float x=(d-R);                       // < 0: behind the front
-  float band=exp(-pow(x/(10.+14.*e),2.));
+  // the whole ring winds and writhes: slow big waves with smaller ones on top
+  float wob=(sin(ang*3.+t*1.3)*7.+sin(ang*7.+t*3.)*5.+sin(ang*13.-t*2.2)*2.5)*(.4+.6*e);
+  float x=(d-R)+wob;                   // < 0: behind the front
+  float bw=10.+14.*e;
+  float band=exp(-pow(x/bw,2.));
+  // the colours split a little at the edges, like light through a prism
+  float bandR=exp(-pow((x-3.5)/bw,2.));
+  float bandB=exp(-pow((x+3.5)/bw,2.));
+  // arms that spiral through the band
+  float arms=.68+.32*sin(ang*6.+x*.06-t*2.);
   // a colour band: violet, magenta and a cold blue, shifting across the ring
   float k=.5+.5*sin(x*.09+t*2.);
   vec3 prism=mix(vec3(.5,.12,.85),vec3(.2,.35,1.),k);
   prism=mix(prism,vec3(1.,.3,.8),smoothstep(.55,1.,.5+.5*sin(x*.05-t)));
   // fine lines of interference inside the band
   float lines=.65+.35*cos(x*.7);
-  vec3 col=prism*band*lines;
+  vec3 col=vec3(prism.r*bandR,prism.g*band,prism.b*bandB)*lines*arms;
+  // a wake of fine stripes that trails behind the front
+  float wake=step(x,0.)*exp(x/75.)*(.5+.5*sin(x*.32-t*5.))*.24;
+  col+=prism*wake*arms;
+  // a second thread that winds the other way, behind the first
+  float x2=x+10.+sin(ang*9.-t*2.6)*4.;
+  col+=vec3(.85,.65,1.)*exp(-pow(x2/1.8,2.))*.55;
   // echoes: thin rings that trail behind the front
   for(int i=1;i<=3;i++){
     float fi=float(i);
@@ -58,10 +72,12 @@ void main(){
   float d=length(px-cen);                                  // around the Pokémon
   float dg=length((px-ground.xy)/vec2(1.,FLAT));           // flat on the ground
   vec3 col=vec3(0.);
+  vec2 q=px-cen; vec2 qg=(px-ground.xy)/vec2(1.,FLAT);
+  float ang=atan(q.y,q.x), angg=atan(qg.y,qg.x);
   for(int i=0;i<3;i++){
     float pr=i==0?p.x:(i==1?p.y:p.z);
-    col+=pulse(d,pr);
-    col+=pulse(dg,pr)*.8;
+    col+=pulse(d,pr,ang);
+    col+=pulse(dg,pr,angg)*.8;
   }
   col=clamp(col,0.,1.2);
   float a=clamp(max(col.r,max(col.g,col.b)),0.,1.);

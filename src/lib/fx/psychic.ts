@@ -7,7 +7,7 @@ import type { FxEffect } from "./types";
  * prismatic rings throws them out.
  */
 const psychic: FxEffect = {
-  duration: 6.9,
+  duration: 11.2,
   dispose: releasePulse,
   create(w, h, { sprite, ground: given }) {
     // Phones draw the pulses smaller and scale them up: less memory, less heat.
@@ -27,13 +27,13 @@ const psychic: FxEffect = {
     const cy = ground.y - ground.height * 1.15;
     const lift = ground.height * 0.18;
     const FLAT = 0.14; // the ground is seen at a sharp angle
-    const PULSE_AT = 2.7; // when the stones are thrown out
+    const PULSE_AT = 3.6; // when the stones are thrown out
 
     // Rocks that are lifted off the ground.
     const stones = Array.from({ length: 16 }, () => ({
       sx: ground.x + rnd(-0.85, 0.85) * ground.halfWidth,
       sy: ground.y + rnd(-1, 1) * ground.halfWidth * FLAT * 0.6,
-      liftAt: rnd(0.35, 1.2),
+      liftAt: rnd(0.4, 1.7),
       angle: rnd(0, Math.PI * 2),
       speed: rnd(0.9, 1.7) * (Math.random() < 0.5 ? -1 : 1),
       orbit: ground.halfWidth * rnd(0.7, 1.15),
@@ -42,6 +42,19 @@ const psychic: FxEffect = {
       spin: rnd(-3, 3),
       // an irregular outline, as a radius at every corner
       radii: Array.from({ length: 6 }, () => rnd(0.6, 1.15)),
+      // light and shade of every facet, and the cracks in the stone
+      facets: Array.from({ length: 6 }, () => rnd(-0.3, 0.3)),
+      cracks: Array.from({ length: 2 + Math.floor(Math.random() * 2) }, () => {
+        const a = rnd(0, Math.PI * 2);
+        const pts: [number, number][] = [[Math.cos(a) * 0.9, Math.sin(a) * 0.9]];
+        let b = a + Math.PI + rnd(-0.5, 0.5);
+        for (let i = 0; i < 4; i++) {
+          const [lx, ly] = pts[pts.length - 1];
+          b += rnd(-0.7, 0.7);
+          pts.push([lx + Math.cos(b) * rnd(0.2, 0.4), ly + Math.sin(b) * rnd(0.2, 0.4)]);
+        }
+        return pts;
+      }),
     }));
 
     // The glyphs on the circle: short marks at fixed places on every ring.
@@ -144,6 +157,7 @@ const psychic: FxEffect = {
       rot: number,
       scale: number,
       alpha: number,
+      charge = 0.4,
     ) {
       const size = s.size * scale;
       c.save();
@@ -173,18 +187,48 @@ const psychic: FxEffect = {
       pts.forEach(([px, py], i) => (i ? c.lineTo(px, py) : c.moveTo(px, py)));
       c.closePath();
       c.fill();
+      // facets: the light falls from the top left
+      for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n;
+        const k = s.facets[i];
+        c.fillStyle = k > 0 ? `rgba(255,200,235,${k * 0.6})` : `rgba(30,0,30,${-k * 0.9})`;
+        c.beginPath();
+        c.moveTo(0, 0);
+        c.lineTo(pts[i][0], pts[i][1]);
+        c.lineTo(pts[j][0], pts[j][1]);
+        c.closePath();
+        c.fill();
+      }
       c.strokeStyle = "rgba(255,205,240,0.9)";
       c.lineWidth = 1;
+      c.beginPath();
+      pts.forEach(([px, py], i) => (i ? c.lineTo(px, py) : c.moveTo(px, py)));
+      c.closePath();
       c.stroke();
+      // cracks: dark lines with the psychic light shining out of them
+      c.lineJoin = "round";
+      c.lineCap = "round";
+      for (const [color, width, a2] of [
+        ["35,0,30", 1.6, 0.85],
+        ["255,140,225", 0.9, 0.35 + 0.6 * charge],
+      ] as const) {
+        c.strokeStyle = `rgba(${color},${a2})`;
+        c.lineWidth = width;
+        for (const cr of s.cracks) {
+          c.beginPath();
+          cr.forEach(([px, py], i) => (i ? c.lineTo(px * size, py * size) : c.moveTo(px * size, py * size)));
+          c.stroke();
+        }
+      }
       c.restore();
     }
 
     return (c, t) => {
-      const power = clamp(t / 0.5) * (1 - clamp((t - 6.0) / 0.75));
+      const power = clamp(t / 0.5) * (1 - clamp((t - 10.2) / 0.8));
 
       // The Pokémon floats up, and gets a purple glow while it is held.
       const held =
-        ease((t - 0.5) / 1.0) * (1 - ease((t - 3.6) / 2.2));
+        ease((t - 0.5) / 1.9) * (1 - ease((t - 6.8) / 3.6));
       if (sprite) {
         sprite.style.translate = `0 ${-lift * held}px`;
         sprite.style.filter =
@@ -226,7 +270,7 @@ const psychic: FxEffect = {
 
       // The stones: lifted, in orbit, and thrown out by the pulse.
       const drawStone = (s: (typeof stones)[number], back: boolean) => {
-        const up = ease((t - s.liftAt) / 1.1);
+        const up = ease((t - s.liftAt) / 1.9);
         if (t < s.liftAt) {
           // not lifted yet: it trembles on the ground
           if (!back) return;
@@ -253,15 +297,15 @@ const psychic: FxEffect = {
           alpha *= 1 - clamp(k);
           scale *= 1 + k * 0.4;
         }
-        stone(c, x, y, s, t * s.spin, scale, alpha * (behind ? 0.55 : 1));
+        stone(c, x, y, s, t * s.spin, scale, alpha * (behind ? 0.55 : 1), 0.35 + 0.65 * clamp((t - 1.6) / (PULSE_AT - 1.6)) + (t > PULSE_AT ? 0.5 : 0));
       };
       for (const s of stones) drawStone(s, true);
 
       // The prismatic pulses: one at the end of the orbit, with two after it.
       const p: [number, number, number] = [
-        clamp((t - PULSE_AT) / 2.5),
-        clamp((t - PULSE_AT - 0.4) / 2.5),
-        clamp((t - PULSE_AT - 0.8) / 2.5),
+        clamp((t - PULSE_AT) / 5.2),
+        clamp((t - PULSE_AT - 0.5) / 5.2),
+        clamp((t - PULSE_AT - 1.0) / 5.2),
       ];
       if (p[0] > 0) {
         const img = getPulse()?.render(Math.round(w * quality), Math.round(h * quality), {
