@@ -37,7 +37,7 @@ float noise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
 float fbm(vec3 q){float s=0.,a=.5;for(int i=0;i<3;i++){s+=a*noise(q);q=q*2.03+vec3(1.7,9.2,3.1);a*=.5;}return s;}
 
 // one ring: a band of dark smoke with a violet edge and a trail behind it
-void ring(float d, vec2 dir, float prog, float seed, inout float body, inout float edge, inout float trail){
+void ring(float d, vec2 dir, float prog, float seed, inout float body, inout float edge, inout float trail, inout float lit, inout float hue){
   if(prog<=0.||prog>=1.) return;
   float e=1.-pow(1.-prog,3.);
   float R=rmax*e;
@@ -49,6 +49,10 @@ void ring(float d, vec2 dir, float prog, float seed, inout float body, inout flo
   float smoke=.55+.45*fbm(vec3(dir*3.+seed,x*.03-t*1.4));
   body+=smoothstep(3.,-6.,inside)*smoke*.92*fade;
   edge+=exp(-pow(inside/5.,2.))*(.6+.4*fbm(vec3(dir*5.,t*2.+seed)))*fade;
+  // the smoke is lit from its own glowing edge, and the edge changes colour along the ring
+  float near=exp(-pow(inside/(half_*.9),2.));
+  lit+=near*smoke*fade*step(0.,-inside+half_*.6);
+  hue=fbm(vec3(dir*2.2+seed,t*.5+seed));
   // smoke that stays behind the ring and thins out
   float behind=exp((x+half_)/70.)*step(x,-half_);
   trail+=behind*smoothstep(.3,.75,fbm(vec3(dir*2.5+seed,x*.025-t*1.2)))*.7*fade;
@@ -57,14 +61,18 @@ void main(){
   vec2 px=vec2(v.x,1.-v.y)*size;
   vec2 q=px-cen; float d=length(q); vec2 dir=q/max(d,1.);
   vec2 qg=(px-ground.xy)/vec2(1.,FLAT); float dg=length(qg); vec2 dirg=qg/max(dg,1.);
-  float body=0., edge=0., trail=0.;
+  float body=0., edge=0., trail=0., lit=0., hue=0.;
   for(int i=0;i<3;i++){
     float pr=i==0?p.x:(i==1?p.y:p.z);
-    ring(d,dir,pr,float(i)*5.3,body,edge,trail);
-    ring(dg,dirg,pr,float(i)*5.3+2.,body,edge,trail);
+    ring(d,dir,pr,float(i)*5.3,body,edge,trail,lit,hue);
+    ring(dg,dirg,pr,float(i)*5.3+2.,body,edge,trail,lit,hue);
   }
   body=min(body,1.); trail=min(trail,1.); edge=min(edge,1.2);
-  vec3 col=vec3(.02,0.,.06)*body+vec3(.55,.15,.95)*edge+vec3(.1,.02,.2)*trail;
+  lit=min(lit,1.);
+  // the rim runs from violet through magenta to a cold blue; the smoke has a deep purple glow inside
+  vec3 rim=mix(vec3(.55,.16,.98),vec3(1.,.24,.68),smoothstep(.3,.5,hue));
+  rim=mix(rim,vec3(.26,.46,1.),smoothstep(.55,.75,hue));
+  vec3 col=(vec3(.02,0.,.06)+mix(vec3(.2,.03,.32),mix(vec3(.38,.04,.26),vec3(.08,.12,.36),smoothstep(.5,.75,hue)),smoothstep(.3,.5,hue))*lit)*body+rim*edge+vec3(.5,.9,1.)*pow(edge,3.)*.18+vec3(.12,.02,.24)*trail;
   float a=clamp(body+trail*.8+edge*.8,0.,1.);
   gl_FragColor=vec4(min(col,vec3(a)),a);
 }`;
