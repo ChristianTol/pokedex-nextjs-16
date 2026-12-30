@@ -7,7 +7,7 @@ import type { FxEffect } from "./types";
  * giant fist that comes down from above and cracks the ground.
  */
 const fighting: FxEffect = {
-  duration: 3.8,
+  duration: 4.6,
   pace: 1.35,
   create(w, h, { stage, sprite, ground: given }) {
     // The ground is the disc of the hologram; without it the bottom middle.
@@ -23,8 +23,15 @@ const fighting: FxEffect = {
     const TAU = Math.PI * 2;
     const cx = ground.x;
     const cy = ground.y - ground.height * 1.1;
-    const FINAL = 2.3;
+    const FINAL = 3.0;
     const unit = Math.max(ground.height / 110, 0.7);
+    // The blows throw the Pokémon up; it hangs in the air, and the last blow slams it back down.
+    const LIFT = ground.height * 0.35;
+    const liftAt = (tt: number) => {
+      const slam = clamp((tt - (FINAL - 0.28)) / 0.28);
+      const up = clamp((tt - 0.8) / 1.7); // it starts to rise only after the first blows, slowly
+      return LIFT * up * up * (3 - 2 * up) * (1 - slam * slam);
+    };
 
     // The blows come quicker and quicker, from the left and the right, with
     // some from a slant. `dir` is the way the fist travels.
@@ -33,7 +40,7 @@ const fighting: FxEffect = {
       return {
         at: 0.3 + 1.75 * (1 - (1 - i / 14) ** 1.6),
         x: cx + rnd(-0.6, 0.6) * ground.halfWidth,
-        y: cy + rnd(-0.85, 0.75) * ground.height,
+        y: cy + rnd(-0.85, 0.75) * ground.height - liftAt(0.3 + 1.75 * (1 - (1 - i / 14) ** 1.6)),
         dir: side > 0 ? Math.PI + rnd(-0.45, 0.45) : rnd(-0.45, 0.45),
         size: rnd(26, 34) * unit,
         rot: rnd(0, TAU),
@@ -128,7 +135,7 @@ const fighting: FxEffect = {
     }
 
     return (c, t) => {
-      const fade = 1 - clamp((t - 3.1) / 0.7);
+      const fade = 1 - clamp((t - 3.9) / 0.7);
       const spirit = clamp(t / 0.4) * fade;
 
       // The Pokémon takes the blows: it jolts at every one.
@@ -138,7 +145,11 @@ const fighting: FxEffect = {
         if (age >= 0 && age < 0.12) jolt = Math.max(jolt, 1 - age / 0.12);
       }
       if (sprite) {
-        sprite.style.translate = jolt > 0 ? `${Math.sin(t * 200) * 4 * jolt}px ${Math.cos(t * 170) * 2 * jolt}px` : "";
+        // up in the air (with a little drifting while it hangs), and a hop after the slam
+        const hover = t < FINAL - 0.28 ? Math.sin(t * 5) * 3 * ease((t - 2.4) / 0.4) : 0;
+        const hop = t > FINAL ? Math.abs(Math.sin((t - FINAL) * 11)) * ground.height * 0.1 * Math.exp(-(t - FINAL) * 6) : 0;
+        const dy = -liftAt(t) - hover - hop + Math.cos(t * 170) * 2 * jolt;
+        sprite.style.translate = jolt > 0 || dy !== 0 ? `${Math.sin(t * 200) * 4 * jolt}px ${dy}px` : "";
         const glow = clamp(t / 0.3) * fade;
         sprite.style.filter = glow > 0.02 ? `drop-shadow(0 0 ${5 + 6 * jolt}px rgba(255,90,40,${0.4 * glow + 0.3 * jolt * glow})) brightness(${1 + 0.5 * jolt})` : "";
       }
@@ -163,7 +174,7 @@ const fighting: FxEffect = {
         if (age < 0 || age > 1) continue;
         const e = Math.sin(age * Math.PI);
         const x = f.x + Math.sin(age * 8 + f.sway) * 6;
-        const y = f.base - f.rise * age;
+        const y = f.base - f.rise * age - liftAt(t); // the flames go up with the Pokémon
         const rx = f.size * (1 - 0.5 * age);
         const ry = rx * 2.1;
         c.save();
