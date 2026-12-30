@@ -3,7 +3,7 @@ import type { FxEffect } from "./types";
 
 /** Fire: a wave of flames rolls out over the ground under the Pokémon. */
 const fire: FxEffect = {
-  duration: 3.4,
+  duration: 7.6,
   pace: 1.3,
   dispose: releaseFlame,
   create(w, h, { stage, ground: given }) {
@@ -18,12 +18,30 @@ const fire: FxEffect = {
     };
     const rnd = (a: number, b: number) => a + Math.random() * (b - a);
     const clamp = (v: number) => Math.max(0, Math.min(1, v));
-    const embers = Array.from({ length: 70 }, () => ({
-      born: rnd(0.45, 2.6),
-      x: rnd(-1, 1),
-      rise: rnd(70, 190),
+    const embers = Array.from({ length: 55 }, () => ({
+      born: rnd(0.6, 4.8),
+      x: rnd(-0.95, 0.95),
+      rise: rnd(80, 240),
       drift: rnd(-22, 22),
       s: rnd(1, 3),
+    }));
+    // Coals on the ground, glowing in the heat.
+    const coals = Array.from({ length: 34 }, () => ({
+      x: rnd(-1, 1),
+      y: rnd(-1, 1),
+      r: rnd(3, 8),
+      speed: rnd(4, 9),
+      phase: rnd(0, 6),
+    }));
+    // Black smoke that billows up out of the fire and thins out high above it.
+    const smoke = Array.from({ length: 34 }, () => ({
+      born: rnd(0.7, 5.0),
+      x: rnd(-0.8, 0.8),
+      rise: rnd(120, 280),
+      drift: rnd(-40, 40),
+      r: rnd(14, 30),
+      life: rnd(1.8, 2.6),
+      phase: rnd(0, 6),
     }));
     let shaken = false;
 
@@ -44,9 +62,9 @@ const fire: FxEffect = {
     }
 
     return (c, t) => {
-      const reach = clamp((t - 0.25) / 0.95) * 1.25;
-      const tail = clamp((t - 2.0) / 1.0) * 1.35;
-      const power = clamp(t / 0.3) * (1 - clamp((t - 2.6) / 0.7));
+      const reach = clamp((t - 0.25) / 1.7) * 1.05;
+      const tail = clamp((t - 3.6) / 3.0) * 1.35;
+      const power = clamp(t / 0.9) * (1 - clamp((t - 4.0) / 3.2));
 
       // The light of the fire on the ground: a flat ellipse of orange.
       c.save();
@@ -63,12 +81,43 @@ const fire: FxEffect = {
           tail,
           power,
           ground: [ground.x * quality, ground.y * quality, ground.halfWidth * quality],
-          height: ground.height * quality,
+          height: ground.height * 1.8 * quality,
         });
         if (img) {
           c.globalCompositeOperation = "source-over";
           c.drawImage(img, 0, 0, w, h);
         }
+      }
+
+      // Glowing coals on the ground that the flames feed on.
+      if (power > 0) {
+        c.globalCompositeOperation = "lighter";
+        for (const co of coals) {
+          const on = clamp((reach - Math.abs(co.x)) / 0.2) * power;
+          if (on <= 0) continue;
+          const pulse = 0.6 + 0.4 * Math.sin(t * co.speed + co.phase);
+          glow(c, ground.x + co.x * ground.halfWidth, ground.y + co.y * ground.halfWidth * 0.22, co.r, `rgba(255,${110 + 50 * pulse | 0},30,${0.5 * on * pulse})`);
+        }
+        c.globalCompositeOperation = "source-over";
+      }
+
+      // Black smoke rising: dark, soft billows that grow and thin out as they climb.
+      for (const sm of smoke) {
+        const age = (t - sm.born) / sm.life;
+        if (age < 0 || age > 1) continue;
+        const e = 1 - (1 - age) ** 1.6;
+        const x = ground.x + sm.x * ground.halfWidth + sm.drift * e + Math.sin(age * 5 + sm.phase) * 9 * age;
+        const y = ground.y - 14 - sm.rise * e;
+        const r = sm.r * (0.6 + 1.9 * age);
+        const a = Math.sin(Math.min(age * 1.15, 1) * Math.PI) * 0.5 * Math.min(power * 1.5, 1);
+        const g = c.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, `rgba(12,8,8,${a})`);
+        g.addColorStop(0.6, `rgba(26,18,16,${a * 0.6})`);
+        g.addColorStop(1, "rgba(30,20,18,0)");
+        c.fillStyle = g;
+        c.beginPath();
+        c.arc(x, y, r, 0, 7);
+        c.fill();
       }
 
       // Sparks that rise out of the fire.

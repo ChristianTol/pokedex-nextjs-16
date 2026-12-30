@@ -3,7 +3,7 @@ import type { FxEffect } from "./types";
 
 /** Water: a wave of water rolls out over the ground under the Pokémon. */
 const water: FxEffect = {
-  duration: 3.6,
+  duration: 4.3,
   pace: 1.3,
   dispose: releaseTide,
   create(w, h, { stage, ground: given }) {
@@ -55,7 +55,7 @@ const water: FxEffect = {
 
     return (c, t) => {
       const reach = reachAt(t);
-      const power = clamp(t / 0.35) * (1 - clamp((t - 2.7) / 0.8));
+      const power = clamp(t / 0.35) * (1 - clamp((t - 2.4) / 1.6));
 
       // The ground: a cool glow, and rings that spread over it like ripples.
       c.save();

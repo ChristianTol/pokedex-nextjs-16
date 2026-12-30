@@ -43,22 +43,27 @@ void main(){
   float front=smoothstep(reach+.05,reach-.1,a);
   float crest=1.+.45*exp(-pow((a-reach)*5.,2.));
   float calm=smoothstep(tail-.3,tail,a);          // goes out from the middle
-  float edge=smoothstep(1.25,.75,a);
+  float edge=smoothstep(1.08,.76,a);       // stays inside the hologram
   float n0=fbm(vec3(x*3.,t*1.3,4.));
-  float hh=hmax*(.25+.75*n0)*crest*front*calm*edge*power;
+  // separate tongues, each with its own height, and a few that shoot up
+  float lick=noise(vec3(x*9.,t*1.8,7.));
+  float hh=hmax*(.2+.55*n0+.55*lick*lick)*crest*front*calm*edge*power;
   float yn=y/max(hh,1.);
   // tongues of fire that lick upwards
   float warp=fbm(vec3(x*5.,y*.012-t*3.,t));
   float n=fbm(vec3(x*13.+warp*1.8,y*.022-t*7.,t*2.));
+  n=n*.82+.18*noise(vec3(x*42.+warp*3.,y*.085-t*15.,t*4.));   // fine, fast licks at the edges
   float body=smoothstep(1.,0.,yn+(n-.5)*1.4);
   float live=step(2.,hh)*smoothstep(-8.,2.,y);
   float heat=clamp(body*(.3+1.25*n)*live*(1.05-.4*yn),0.,1.);
   vec3 col=mix(vec3(.35,.02,0.),vec3(1.,.27,0.),smoothstep(.08,.38,heat));
   col=mix(col,vec3(1.,.72,.08),smoothstep(.35,.66,heat));
   col=mix(col,vec3(1.,.98,.82),smoothstep(.65,.95,heat));
+  // at the foot, where it burns hottest and cleanest, the flame turns blue
+  col=mix(col,vec3(.32,.5,1.),smoothstep(9.,0.,y)*smoothstep(.15,.5,heat)*.2);
   float al=smoothstep(.03,.4,heat);
   // a little smoke above the flames
-  float smoke=smoothstep(.45,.75,n)*smoothstep(.9,1.3,yn)*smoothstep(2.,1.3,yn)*step(2.,hh)*.25*(1.-al);
+  float smoke=smoothstep(.45,.75,n)*smoothstep(.9,1.3,yn)*smoothstep(2.,1.3,yn)*step(2.,hh)*.38*(1.-al);
   gl_FragColor=vec4(col*al+vec3(.16,.11,.13)*smoke, al+smoke);
 }`;
 
