@@ -9,7 +9,7 @@ import { softFlash } from "./shapes";
  * shrapnel.
  */
 const steel: FxEffect = {
-  duration: 6.7,
+  duration: 8.0,
   pace: 1.25,
   create(w, h, { stage, sprite, ground: given }) {
     // The ground is the disc of the hologram; without it the bottom middle.
@@ -27,14 +27,18 @@ const steel: FxEffect = {
     const cy = ground.y - ground.height * 1.1;
     const R0 = ground.halfWidth * 1.0;
     const BALL_AT = 1.5; // the gears turn first; then the ball and the blades rise and form
-    const FLING = 4.5;
+    const ARRIVE = 4.2; // the ball is in the middle: it hangs there and spins up
+    const FLING = 5.8; // it has turned into a ball of light, and bursts
     const unit = Math.max(ground.height / 110, 0.7);
 
     /** How far a ring has turned: it spins faster and faster. */
     const spin = (t: number) => {
       const s = Math.max(t - BALL_AT, 0);
-      const ramp = Math.min(s, FLING - BALL_AT);
-      return 1.3 * t + ramp * ramp + 6 * Math.max(s - (FLING - BALL_AT), 0);
+      const ramp = Math.min(s, ARRIVE - BALL_AT);
+      // once the ball hangs in the middle it spins up fast
+      const u = Math.min(Math.max(t - ARRIVE, 0), FLING - ARRIVE);
+      const after = Math.max(t - FLING, 0);
+      return 1.3 * t + ramp * ramp + 5 * u + 5 * u * u + (5 + 10 * (FLING - ARRIVE)) * after;
     };
     const rings = [
       // the big blades, and the small ones turning the other way, closer in
@@ -54,7 +58,7 @@ const steel: FxEffect = {
     const stream = Array.from({ length: 180 }, () => {
       const left = Math.random() < 0.55;
       return {
-        born: BALL_AT - 0.3 + Math.random() * (FLING - BALL_AT - 0.6),
+        born: BALL_AT - 0.3 + Math.random() * (ARRIVE - BALL_AT - 0.2),
         life: rnd(1.0, 1.6),
         // where it leaves: a spot on one of the two cogwheels
         gx: ground.x + (left ? -1 : 1) * ground.halfWidth * 0.267 + rnd(-1, 1) * ground.halfWidth * (left ? 0.3 : 0.2),
@@ -243,10 +247,10 @@ const steel: FxEffect = {
     }
 
     return (c, t) => {
-      const fade = 1 - clamp((t - 5.9) / 0.8);
+      const fade = 1 - clamp((t - 7.2) / 0.8);
       const grow = clamp((t - BALL_AT) / 1.0);
       // the ball forms low over the foot and rises to the middle of the Pokémon
-      const formT = clamp((t - BALL_AT) / (FLING - BALL_AT));
+      const formT = clamp((t - BALL_AT) / (ARRIVE - BALL_AT));
       const foot = ground.y - ground.height * 0.12;
       const by = foot + (cy - foot) * (1 - (1 - formT) ** 2);
       /** How far a blade is still away from the ball: 1 far out and low, 0 in its place. */
@@ -340,7 +344,7 @@ const steel: FxEffect = {
         const x = cx + Math.cos(a) * r;
         const y = by + Math.sin(a) * r * FLAT + out * Math.sin(a) * ground.height * 0.15 + pull * ground.height * 0.3;
         const depth = 1 + 0.32 * Math.sin(a);
-        const alpha = (behind ? 0.6 : 1) * fade * (1 - clamp(out * 1.15 - 0.2));
+        const alpha = (behind ? 0.6 : 1) * fade * (1 - clamp(out * 1.44 - 0.15));
         if (alpha <= 0.01) return;
         const rot = Math.atan2(Math.cos(a) * FLAT * Math.sign(ring.dir), -Math.sin(a) * Math.sign(ring.dir));
         c.save();
@@ -381,40 +385,59 @@ const steel: FxEffect = {
       for (const ring of rings) for (let i = 0; i < ring.n; i++) blade(ring, i, true);
 
       // The core: a silver light that charges in the middle of the Pokémon.
-      const charge = clamp((t - BALL_AT) / (FLING - BALL_AT - 0.2));
+      const charge = clamp((t - BALL_AT) / (ARRIVE - BALL_AT));
+      // the steel ball turns into a ball of light before it bursts
+      const lt = clamp((t - (ARRIVE + 0.6)) / (FLING - ARRIVE - 0.9));
+      const light = lt * lt * (3 - 2 * lt);
       if (charge > 0 && t < FLING + 0.5) {
         const a = t - FLING;
         const burstK = a > 0 ? 1 + 3.5 * clamp(a / 0.35) : 1;
         const coreFade = a > 0 ? 1 - clamp(a / 0.5) : 1;
-        const r = ground.height * (0.1 + 0.26 * charge) * (1 + 0.06 * Math.sin(t * 30)) * burstK;
+        const r = ground.height * (0.1 + 0.26 * charge) * (1 + 0.3 * light) * (1 + 0.06 * Math.sin(t * 30)) * burstK;
         c.save();
         c.globalCompositeOperation = "lighter";
-        const og = c.createRadialGradient(cx, by, 0, cx, by, r * 2.4);
-        og.addColorStop(0, `rgba(170,190,220,${0.5 * coreFade})`);
-        og.addColorStop(0.3, `rgba(120,142,180,${0.4 * coreFade})`);
-        og.addColorStop(1, "rgba(80,100,140,0)");
+        // bright light builds up round the ball while it forms
+        const bright = (0.35 * charge ** 1.4 + 0.65 * light) * coreFade;
+        const og = c.createRadialGradient(cx, by, r * 0.6, cx, by, r * 3.0);
+        og.addColorStop(0, `rgba(245,250,255,${0.95 * bright})`);
+        og.addColorStop(0.3, `rgba(185,212,255,${0.6 * bright})`);
+        og.addColorStop(1, "rgba(110,150,255,0)");
         c.fillStyle = og;
         c.beginPath();
-        c.arc(cx, by, r * 2.4, 0, TAU);
+        c.arc(cx, by, r * 3.0, 0, TAU);
         c.fill();
         // a ball of steel: dark metal, lit from the upper left, with a cold rim light
         c.globalCompositeOperation = "source-over";
         const sphere = c.createRadialGradient(cx - r * 0.35, by - r * 0.4, r * 0.05, cx, by, r * 1.05);
-        sphere.addColorStop(0, `rgba(238,246,255,${coreFade})`);
-        sphere.addColorStop(0.35, `rgba(150,168,196,${coreFade})`);
-        sphere.addColorStop(0.8, `rgba(52,62,84,${coreFade})`);
-        sphere.addColorStop(1, `rgba(24,30,46,${coreFade})`);
+        const sf = coreFade * (1 - light);
+        sphere.addColorStop(0, `rgba(238,246,255,${sf})`);
+        sphere.addColorStop(0.35, `rgba(150,168,196,${sf})`);
+        sphere.addColorStop(0.8, `rgba(52,62,84,${sf})`);
+        sphere.addColorStop(1, `rgba(24,30,46,${sf})`);
         c.fillStyle = sphere;
         c.beginPath();
         c.arc(cx, by, r, 0, TAU);
         c.fill();
-        c.strokeStyle = `rgba(200,220,245,${0.7 * coreFade})`;
+        c.strokeStyle = `rgba(200,220,245,${0.7 * sf})`;
         c.lineWidth = 1.2;
         c.stroke();
-        gyroDetails(c, cx, by, r, theta * 0.5, coreFade * Math.min(charge * 3, 1));
+        gyroDetails(c, cx, by, r, theta * 0.5, sf * Math.min(charge * 3, 1));
+        // the ball of light: white in the middle, blue at the edge
+        if (light > 0.01) {
+          const lg = c.createRadialGradient(cx, by, 0, cx, by, r * 1.1);
+          lg.addColorStop(0, `rgba(255,255,255,${light * coreFade})`);
+          lg.addColorStop(0.6, `rgba(225,238,255,${0.9 * light * coreFade})`);
+          lg.addColorStop(1, `rgba(150,190,255,${0.5 * light * coreFade})`);
+          c.fillStyle = lg;
+          c.beginPath();
+          c.arc(cx, by, r * 1.1, 0, TAU);
+          c.fill();
+        }
+        // a flare of light on the metal as it charges
+        star(c, cx - r * 0.4, by - r * 0.42, r * (0.5 + 1.3 * charge + 0.6 * light), 0.9 * bright);
         c.globalCompositeOperation = "lighter";
         // rays that turn around the core
-        c.fillStyle = `rgba(200,218,245,${0.22 * charge * coreFade})`;
+        c.fillStyle = `rgba(225,238,255,${0.5 * (0.3 * charge ** 1.4 + 0.7 * light) * coreFade})`;
         for (let i = 0; i < 14; i++) {
           const ang = (i / 14) * TAU + t * 1.6;
           const len = r * (2.6 + 1.6 * Math.sin(t * 9 + i * 1.9)) * (0.5 + charge);
