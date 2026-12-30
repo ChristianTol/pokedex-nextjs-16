@@ -1,12 +1,15 @@
+import { sparkle } from "./shapes";
 import { getSnow, releaseSnow } from "./snow";
 import type { FxEffect } from "./types";
 
 /**
- * Ice: crystals of ice slide down the inside of the two edges of the light
- * beam, in a thin cold mist, and pile up on the ground.
+ * Ice: water streams down the inside of the two edges of the light beam and
+ * spreads into a pool over the foot of the hologram. Then it freezes, first
+ * the streams from the top (growing icicles), then the pool, which cracks.
+ * Finally crystals of ice fall from above onto the new ice.
  */
 const ice: FxEffect = {
-  duration: 3.6,
+  duration: 4.8,
   dispose: releaseSnow,
   create(w, h, { stage, ground: given }) {
     // Phones draw the mist smaller and scale it up: less memory, less heat.
@@ -38,28 +41,254 @@ const ice: FxEffect = {
       topY + (ground.y - topY) * u,
     ];
 
-    // The crystals: long, angular pieces of ice, big and small.
-    const shards = Array.from({ length: 56 }, () => {
-      const size = rnd(5, 17);
+    // The crystals fall from above onto the foot, one after the other, and bounce.
+    const unit = Math.max(ground.height / 110, 0.7);
+    const shards = Array.from({ length: 22 }, () => {
+      const size = rnd(7, 18) * unit;
       return {
-        side: Math.random() < 0.5 ? -1 : 1,
-        ahead: rnd(-0.55, 0.22),
-        out: rnd(4, 95),
-        len: size * rnd(1.5, 2.4),
+        born: rnd(2.3, 3.4),
+        fall: rnd(0.5, 0.7),
+        x: ground.x + rnd(-0.88, 0.88) * ground.halfWidth,
+        dy: rnd(-7, 9) * unit,
+        drift: rnd(-25, 25),
+        len: size * rnd(1.5, 2.3),
         wid: size * rnd(0.55, 0.8),
-        spin: rnd(-2.2, 2.2),
-        tilt: rnd(-0.9, 0.9),
-        hop: rnd(5, 9),
-        phase: rnd(0, 6),
-        lift: rnd(3, 16),
-        // Where it comes to rest on the ground, and how it stands there.
-        rest: rnd(-0.3, 0.3),
-        restOut: rnd(10, footA * 0.9),
-        restDy: rnd(-6, 10),
+        spin: rnd(-9, 9),
+        rest: rnd(-0.35, 0.35),
+        bounce: rnd(10, 22) * unit,
       };
     });
-    shards.sort((a, b) => a.len - b.len); // the big ones in front
+    shards.sort((a, b) => a.dy - b.dy); // the ones at the back first
+        const RIBBON = ground.halfWidth * 0.14;
+    const FLOW_FROM = 0.15;
+    const FLOW_TIME = 0.9;
+    const FREEZE_FROM = 1.5;
+    const FREEZE_TIME = 1.1;
+    const icicles = Array.from({ length: 11 }, (_, i) => ({
+      u: 0.1 + (i / 11) * 0.82 + rnd(-0.03, 0.03),
+      len: rnd(10, 26) * Math.max(ground.height / 110, 0.7),
+      wid: rnd(2.5, 4.5),
+      lag: rnd(0, 0.35),
+    }));
+    const drips = Array.from({ length: 22 }, () => ({
+      side: Math.random() < 0.5 ? -1 : 1,
+      u: rnd(0.1, 0.95),
+      born: rnd(0.4, 1.6),
+      size: rnd(1.2, 2.6),
+    }));
+    // Cracks in the ice of the puddles.
+    const cracks = Array.from({ length: 12 }, (_, i) => {
+      const pts: [number, number][] = [[0, 0]];
+      let ang = (i / 12) * Math.PI * 2 + rnd(-0.3, 0.3);
+      let d = 0;
+      const len = rnd(0.5, 1);
+      while (d < len) {
+        const step = rnd(0.1, 0.2);
+        d += step;
+        ang += rnd(-0.6, 0.6);
+        const [lx, ly] = pts[pts.length - 1];
+        pts.push([lx + Math.cos(ang) * step, ly + Math.sin(ang) * step]);
+      }
+      return pts;
+    });
+    const firstLanding = Math.min(...shards.map((k) => k.born + k.fall));
     let shaken = false;
+
+    /** The water, and the ice it turns into, on both sides and on the foot. */
+    function water(c: CanvasRenderingContext2D, t: number, fade: number) {
+      const flow = clamp((t - FLOW_FROM) / FLOW_TIME);
+      const freeze = clamp((t - FREEZE_FROM) / FREEZE_TIME);
+      const N = 46;
+      for (const side of [-1, 1]) {
+        // one segment at a time; each is water, or ice if the frost has passed it
+        for (let i = 0; i < N; i++) {
+          const u0 = i / N;
+          const u1 = (i + 1) / N;
+          if (u0 > flow) break;
+          const uMid = (u0 + u1) / 2;
+          const frozen = clamp((freeze * 1.08 - uMid) / 0.08); // 0 water .. 1 ice
+          const wob = 1 + 0.25 * Math.sin(uMid * 24 - t * 9 * (1 - frozen) + side);
+          const w0 = RIBBON * wob * (0.55 + 0.45 * Math.min(1, (flow - u0) * 6));
+          const [ax, ay] = onEdge(u0, side, -5);
+          const [bx, by] = onEdge(u1, side, -5);
+          const [cx2, cy2] = onEdge(u1, side, -(5 + w0));
+          const [dx, dy] = onEdge(u0, side, -(5 + w0));
+          // water: clear blue with bright ripples running down; ice: pale, hard, faceted
+          const ripple = 0.5 + 0.5 * Math.sin(uMid * 38 - t * 14);
+          const wr = 90 + 40 * ripple;
+          const wg = 170 + 40 * ripple;
+          const mix = (a: number, b: number) => Math.round(a + (b - a) * frozen);
+          c.fillStyle = `rgba(${mix(wr, 205)},${mix(wg, 236)},${mix(255, 255)},${(0.5 + 0.35 * frozen) * fade})`;
+          c.beginPath();
+          c.moveTo(ax, ay);
+          c.lineTo(bx, by);
+          c.lineTo(cx2, cy2);
+          c.lineTo(dx, dy);
+          c.closePath();
+          c.fill();
+          // a bright edge along the inner side
+          c.strokeStyle = `rgba(235,248,255,${(0.5 + 0.4 * frozen) * fade})`;
+          c.lineWidth = 1;
+          c.beginPath();
+          c.moveTo(ax, ay);
+          c.lineTo(bx, by);
+          c.stroke();
+          // facets in the ice
+          if (frozen > 0.5 && i % 3 === 0) {
+            c.strokeStyle = `rgba(255,255,255,${0.55 * fade})`;
+            c.beginPath();
+            c.moveTo(ax, ay);
+            c.lineTo(cx2, cy2);
+            c.stroke();
+          }
+        }
+        // the head of the water, and the frost front that follows it
+        if (flow < 1 && flow > 0) {
+          const [hx, hy] = onEdge(flow, side, -(5 + RIBBON * 0.5));
+          c.beginPath();
+          c.fillStyle = `rgba(150,205,255,${0.7 * fade})`;
+          c.arc(hx, hy, RIBBON * 0.55, 0, 7);
+          c.fill();
+        }
+        if (freeze > 0 && freeze < 1) {
+          const [fx, fy] = onEdge(Math.min(freeze * 1.08, flow), side, -(5 + RIBBON * 0.5));
+          sparkle(c, fx, fy, 15 + 5 * Math.sin(t * 20), 0.95 * fade, "225,245,255");
+        }
+        // icicles that grow down from the ice
+        for (const ic of icicles) {
+          const grow = clamp((freeze * 1.08 - ic.u - ic.lag * 0.1) / 0.18) * clamp((t - FREEZE_FROM - 0.2 - ic.lag) / 0.6);
+          if (grow <= 0 || ic.u > flow) continue;
+          const [x, y] = onEdge(ic.u, side, -(5 + RIBBON));
+          const L = ic.len * grow;
+          const g = c.createLinearGradient(x, y, x, y + L);
+          g.addColorStop(0, `rgba(235,248,255,${0.95 * fade})`);
+          g.addColorStop(1, `rgba(150,205,250,${0.9 * fade})`);
+          c.fillStyle = g;
+          c.beginPath();
+          c.moveTo(x - ic.wid, y);
+          c.lineTo(x + ic.wid, y);
+          c.lineTo(x + ic.wid * 0.1, y + L);
+          c.closePath();
+          c.fill();
+        }
+      }
+      // droplets that run off the water
+      c.fillStyle = "rgb(150,205,255)";
+      for (const d of drips) {
+        const age = t - d.born;
+        if (age < 0 || age > 0.8 || d.u > flow || t > FREEZE_FROM + 0.6 + (1 - d.u) * 0.2) continue;
+        const [x, y] = onEdge(d.u, d.side, -(5 + RIBBON + 3));
+        c.globalAlpha = (1 - age / 0.8) * fade;
+        c.beginPath();
+        c.ellipse(x - d.side * age * 10, y + 120 * age * age + age * 10, d.size * 0.8, d.size * 1.3, 0, 0, 7);
+        c.fill();
+      }
+      c.globalAlpha = 1;
+
+      // The foot of the hologram: water spreads over it, then freezes from
+      // the rim inwards, with a ragged frost front, spikes of frost on it,
+      // cracks from the middle, and a sheen across the new ice.
+      const spread = clamp((t - 0.9) / 0.8);
+      if (spread > 0) {
+        const FLATF = 0.14;
+        const rx = ground.halfWidth * 1.0 * (1 - (1 - spread) ** 2);
+        const ry = rx * FLATF;
+        const ice = clamp((t - 1.8) / 1.3);
+        const waterAlpha = fade;
+        c.save();
+        // the water: clear blue, with rings that ripple out from the middle
+        const wg = c.createRadialGradient(ground.x, ground.y, 0, ground.x, ground.y, rx);
+        wg.addColorStop(0, `rgba(95,175,255,${0.55 * waterAlpha})`);
+        wg.addColorStop(1, `rgba(70,150,245,${0.35 * waterAlpha})`);
+        c.fillStyle = wg;
+        c.beginPath();
+        c.ellipse(ground.x, ground.y, rx, ry, 0, 0, 7);
+        c.fill();
+        if (ice < 1) {
+          c.strokeStyle = `rgba(215,240,255,${0.5 * (1 - ice) * waterAlpha})`;
+          c.lineWidth = 1;
+          for (let k = 0; k < 4; k++) {
+            const rp = ((t * 0.45 + k / 4) % 1) * rx;
+            c.beginPath();
+            c.ellipse(ground.x, ground.y, rp, rp * FLATF, 0, 0, 7);
+            c.stroke();
+          }
+        }
+        // the rim of the water shines
+        c.strokeStyle = `rgba(225,245,255,${0.8 * waterAlpha})`;
+        c.lineWidth = 1.4;
+        c.beginPath();
+        c.ellipse(ground.x, ground.y, rx, ry, 0, 0, 7);
+        c.stroke();
+
+        if (ice > 0) {
+          // the frost front: a ragged edge that moves in from the rim
+          const frontR = (a: number) =>
+            rx * Math.max(1 - ice * 1.05, 0) *
+            (1 + 0.1 * Math.sin(a * 7 + 1) + 0.07 * Math.sin(a * 13 + 2) + 0.05 * Math.sin(a * 23 + 5));
+          c.save();
+          c.beginPath();
+          c.ellipse(ground.x, ground.y, rx, ry, 0, 0, 7);
+          c.clip();
+          c.beginPath();
+          c.rect(ground.x - rx - 2, ground.y - ry - 2, rx * 2 + 4, ry * 2 + 4);
+          for (let n = 0; n <= 72; n++) {
+            const a = -(n / 72) * Math.PI * 2;
+            const fr = frontR(a);
+            const px = ground.x + Math.cos(a) * fr;
+            const py = ground.y + Math.sin(a) * fr * FLATF;
+            if (n) c.lineTo(px, py);
+            else c.moveTo(px, py);
+          }
+          c.closePath();
+          const ig = c.createLinearGradient(ground.x - rx, 0, ground.x + rx, 0);
+          ig.addColorStop(0, `rgba(205,235,255,${0.9 * waterAlpha})`);
+          ig.addColorStop(0.5, `rgba(240,250,255,${0.95 * waterAlpha})`);
+          ig.addColorStop(1, `rgba(190,225,252,${0.9 * waterAlpha})`);
+          c.fillStyle = ig;
+          c.fill("evenodd");
+          // cracks run out from the middle, but only where there is ice
+          c.strokeStyle = `rgba(120,175,230,${0.8 * waterAlpha})`;
+          c.lineWidth = 0.9;
+          for (const crack of cracks) {
+            const grown = clamp((ice - 0.35) / 0.65) * (crack.length - 1);
+            c.beginPath();
+            for (let n = 0; n <= Math.floor(grown); n++) {
+              const [lx, ly] = crack[n];
+              if (n) c.lineTo(ground.x + lx * rx * 0.97, ground.y + ly * ry * 0.97);
+              else c.moveTo(ground.x + lx * rx * 0.97, ground.y + ly * ry * 0.97);
+            }
+            c.stroke();
+          }
+          // a sheen glides across the new ice
+          const sp = (t * 0.6) % 1;
+          const sheen = c.createLinearGradient(ground.x - rx, 0, ground.x + rx, 0);
+          sheen.addColorStop(Math.max(sp - 0.12, 0), "rgba(255,255,255,0)");
+          sheen.addColorStop(sp, `rgba(255,255,255,${0.6 * ice * waterAlpha})`);
+          sheen.addColorStop(Math.min(sp + 0.12, 1), "rgba(255,255,255,0)");
+          c.fillStyle = sheen;
+          c.beginPath();
+          c.ellipse(ground.x, ground.y, rx, ry, 0, 0, 7);
+          c.fill();
+          c.restore();
+          // spikes of frost on the front, pointing inwards, as it freezes
+          if (ice < 1) {
+            c.strokeStyle = `rgba(240,250,255,${0.9 * waterAlpha})`;
+            c.lineWidth = 1.1;
+            c.beginPath();
+            for (let n = 0; n < 60; n++) {
+              const a = (n / 60) * Math.PI * 2;
+              const fr = frontR(a);
+              const len = (6 + 8 * ((n * 7) % 5) / 5) * (1 - ice * 0.5);
+              c.moveTo(ground.x + Math.cos(a) * fr, ground.y + Math.sin(a) * fr * FLATF);
+              c.lineTo(ground.x + Math.cos(a) * (fr - len), ground.y + Math.sin(a) * (fr - len) * FLATF - 1.5);
+            }
+            c.stroke();
+          }
+        }
+        c.restore();
+      }
+    }
 
     /**
      * A crystal: a hexagonal column with a pointed cap. Three faces show, side
@@ -127,8 +356,8 @@ const ice: FxEffect = {
 
     return (c, t) => {
       const front = frontAt(t);
-      const power = clamp(t / 0.25) * (1 - clamp((t - 2.8) / 0.7));
-      const fade = 1 - clamp((t - 2.8) / 0.7);
+      const power = clamp(t / 0.25) * (1 - clamp((t - 4.1) / 0.7));
+      const fade = 1 - clamp((t - 4.1) / 0.7);
 
       // A cold glow on the ground once the ice arrives.
       const arrive = clamp((front - 0.7) / 0.4) * power;
@@ -161,31 +390,33 @@ const ice: FxEffect = {
         if (img) c.drawImage(img, 0, 0, w, h);
       }
 
-      // The crystals slide down with the head and stay on the ground.
+      // The water on the inside of the edges, the pool it forms and the ice it turns into.
+      water(c, t, fade);
+
+      // The crystals fall from above, land on the foot, bounce and stay.
       for (const k of shards) {
-        const uRaw = front + k.ahead;
-        if (uRaw <= 0.02) continue;
-        const landed = uRaw >= 1;
-        let x: number;
+        const age = t - k.born;
+        if (age < 0) continue;
+        const rest = ground.y + k.dy;
+        const start = ground.y - ground.height * 3.2;
+        const p = age / k.fall;
+        let x = k.x;
         let y: number;
         let rot: number;
-        if (landed) {
-          x = ground.x + k.side * (footA - k.restOut);
-          y = ground.y + k.restDy;
-          rot = k.rest;
+        if (p < 1) {
+          y = start + (rest - start) * p * p;
+          x += k.drift * (1 - p);
+          rot = k.rest + k.spin * (1 - p);
         } else {
-          const bounce = Math.abs(Math.sin(t * k.hop + k.phase)) * k.lift;
-          [x, y] = onEdge(uRaw, k.side, -k.out);
-          y -= bounce;
-          rot = k.tilt + k.spin * t;
+          const b = age - k.fall;
+          y = rest - k.bounce * Math.exp(-5 * b) * Math.abs(Math.sin(b * 13));
+          rot = k.rest;
         }
-        // They appear as the head reaches them, and shatter at the end.
-        const alpha = clamp(uRaw * 8) * fade;
-        crystal(c, x, y, k.len, k.wid, rot, alpha);
+        crystal(c, x, y, k.len, k.wid, rot, clamp(age * 10) * fade);
       }
 
       // The impact, when the head reaches the ground.
-      if (!shaken && front > 0.9) {
+      if (!shaken && t > firstLanding) {
         shaken = true;
         stage?.animate(
           [0, -5, 5, -4, 3, -2, 1, 0].map((x) => ({ transform: `translateX(${x}px)` })),
