@@ -1,3 +1,5 @@
+const MAX_WIDTH = 480;
+
 /**
  * next/image loader that resizes the PokeAPI artwork through the free
  * wsrv.nl proxy, so it does not use Vercel's image optimization quota.
@@ -15,7 +17,10 @@ export default function imageLoader({
   if (!src.startsWith("https://raw.githubusercontent.com/")) return src;
   const params = new URLSearchParams({
     url: src,
-    w: String(width),
+    // The source artwork is only 475px wide; never upscale it. Huge decoded
+    // bitmaps (3840px ≈ 59 MB each) make iOS reload the page (out of memory).
+    w: String(Math.min(width, MAX_WIDTH)),
+    we: "", // without enlargement
     q: String(quality ?? 75),
     output: "webp",
   });
