@@ -8,6 +8,7 @@ import type {
 import { formatFormLabel, formatName } from "@/lib/pokedex/shared/format";
 import { formSpriteCandidates } from "@/lib/pokedex/detail/game-detail";
 import { selectableCardState } from "./selectable-style";
+import { ShinySparkles } from "@/components/shared/ShinySparkles";
 import { SparkleIcon } from "@/components/shared/SparkleIcon";
 
 type Props = {
@@ -28,6 +29,9 @@ type Props = {
   viewToggle?: React.ReactNode;
 };
 
+/** Up to this many forms all get the shiny glow and sparkles. */
+const MAX_SHINY_EFFECT_FORMS = 8;
+
 const CHIP =
     "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-selected";
 
@@ -36,12 +40,15 @@ function FormSpriteImage({
                            game,
                            showSprite,
                            shiny,
+                           glow,
                            fallbackToLatestGameSprite,
                          }: {
   form: PokemonFormSprites | undefined;
   game: string | null;
   showSprite: boolean;
   shiny: boolean;
+  /** Adds the golden glow of a shiny Pokémon. */
+  glow: boolean;
   fallbackToLatestGameSprite: boolean;
 }) {
   const [failedCount, setFailedCount] = useState(0);
@@ -63,7 +70,7 @@ function FormSpriteImage({
           width={64}
           height={64}
           unoptimized
-          className={`max-h-full max-w-full h-auto w-auto object-contain ${showSprite ? "[image-rendering:pixelated]" : ""}`}
+          className={`max-h-full max-w-full h-auto w-auto object-contain ${showSprite ? "[image-rendering:pixelated]" : ""} ${glow ? "shiny-glow" : ""}`}
           onError={() => setFailedCount((count) => count + 1)}
       />
   );
@@ -120,6 +127,9 @@ export function FormPicker({
         >
           {forms.map((form) => {
             const active = form.id === currentFormId;
+            // Many forms (e.g. Unown) would mean dozens of animated glows;
+            // then only the chosen form shines.
+            const showEffects = active || forms.length <= MAX_SHINY_EFFECT_FORMS;
             const formSprites = sprites.find((sprite) => sprite.id === form.id);
             const formSuffix = form.name.startsWith(`${speciesName}-`)
                 ? form.name.slice(speciesName.length + 1)
@@ -157,7 +167,7 @@ export function FormPicker({
                   >
                 <span
                     aria-hidden="true"
-                    className={`flex aspect-square w-full sm:size-20 lg:size-[4.4rem] items-center justify-center overflow-hidden rounded-xl border-2 p-2 transition-colors group-focus-visible:border-dotted ${selectableCardState(active)}`}
+                    className={`relative flex aspect-square w-full sm:size-20 lg:size-[4.4rem] items-center justify-center overflow-hidden rounded-xl border-2 p-2 transition-colors group-focus-visible:border-dotted ${selectableCardState(active)}`}
                 >
                   <FormSpriteImage
                       key={`${form.id}:${game ?? ""}:${shiny === true}:${showSprite}:${!active}`}
@@ -165,8 +175,10 @@ export function FormPicker({
                       game={game}
                       showSprite={showSprite}
                       shiny={shiny === true}
+                      glow={shiny === true && showEffects}
                       fallbackToLatestGameSprite={!active}
                   />
+                  {shiny === true && showEffects && <ShinySparkles />}
                 </span>
                     <span className="w-full break-words leading-tight">
                   {formDataLoading && !form.isDefault ? (

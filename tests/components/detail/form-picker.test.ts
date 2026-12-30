@@ -389,7 +389,7 @@ describe("FormPicker", () => {
 
     expect(markup).toContain('aria-pressed="true"');
     expect(markup).toContain(
-        'class="flex aspect-square w-full sm:size-20 lg:size-[4.4rem] items-center justify-center overflow-hidden rounded-xl border-2 p-2 transition-colors group-focus-visible:border-dotted border-selected bg-surface-muted"',
+        'class="relative flex aspect-square w-full sm:size-20 lg:size-[4.4rem] items-center justify-center overflow-hidden rounded-xl border-2 p-2 transition-colors group-focus-visible:border-dotted border-selected bg-surface-muted"',
     );
   });
 
