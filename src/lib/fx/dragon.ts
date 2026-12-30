@@ -80,7 +80,7 @@ const dragon: FxEffect = {
       const spots = [-0.8, 0.55, -0.35, 0.8, 0.1, -0.6, 0.35];
       return {
         big,
-        pal: PALS[[0, 1, 0, 0, 1, 0, 1, 0][i]],
+        pal: PALS[[0, 0, 0, 1, 0, 1, 0, 0][i]],
         born: big ? BIG_AT : 0.25 + i * 0.27 + rnd(-0.05, 0.05),
         fall: big ? 0.8 : rnd(0.5, 0.62),
         tx: ground.x + (big ? 0 : spots[i] * ground.halfWidth),
