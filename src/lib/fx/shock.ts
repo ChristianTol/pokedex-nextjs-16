@@ -103,6 +103,9 @@ void main(){
   vec3 col=vec3(.95,.97,.95)*core*.8+vec3(.3,.62,1.)*halo*1.7
     +vec3(1.,.78,.15)*yh*2.2
     +vec3(1.,.74,.14)*max(aura*.9-halo,0.);   // the yellow only shows where the blue has faded
+  // everything fades out before the edge of the picture, so that no square shows
+  vec2 u=abs(v*2.-1.);
+  col*=(1.-smoothstep(.7,1.,u.x))*(1.-smoothstep(.74,1.,u.y));
   float a=clamp(max(col.r,max(col.g,col.b)),0.,1.);
   gl_FragColor=vec4(min(col,vec3(a)),a);
 }`;
