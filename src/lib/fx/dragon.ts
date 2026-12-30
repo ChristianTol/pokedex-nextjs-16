@@ -25,8 +25,8 @@ const dragon: FxEffect = {
     const lean = ground.halfWidth * 0.9; // how far to the side they come from
     const BIG_AT = 2.25;
 
-    // The colours of a meteor: the big one is blue-violet and white, the others alternate between dragon violet and
-    // fire red-orange, each with its own flames.
+    // The colours of a meteor: the big one is blue-violet and white, the others are dragon violet, with a crimson one and a pink one,
+    // each with its own flames.
     type Pal = {
       tail: [string, string, string, string];
       emberHi: string;
@@ -59,29 +59,46 @@ const dragon: FxEffect = {
         ring: "170,160,255",
       },
       {
-        tail: ["255,90,40", "200,40,10", "255,235,170", "255,160,60"],
-        emberHi: "255,240,200",
-        emberLo: "255,110,40",
-        headMid: "255,220,160",
-        headOuter: "255,90,30",
-        tongue: ["255,140,60", "255,240,200"],
-        flame: [["220,50,20", "255,140,50", "255,220,120"], ["255,170,60", "255,220,120", "255,255,230"]],
-        blueF: [["200,40,20", "255,110,40", "255,200,100"], ["255,150,50", "255,210,110", "255,245,200"], ["255,210,110", "255,235,170", "255,250,220"]],
-        bloom: ["255,230,170", "255,120,40", "255,50,10"],
-        ray: ["255,230,170", "255,90,30"],
-        rise: ["255,230,170", "255,120,50"],
-        flash: ["255,240,210", "255,110,50", "200,40,10"],
-        ring: "255,150,90",
+        tail: ["235,40,70","140,10,50","255,215,225","255,110,140"],
+        emberHi: "255,225,232",
+        emberLo: "245,60,95",
+        headMid: "255,200,215",
+        headOuter: "235,30,70",
+        tongue: ["250,80,110","255,230,236"],
+        flame: [["140,10,45","235,45,80","255,170,190"],["255,110,140","255,195,210","255,245,248"]],
+        blueF: [["120,10,40","215,35,70","250,120,150"],["240,80,115","255,160,185","255,225,232"],["255,150,175","255,200,215","255,240,244"]],
+        bloom: ["255,215,225","235,50,85","130,10,45"],
+        ray: ["255,220,230","225,30,65"],
+        rise: ["255,220,230","245,70,105"],
+        flash: ["255,235,240","240,55,90","130,10,45"],
+        ring: "250,110,140",
+      },
+      {
+        tail: ["255,70,200","150,20,150","255,225,245","250,130,220"],
+        emberHi: "255,230,250",
+        emberLo: "240,80,200",
+        headMid: "255,215,245",
+        headOuter: "230,50,190",
+        tongue: ["255,110,220","255,235,250"],
+        flame: [["140,20,130","240,80,200","255,190,240"],["250,130,220","255,200,245","255,245,252"]],
+        blueF: [["130,20,120","220,60,190","250,150,230"],["240,110,215","250,180,235","255,230,250"],["250,170,235","255,210,245","255,240,252"]],
+        bloom: ["255,215,245","230,60,190","120,20,120"],
+        ray: ["255,220,245","220,50,180"],
+        rise: ["255,220,245","240,90,200"],
+        flash: ["255,235,250","235,70,190","130,20,130"],
+        ring: "245,130,220",
       },
     ];
 
-    const meteors = Array.from({ length: 10 }, (_, i) => {
-      const big = i === 9;
-      const spots = [-0.8, 0.55, -0.35, 0.8, 0.1, -0.6, 0.35, -0.1, -0.9];
+    const meteors = Array.from({ length: 11 }, (_, i) => {
+      const big = i === 10;
+      const spots = [-0.8, 0.55, -0.35, 0.8, 0.1, -0.6, 0.35, -0.1, -0.9, 0.65];
       return {
         big,
-        pal: PALS[[0, 0, 0, 1, 0, 1, 0, 0, 0, 0][i]],
-        born: big ? BIG_AT : 0.25 + i * 0.23 + rnd(-0.05, 0.05),
+        // 1 is a fireball with all three colours: red, pink and violet
+        pal: PALS[[0, 0, 0, 2, 0, 2, 0, 0, 0, 2, 0][i]],
+        mixed: [0, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0][i] ? ([PALS[1], PALS[2], PALS[0]] as Pal[]) : null,
+        born: big ? BIG_AT : 0.25 + i * 0.21 + rnd(-0.05, 0.05),
         fall: big ? 0.8 : rnd(0.5, 0.62),
         tx: ground.x + (big ? 0 : spots[i] * ground.halfWidth),
         ty: ground.y + (big ? 0 : rnd(-0.6, 0.6) * ground.halfWidth * FLAT),
@@ -133,6 +150,9 @@ const dragon: FxEffect = {
       speed: rnd(700, 1100),
       pal: PALS[Math.floor(rnd(0, PALS.length))],
     }));
+    type Met = (typeof meteors)[number];
+    /** The palette to use for the k-th part of a meteor: the mixed ones take turns. */
+    const col = (m: Met, k: number): Pal => (m.mixed ? m.mixed[((Math.floor(k) % 3) + 3) % 3] : m.pal);
     let shaken = false;
 
     /** A flame: a teardrop with a bright core; it flickers by `wobble`. */
@@ -309,8 +329,18 @@ const dragon: FxEffect = {
               right.push([px - nx * half, py - ny * half]);
             }
             const tg = c.createLinearGradient(hx, hy, hx - ux * tail, hy - uy * tail);
-            tg.addColorStop(0, from);
-            tg.addColorStop(1, to);
+            if (m.mixed) {
+              // red at the head, pink in the middle, violet at the end
+              const lay = wide === 1 ? 0 : 2;
+              const A = wide === 1 ? 0.65 : 0.95;
+              tg.addColorStop(0, `rgba(${m.mixed[0].tail[lay]},${A})`);
+              tg.addColorStop(0.4, `rgba(${m.mixed[1].tail[lay]},${A * 0.85})`);
+              tg.addColorStop(0.75, `rgba(${m.mixed[2].tail[lay]},${A * 0.5})`);
+              tg.addColorStop(1, `rgba(${m.mixed[2].tail[lay + 1]},0)`);
+            } else {
+              tg.addColorStop(0, from);
+              tg.addColorStop(1, to);
+            }
             c.fillStyle = tg;
             c.beginPath();
             left.forEach(([px, py], i) => (i ? c.lineTo(px, py) : c.moveTo(px, py)));
@@ -324,7 +354,8 @@ const dragon: FxEffect = {
             const px = hx - ux * tail * s + nx * em.off * m.r * (0.4 + 2.4 * s) + Math.sin(t * 25 + em.seed) * 1.5;
             const py = hy - uy * tail * s + ny * em.off * m.r * (0.4 + 2.4 * s);
             const a = (1 - s) * (0.55 + 0.45 * Math.sin(t * 30 + em.seed));
-            c.fillStyle = s < 0.35 ? `rgba(${m.pal.emberHi},${a})` : `rgba(${m.pal.emberLo},${a})`;
+            const ep = col(m, em.seed);
+            c.fillStyle = s < 0.35 ? `rgba(${ep.emberHi},${a})` : `rgba(${ep.emberLo},${a})`;
             c.beginPath();
             c.arc(px, py, em.size * (m.big ? 2.2 : 1.5) * (1 - s * 0.6), 0, 7);
             c.fill();
@@ -348,7 +379,8 @@ const dragon: FxEffect = {
             const ty2 = hy + Math.sin(a) * (m.r * 0.5 + tl);
             const px = -Math.sin(a) * m.r * 0.38;
             const py = Math.cos(a) * m.r * 0.38;
-            c.fillStyle = i % 2 ? `rgba(${m.pal.tongue[0]},0.8)` : `rgba(${m.pal.tongue[1]},0.85)`;
+            const tp = col(m, i);
+            c.fillStyle = i % 2 ? `rgba(${tp.tongue[0]},0.8)` : `rgba(${tp.tongue[1]},0.85)`;
             c.beginPath();
             c.moveTo(bx + px, by + py);
             c.lineTo(tx2, ty2);
@@ -412,7 +444,7 @@ const dragon: FxEffect = {
           if (fq >= 1) return;
           const flick = Math.sin(a * 30 + f.phase + i);
           const hh = f.hgt * (m.big ? 105 : 46) * Math.sin(fq * Math.PI) * (0.8 + 0.2 * flick);
-          flame(c, m.tx + f.dx * R * (m.big ? 0.7 : 0.5), m.ty, hh, (m.big ? 15 : 8) * (1 - fq * 0.5), 0.85 * (1 - fq), m.pal, flick * 3);
+          flame(c, m.tx + f.dx * R * (m.big ? 0.7 : 0.5), m.ty, hh, (m.big ? 15 : 8) * (1 - fq * 0.5), 0.85 * (1 - fq), col(m, i), flick * 3);
         });
         // blue fire: a bloom, rays, tongues of flame and rising embers
         {
@@ -455,13 +487,14 @@ const dragon: FxEffect = {
               0.4 * (1 - bt ** 2),
               b.lean * 10 * bt + flick * 3,
               flick,
-              m.pal,
+              col(m, i),
             );
           });
           for (const e of m.rise) {
             const ex = m.tx + e.dx * R * 0.7 + Math.sin(a * 6 + e.phase) * 6 * e.drift;
             const ey = m.ty - e.v * a * (1 - bq * 0.4);
-            c.fillStyle = `rgba(${bq < 0.4 ? m.pal.rise[0] : m.pal.rise[1]},${(1 - bq) * (0.6 + 0.4 * Math.sin(a * 30 + e.phase))})`;
+            const rp = col(m, e.phase);
+            c.fillStyle = `rgba(${bq < 0.4 ? rp.rise[0] : rp.rise[1]},${(1 - bq) * (0.6 + 0.4 * Math.sin(a * 30 + e.phase))})`;
             c.beginPath();
             c.arc(ex, ey, e.size * (1 - bq * 0.5), 0, 7);
             c.fill();
