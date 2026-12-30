@@ -38,6 +38,7 @@ import type { Neighbor } from "./NeighborButton";
 import { PokemonArtwork } from "./PokemonArtwork";
 import { PokemonModalToolbar } from "./PokemonModalToolbar";
 import { useAttackFx } from "./useAttackFx";
+import { useFxMode } from "@/hooks/useFxMode";
 import { attackTypesOf, type AttackType } from "@/lib/fx/types";
 import { usePokemonModalKeyboard } from "./usePokemonModalKeyboard";
 import { usePokemonModalMotion } from "./usePokemonModalMotion";
@@ -220,6 +221,7 @@ export function PokemonModal({
 
   // The attack animations of the types that have one (tap a type to play it).
   const attackTypes = attackTypesOf(shown?.types ?? initialTypes);
+  const fxMode = useFxMode();
   const attackFx = useAttackFx({
     canvasRef: fxCanvasRef,
     stageRef: scannerRef,
@@ -228,6 +230,7 @@ export function PokemonModal({
     types: attackTypes,
     resetKey: entry.id,
     playKey: detail && !loading ? `${entry.id}:${currentFormId}` : null,
+    mode: fxMode.mode,
   });
 
   const name =
@@ -292,6 +295,7 @@ export function PokemonModal({
           onToggleFavorite={() => toggleFavorite(favoriteKey)}
           closeButtonRef={closeButtonRef}
           onClose={requestClose}
+          fxMode={!placeholders && attackFx.supported ? fxMode : null}
         />
 
         <div className="relative px-4 pb-6 pt-2 sm:px-8 sm:pb-8 sm:pt-6">

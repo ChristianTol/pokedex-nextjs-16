@@ -7,7 +7,9 @@ import { useLanguage } from "@/hooks/useLanguage";
 import { formatName, formatNumber } from "@/lib/pokedex/shared/format";
 import { formatGame, gameGeneration } from "@/lib/pokedex/shared/games";
 import { FavoriteButton } from "@/components/shared/FavoriteButton";
+import { FxModeButton } from "./FxModeButton";
 import { NeighborButton, type Neighbor } from "./NeighborButton";
+import type { FxMode } from "@/lib/fx/mode";
 
 /** The sticky bar of the window: neighbours, language, game, favorite and close. */
 export function PokemonModalToolbar({
@@ -23,6 +25,7 @@ export function PokemonModalToolbar({
   onToggleFavorite,
   closeButtonRef,
   onClose,
+  fxMode,
 }: {
   entry: { id: number; name: string };
   previous: Neighbor | null;
@@ -39,6 +42,8 @@ export function PokemonModalToolbar({
   onToggleFavorite: () => void;
   closeButtonRef: RefObject<HTMLButtonElement | null>;
   onClose: () => void;
+  /** The switch for the attack animations; null when this Pokémon has none. */
+  fxMode: { mode: FxMode; cycle: () => void } | null;
 }) {
   const { language, t } = useLanguage();
   return (
@@ -139,6 +144,7 @@ export function PokemonModalToolbar({
             </div>
           </>
         )}
+        {fxMode && <FxModeButton mode={fxMode.mode} onCycle={fxMode.cycle} />}
         <ThemeToggle round className="dex-btn dex-btn-plain !rounded-full !shadow-none" />
         <FavoriteButton
           active={isFavorite}

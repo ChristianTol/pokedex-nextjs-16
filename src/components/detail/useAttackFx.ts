@@ -9,6 +9,7 @@ import {
   type RefObject,
 } from "react";
 import type { Fx } from "@/lib/fx/engine";
+import { MAX_IDLE_PLAYS, playsByItself, type FxMode } from "@/lib/fx/mode";
 import type { AttackType } from "@/lib/fx/types";
 
 /** How often the attack plays by itself on a desktop. */
@@ -38,6 +39,7 @@ export function useAttackFx({
   types,
   resetKey,
   playKey,
+  mode,
 }: {
   canvasRef: RefObject<HTMLCanvasElement | null>;
   stageRef: RefObject<HTMLElement | null>;
@@ -52,9 +54,13 @@ export function useAttackFx({
    * window opens, another form is chosen). Null: not ready yet.
    */
   playKey: string | null;
+  /** When it plays: by itself, only on a tap, or never. */
+  mode: FxMode;
 }) {
   // Which attack is playing now (null: none).
   const [playingType, setPlayingType] = useState<AttackType | null>(null);
+  // How many times in a row it played by itself, without anyone doing anything.
+  const idleRef = useRef(0);
   // The attack that played last: a tap on the Pokémon plays it again.
   const lastRef = useRef<AttackType | null>(null);
   // A string, so the hooks below do not start over for every new array.
@@ -76,6 +82,7 @@ export function useAttackFx({
       fxRef.current?.cancel();
       fxRef.current = null;
       lastRef.current = null;
+      idleRef.current = 0;
       setPlayingType(null);
     };
   }, [resetKey, typesKey]);
@@ -130,39 +137,68 @@ export function useAttackFx({
     }
   }, [canvasRef, stageRef, spriteRef, beamRef, typesKey]);
 
-  const available = typesKey !== "" && !reducedMotion;
+  // It can play at all, unless the person has turned it off.
+  const supported = typesKey !== "" && !reducedMotion;
+  const available = supported && mode !== "off";
+  // It starts by itself only in auto mode, and not when the browser is asked to save data.
+  const byItself =
+    available &&
+    playsByItself(
+      mode,
+      (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true,
+    );
 
   // Opening the window or choosing another form plays the attack of the first
   // type after a short pause, once per Pokémon and form.
   const startedRef = useRef<string | null>(null);
+  // Back to automatic: it starts again after the short pause, as if the window had just
+  // opened, and the count of plays without anyone doing anything starts over. Without
+  // this it stayed quiet because it had "already started" for this Pokémon, or because
+  // it had already rested after a few plays.
   useEffect(() => {
-    if (!available || playKey === null || startedRef.current === playKey) return;
+    if (byItself) idleRef.current = 0;
+    else startedRef.current = null;
+  }, [byItself]);
+  useEffect(() => {
+    if (!byItself || playKey === null || startedRef.current === playKey) return;
     const id = window.setTimeout(() => {
       if (document.visibilityState !== "visible") return;
       startedRef.current = playKey;
       void attack(typesKey.split(",")[0] as AttackType);
     }, START_DELAY_MS);
     return () => window.clearTimeout(id);
-  }, [available, attack, playKey, typesKey]);
+  }, [byItself, attack, playKey, typesKey]);
 
   // On a desktop (mouse, not touch) the attack plays by itself now and then,
   // and with two types it alternates between them. Phones only play it on a
   // tap, to keep them cool and the battery full.
   useEffect(() => {
-    if (!available) return;
+    if (!byItself) return;
     const list = typesKey.split(",") as AttackType[];
     const desktop = window.matchMedia("(hover: hover) and (pointer: fine)");
     const id = window.setInterval(() => {
       if (!desktop.matches || document.visibilityState !== "visible") return;
       if (fxRef.current) return; // one is still playing
+      // It has played a few times without anyone doing anything: it rests until a tap.
+      if (idleRef.current >= MAX_IDLE_PLAYS) return;
+      idleRef.current++;
       const last = lastRef.current;
       const next = last === null ? list[0] : list[(list.indexOf(last) + 1) % list.length];
       void attack(next);
     }, AUTO_PLAY_MS);
     return () => window.clearInterval(id);
     // Starts over for another Pokémon, so it never plays right after a switch.
-  }, [available, attack, typesKey, resetKey]);
+  }, [byItself, attack, typesKey, resetKey]);
 
-  return { attack, playing: playingType !== null, playingType, available };
+  // A tap by a person: the animation may play by itself again after this.
+  const attackByTap = useCallback(
+    (requested?: AttackType) => {
+      idleRef.current = 0;
+      return attack(requested);
+    },
+    [attack],
+  );
+
+  return { attack: attackByTap, playing: playingType !== null, playingType, available, supported };
 
 }
