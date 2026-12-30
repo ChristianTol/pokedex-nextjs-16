@@ -7,7 +7,7 @@ type Bolt = { pts: [number, number][]; main: boolean };
  * Ghost: Shadow Ball. Shadows are drawn up out of the hologram's foot, wisps
  * of soul fire circle the Pokémon and a plasma ball charges above it. The ball
  * drops onto the Pokémon, and the impact throws out rings, smoke, sparks and
- * a burst of shadow spikes, lightning, columns of shadow and fleeing souls.
+ * a big billow of dark smoke, lightning, columns of shadow and fleeing souls.
  */
 const ghost: FxEffect = {
   duration: 4.0,
@@ -71,11 +71,13 @@ const ghost: FxEffect = {
       v: rnd(70, 330) * unit,
       s: rnd(1.6, 4.5) * unit,
     }));
-    const smoke = Array.from({ length: 18 }, () => ({
+    const smoke = Array.from({ length: 46 }, () => ({
       a: rnd(0, TAU),
-      v: rnd(50, 150) * unit,
-      size: rnd(16, 38) * unit,
-      delay: rnd(0, 0.2),
+      v: rnd(30, 125) * unit,
+      size: rnd(20, 40) * unit,
+      delay: rnd(0, 0.35),
+      rise: rnd(10, 60) * unit,
+      spin: rnd(-1, 1),
     }));
     const orbit = Array.from({ length: 30 }, () => ({
       a: rnd(0, 7),
@@ -85,11 +87,6 @@ const ghost: FxEffect = {
       s: rnd(0.02, 0.055),
     }));
     // The blast: spikes of shadow, columns that burst from the pool, souls that flee.
-    const spikes = Array.from({ length: 16 }, (_, i) => ({
-      a: (i / 16) * TAU + rnd(-0.12, 0.12),
-      len: ground.halfWidth * rnd(0.9, 1.7),
-      width: rnd(0.07, 0.15),
-    }));
     const columns = Array.from({ length: 9 }, () => ({
       x: ground.x + rnd(-0.85, 0.85) * ground.halfWidth,
       y: ground.y + rnd(-0.5, 0.5) * ground.halfWidth * 0.14,
@@ -421,45 +418,37 @@ const ghost: FxEffect = {
             c.restore();
           }
         }
-        // spikes of shadow: black claws with a glowing edge that stab outwards
-        {
-          const out = ease(a / 0.22) * (1 - clamp((a - 0.45) / 0.45));
-          if (out > 0.01) {
-            for (const sp of spikes) {
-              const L = sp.len * out;
-              const tx = cx + Math.cos(sp.a) * L;
-              const ty = cy + Math.sin(sp.a) * L * 0.85;
-              const nx = -Math.sin(sp.a) * L * sp.width;
-              const ny = Math.cos(sp.a) * L * sp.width * 0.85;
-              const g = c.createLinearGradient(cx, cy, tx, ty);
-              g.addColorStop(0, `rgba(6,0,14,${0.95 * fade})`);
-              g.addColorStop(0.75, `rgba(40,8,90,${0.9 * fade})`);
-              g.addColorStop(1, `rgba(190,110,255,${0.9 * fade})`);
-              c.fillStyle = g;
-              c.beginPath();
-              c.moveTo(cx + nx * 0.5, cy + ny * 0.5);
-              c.quadraticCurveTo(cx + Math.cos(sp.a) * L * 0.5 + nx * 0.5, cy + Math.sin(sp.a) * L * 0.5 * 0.85 + ny * 0.5, tx, ty);
-              c.quadraticCurveTo(cx + Math.cos(sp.a) * L * 0.5 - nx * 0.5, cy + Math.sin(sp.a) * L * 0.5 * 0.85 - ny * 0.5, cx - nx * 0.5, cy - ny * 0.5);
-              c.closePath();
-              c.fill();
-              c.save();
-              c.globalCompositeOperation = "lighter";
-              c.strokeStyle = `rgba(215,160,255,${0.7 * fade * out})`;
-              c.lineWidth = 1;
-              c.stroke();
-              c.restore();
-            }
-          }
-        }
-        // smoke rolls out of the impact
-        for (const s of smoke) {
-          const k = clamp((a - s.delay) / 1.2);
+        // a big billow of dark smoke rolls out of the impact and drifts up: each
+        // puff is a dark body with a violet glow on the side facing the impact
+        for (const sm of smoke) {
+          const k = clamp((a - sm.delay) / 1.6);
           if (k <= 0 || k >= 1) continue;
           const ee = ease(k);
-          const x = cx + Math.cos(s.a) * s.v * ee * 1.5;
-          const y = cy + Math.sin(s.a) * s.v * ee * 1.1;
-          const r = s.size * (0.6 + ee);
-          glow(c, x, y, r, `rgba(60,12,115,${0.6 * (1 - k)})`, "rgba(25,0,60,0)");
+          const ang = sm.a + sm.spin * k * 0.6;
+          const x = cx + Math.cos(ang) * sm.v * ee * 1.7;
+          const y = cy + Math.sin(ang) * sm.v * ee * 1.1 - sm.rise * k;
+          const r = sm.size * (0.55 + 0.9 * ee);
+          const body = c.createRadialGradient(x, y, 0, x, y, r);
+          body.addColorStop(0, `rgba(14,2,30,${0.8 * (1 - k) ** 0.8 * fade})`);
+          body.addColorStop(0.6, `rgba(30,6,66,${0.55 * (1 - k) ** 0.8 * fade})`);
+          body.addColorStop(1, "rgba(30,6,66,0)");
+          c.fillStyle = body;
+          c.beginPath();
+          c.arc(x, y, r, 0, TAU);
+          c.fill();
+          // the violet light of the blast on the inner side of the puff
+          const lx = x - Math.cos(ang) * r * 0.35;
+          const ly = y - Math.sin(ang) * r * 0.35;
+          c.save();
+          c.globalCompositeOperation = "lighter";
+          const rim = c.createRadialGradient(lx, ly, 0, lx, ly, r * 0.8);
+          rim.addColorStop(0, `rgba(150,70,235,${0.32 * (1 - k) ** 1.6 * fade})`);
+          rim.addColorStop(1, "rgba(90,20,190,0)");
+          c.fillStyle = rim;
+          c.beginPath();
+          c.arc(lx, ly, r * 0.8, 0, TAU);
+          c.fill();
+          c.restore();
         }
         c.save();
         c.globalCompositeOperation = "lighter";
