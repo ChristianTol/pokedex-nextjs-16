@@ -3,7 +3,7 @@ import { softFlash } from "./shapes";
 
 /**
  * Dragon: Draco Meteor. The sky glows blue-violet and meteors of dragon fire
- * (red-orange, gold, cyan and purple, and a blue-violet big one) fall out of it onto the hologram: flaming heads with a streaming tail of
+ * (red-orange, and a blue-violet big one) fall out of it onto the hologram: flaming heads with a streaming tail of
  * embers. Every one leaves a burst of flame and a scorch mark, and the last,
  * big one hits the middle and sends a ring of dragon fire over the ground.
  */
@@ -25,8 +25,8 @@ const dragon: FxEffect = {
     const lean = ground.halfWidth * 0.9; // how far to the side they come from
     const BIG_AT = 2.25;
 
-    // The colours of a meteor: the big one is blue-violet and white, the others are
-    // fire red-orange, gold, cyan or purple, each with its own flames.
+    // The colours of a meteor: the big one is blue-violet and white, the others alternate between dragon violet and
+    // fire red-orange, each with its own flames.
     type Pal = {
       tail: [string, string, string, string];
       emberHi: string;
@@ -73,51 +73,6 @@ const dragon: FxEffect = {
         flash: ["255,240,210", "255,110,50", "200,40,10"],
         ring: "255,150,90",
       },
-      {
-        tail: ["255,190,40","190,100,10","255,248,210","255,215,90"],
-        emberHi: "255,248,215",
-        emberLo: "255,190,50",
-        headMid: "255,238,180",
-        headOuter: "255,170,20",
-        tongue: ["255,200,70","255,250,225"],
-        flame: [["200,100,10","255,190,50","255,235,150"],["255,215,90","255,240,170","255,255,235"]],
-        blueF: [["190,90,10","250,170,40","255,225,120"],["250,200,70","255,230,140","255,248,205"],["255,225,130","255,242,185","255,252,230"]],
-        bloom: ["255,245,200","255,185,40","200,100,10"],
-        ray: ["255,245,205","255,170,30"],
-        rise: ["255,245,205","255,190,60"],
-        flash: ["255,250,225","255,190,50","190,100,10"],
-        ring: "255,210,100",
-      },
-      {
-        tail: ["30,170,255","10,60,190","225,248,255","110,215,255"],
-        emberHi: "225,248,255",
-        emberLo: "50,170,255",
-        headMid: "190,235,255",
-        headOuter: "20,140,255",
-        tongue: ["80,190,255","230,248,255"],
-        flame: [["10,70,200","40,170,255","170,230,255"],["80,200,255","185,238,255","245,252,255"]],
-        blueF: [["10,50,170","20,140,255","110,215,255"],["50,180,255","140,225,255","225,248,255"],["120,215,255","190,238,255","235,250,255"]],
-        bloom: ["200,240,255","30,150,255","10,60,200"],
-        ray: ["210,242,255","20,130,255"],
-        rise: ["210,242,255","60,170,255"],
-        flash: ["230,250,255","40,160,255","10,60,190"],
-        ring: "110,200,255",
-      },
-      {
-        tail: ["170,60,255","80,10,170","245,225,255","200,130,255"],
-        emberHi: "245,228,255",
-        emberLo: "175,80,255",
-        headMid: "230,200,255",
-        headOuter: "150,40,255",
-        tongue: ["190,100,255","248,235,255"],
-        flame: [["80,10,170","170,70,255","225,180,255"],["200,130,255","235,200,255","252,245,255"]],
-        blueF: [["70,10,150","140,50,240","205,150,255"],["170,90,255","215,170,255","245,225,255"],["210,160,255","232,200,255","250,240,255"]],
-        bloom: ["240,215,255","160,60,255","80,10,170"],
-        ray: ["242,222,255","150,50,255"],
-        rise: ["242,222,255","180,90,255"],
-        flash: ["248,235,255","170,70,255","80,10,170"],
-        ring: "195,130,255",
-      },
     ];
 
     const meteors = Array.from({ length: 8 }, (_, i) => {
@@ -125,7 +80,7 @@ const dragon: FxEffect = {
       const spots = [-0.8, 0.55, -0.35, 0.8, 0.1, -0.6, 0.35];
       return {
         big,
-        pal: PALS[[1, 2, 3, 4, 2, 3, 1, 0][i]],
+        pal: PALS[[0, 1, 0, 0, 1, 0, 1, 0][i]],
         born: big ? BIG_AT : 0.25 + i * 0.27 + rnd(-0.05, 0.05),
         fall: big ? 0.8 : rnd(0.5, 0.62),
         tx: ground.x + (big ? 0 : spots[i] * ground.halfWidth),
