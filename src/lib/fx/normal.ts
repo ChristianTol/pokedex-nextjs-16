@@ -9,7 +9,7 @@ import type { FxEffect } from "./types";
  * and glowing embers that rain down.
  */
 const normal: FxEffect = {
-  duration: 4.0,
+  duration: 5.0,
   pace: 1.25,
   create(w, h, { stage, sprite, ground: given }) {
     // The ground is the disc of the hologram; without it the bottom middle.
@@ -25,7 +25,7 @@ const normal: FxEffect = {
     const TAU = Math.PI * 2;
     const cx = ground.x;
     const cy = ground.y - ground.height * 1.1;
-    const BURST = 1.5;
+    const BURST = 2.3; // the charge-up takes a while; then everything is released
     const unit = Math.max(ground.height / 110, 0.7);
 
     // Energy that spirals in towards the middle.
@@ -75,10 +75,10 @@ const normal: FxEffect = {
       size: rnd(0.28, 0.5),
       delay: rnd(0, 0.12),
     }));
-    let burst = false;
+    const shocks = [false, false, false];
 
     return (c, t) => {
-      const fade = 1 - clamp((t - 3.3) / 0.7);
+      const fade = 1 - clamp((t - 4.1) / 0.9);
       const charge = clamp(t / (BURST - 0.05));
 
       // The Pokémon glows warmer and warmer, and trembles.
@@ -90,7 +90,8 @@ const normal: FxEffect = {
         } else {
           const a = clamp((t - BURST) / 0.8);
           sprite.style.filter = a < 1 ? `brightness(${1 + 0.9 * (1 - a)})` : "";
-          sprite.style.translate = "";
+          const quake = Math.exp(-(t - BURST) * 3.5);
+          sprite.style.translate = quake > 0.03 ? `${Math.sin(t * 90) * 6 * quake}px ${Math.cos(t * 70) * 3 * quake}px` : "";
         }
       }
 
@@ -176,13 +177,18 @@ const normal: FxEffect = {
 
       if (t >= BURST) {
         const a = t - BURST;
-        if (!burst) {
-          burst = true;
+        // the blast hits hard, and rumbles on in two aftershocks
+        for (let i = 0; i < 3; i++) {
+          if (shocks[i] || a < i * 0.28) continue;
+          shocks[i] = true;
+          const amp = [28, 17, 10][i];
           stage?.animate(
-            [0, -7, 7, -5, 4, -3, 2, -1, 0].map((x) => ({ transform: `translateX(${x}px)` })),
-            550,
+            [0, -amp, amp, -amp * 0.8, amp * 0.65, -amp * 0.5, amp * 0.35, -amp * 0.2, amp * 0.1, 0].map((x, k) => ({
+              transform: `translate(${x}px, ${k % 2 ? x * 0.3 : -x * 0.3}px)`,
+            })),
+            i === 0 ? 1000 : 650,
           );
-          navigator.vibrate?.([50, 30, 80]);
+          navigator.vibrate?.(i === 0 ? [70, 30, 130, 30, 60] : 45);
         }
 
         // Smoke first, under the light: cream clouds that roll outwards and thin out.
@@ -222,7 +228,7 @@ const normal: FxEffect = {
         c.save();
         c.globalCompositeOperation = "lighter";
         if (a < 0.12) {
-          softFlash(c, w, h, "255,245,225", 0.55 * (1 - a / 0.12));
+          softFlash(c, w, h, "255,245,225", 0.8 * (1 - a / 0.12));
         }
         const e = ease(a / 0.28);
         const al = (1 - clamp(a / 0.45)) * fade;

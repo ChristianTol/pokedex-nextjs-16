@@ -68,6 +68,28 @@ function fogBanks(w: number, g: Ground, rgb: string, count: number, alpha: numbe
   };
 }
 
+/**
+ * Erases what has been drawn so far towards the edges of the canvas, so that
+ * nothing is cut off in a hard line there. Only for a layer drawn first.
+ */
+function featherEdges(c: CanvasRenderingContext2D, w: number, h: number, mx: number, my: number) {
+  c.save();
+  c.globalCompositeOperation = "destination-out";
+  for (const [x0, y0, x1, y1, rx, ry, rw, rh] of [
+    [0, 0, mx, 0, 0, 0, mx, h],
+    [w, 0, w - mx, 0, w - mx, 0, mx, h],
+    [0, 0, 0, my, 0, 0, w, my],
+    [0, h, 0, h - my, 0, h - my, w, my],
+  ] as const) {
+    const g = c.createLinearGradient(x0, y0, x1, y1);
+    g.addColorStop(0, "rgba(0,0,0,1)");
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    c.fillStyle = g;
+    c.fillRect(rx, ry, rw, rh);
+  }
+  c.restore();
+}
+
 function makeBolt(x0: number, y0: number, y1: number, jitter: number) {
   const main: [number, number][] = [[x0, y0]];
   const n = 16;
@@ -438,17 +460,40 @@ const SCENES: Record<SceneKind, Make> = {
     };
   },
 
-  // The dark closes in: a dark vignette, shadow tendrils creeping in from the edges and eyes that blink.
+  // The dark closes in: a vignette that breathes with the pulses, shadow mist rolling in from the edges,
+  // glowing cracks and drifting shadows along the sides, and eyes that blink.
   dark(w, h, g) {
     const unit = Math.max(g.height / 110, 0.7);
-    const tendrils = Array.from({ length: 10 }, (_, i) => ({
+    const START = 3.2; // the first pulse of the effect (see dark.ts); two more follow
+    /** 0..1+: how hard the pulses are hitting now. */
+    const beat = (t: number) => [0, 0.65, 1.3].reduce((s, d) => (t > START + d ? s + Math.exp(-(t - START - d) * 3.2) : s), 0);
+    const mist = Array.from({ length: 10 }, (_, i) => ({
       side: i % 2 ? 1 : -1,
       y: rnd(0.1, 1) * g.y,
-      len: rnd(0.16, 0.34) * w,
-      width: rnd(5, 11) * unit,
-      f: rnd(1, 2),
+      r: rnd(60, 115) * unit,
+      speed: rnd(0.12, 0.2),
+      ph: rnd(0, 1),
+      travel: rnd(0.2, 0.32) * w,
+    }));
+    const cracks = Array.from({ length: 6 }, (_, i) => {
+      const side = i % 2 ? 1 : -1;
+      const y0 = rnd(0.1, 0.95) * g.y;
+      const pts: [number, number][] = [[0, 0]];
+      let x = 0;
+      let y = 0;
+      for (let s = 0; s < 7; s++) {
+        x += rnd(0.04, 0.1) * w;
+        y += rnd(-18, 18) * unit;
+        pts.push([x, y]);
+      }
+      return { side, y0, pts, cycle: rnd(2.2, 3.2), off: rnd(0, 3) };
+    });
+    const shades = Array.from({ length: 6 }, (_, i) => ({
+      side: i % 2 ? 1 : -1,
+      y: rnd(0.15, 0.9) * g.y,
+      r: rnd(40, 70) * unit,
+      f: rnd(0.3, 0.7),
       ph: rnd(0, 6),
-      delay: rnd(0, 1.2),
     }));
     const eyes = Array.from({ length: 6 }, (_, i) => ({
       x: (i % 2 ? 1 - rnd(0.04, 0.16) : rnd(0.04, 0.16)) * w,
@@ -459,34 +504,58 @@ const SCENES: Record<SceneKind, Make> = {
     }));
     return {
       back(c, t, env) {
+        const b = Math.min(beat(t), 1.4);
         c.globalCompositeOperation = "source-over";
-        softFlash(c, w, h, "0,0,8", 0.5 * env, 0.25);
+        // a vignette that gets thicker with every pulse and then draws back
+        softFlash(c, w, h, "0,0,8", (0.4 + 0.22 * b) * env, 0.25 - 0.06 * Math.min(b, 1));
+        // shadow mist that rolls in from both edges and thins out before it reaches the middle
+        for (const m of mist) {
+          const k = (t * m.speed + m.ph) % 1;
+          const x = (m.side < 0 ? 0 : w) - m.side * m.travel * k;
+          const a = Math.sin(k * Math.PI) * env * (0.5 + 0.2 * b);
+          c.save();
+          c.translate(x, m.y);
+          c.scale(1, 0.8);
+          glowDot(c, 0, 0, m.r * (1 + 0.15 * b), "6,0,16", a);
+          c.restore();
+        }
+        // drifting shadows along the sides: vague dark shapes that slowly change form
+        for (const s of shades) {
+          const x = (s.side < 0 ? 0 : w) - s.side * (14 * unit + Math.sin(t * s.f + s.ph) * 26 * unit);
+          const y = s.y + Math.sin(t * s.f * 0.8 + s.ph * 2) * 30 * unit;
+          for (let i = 0; i < 3; i++) {
+            const px = x - s.side * Math.sin(t * s.f * 1.3 + i * 2 + s.ph) * s.r * 0.5;
+            const py = y + Math.cos(t * s.f * 1.1 + i * 3 + s.ph) * s.r * 0.6;
+            glowDot(c, px, py, s.r * (0.7 + 0.2 * i), "4,0,12", 0.3 * env);
+          }
+        }
+        // cracks of violet light in the dark, brighter when a pulse hits
+        c.globalCompositeOperation = "lighter";
         c.lineCap = "round";
-        for (const d of tendrils) {
-          const grow = ease((t - d.delay) / 1.4) * env;
-          if (grow <= 0.01) continue;
-          const N = 16;
-          const x0 = d.side < 0 ? 0 : w;
-          for (const [wide, color] of [[1.8, "rgba(120,50,210,0.28)"], [1, "rgba(6,0,14,0.92)"]] as const) {
-            c.strokeStyle = color;
-            c.globalCompositeOperation = wide > 1 ? "lighter" : "source-over";
-            let px = x0;
-            let py = d.y;
-            for (let i = 1; i <= N; i++) {
-              const u = i / N;
-              const x = x0 + (d.side < 0 ? 1 : -1) * d.len * grow * u;
-              const y = d.y + Math.sin(u * 6 + t * d.f + d.ph) * 14 * unit * u;
-              c.lineWidth = d.width * wide * (1 - u * 0.9);
-              c.beginPath();
-              c.moveTo(px, py);
-              c.lineTo(x, y);
-              c.stroke();
-              px = x;
-              py = y;
-            }
+        c.lineJoin = "round";
+        for (const k of cracks) {
+          const u = ((t + k.off) % k.cycle) / 1.5;
+          if (u >= 1) continue;
+          const reach = Math.floor(ease(u * 3) * (k.pts.length - 1));
+          if (reach < 1) continue;
+          const a = (1 - u) ** 1.2 * env * (0.6 + 0.5 * b);
+          const x0 = k.side < 0 ? 0 : w;
+          for (const [wide, rgb, al] of [[7, "140,60,255", 0.22], [1.6, "235,190,255", 0.9]] as const) {
+            c.strokeStyle = `rgba(${rgb},${al * a})`;
+            c.lineWidth = wide * Math.min(unit, 1.4);
+            c.beginPath();
+            k.pts.slice(0, reach + 1).forEach(([px, py], i) => {
+              const x = x0 - k.side * px;
+              const y = k.y0 + py;
+              if (i) c.lineTo(x, y);
+              else c.moveTo(x, y);
+            });
+            c.stroke();
           }
         }
         c.globalCompositeOperation = "source-over";
+        // nothing may end in a hard line at the edge of the canvas
+        featherEdges(c, w, h, w * 0.16, h * 0.12);
       },
       front(c, t, env) {
         c.globalCompositeOperation = "lighter";
