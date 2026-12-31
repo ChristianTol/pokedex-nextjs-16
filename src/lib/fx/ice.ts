@@ -1,4 +1,5 @@
 import { sparkle } from "./shapes";
+import { createSnowfall, skyDome } from "./sky";
 import { getSnow, releaseSnow } from "./snow";
 import type { FxEffect } from "./types";
 
@@ -6,7 +7,8 @@ import type { FxEffect } from "./types";
  * Ice: water streams down the inside of the two edges of the light beam and
  * spreads into a pool over the foot of the hologram. Then it freezes, first
  * the streams from the top (growing icicles), then the pool, which cracks.
- * Finally crystals of ice fall from above onto the new ice.
+ * Finally crystals of ice fall from above onto the new ice. It snows from
+ * the start, the snow thickens, and it keeps snowing to the end.
  */
 const ice: FxEffect = {
   duration: 8.6,
@@ -122,6 +124,8 @@ const ice: FxEffect = {
         };
       });
     });
+    // It snows the whole time.
+    const snowfall = createSnowfall(w, h);
     const firstLanding = Math.min(...shards.map((k) => k.born + k.fall));
     let shaken = false;
 
@@ -437,6 +441,11 @@ const ice: FxEffect = {
       const front = frontAt(t);
       const power = clamp(t / 0.25) * (1 - clamp((t - 7.8) / 0.8));
       const fade = 1 - clamp((t - 7.8) / 0.8);
+
+      // A cold, grey sky and snow that falls and thickens, and keeps falling to the end.
+      const snowing = clamp((t - 0.1) / 1.4);
+      skyDome(c, w, h, "70,100,150", 0.3 * snowing * fade);
+      snowfall(c, t, (0.3 + 0.7 * clamp(t / 2.4)) * snowing * fade, ground.y + 4);
 
       // A cold glow on the ground once the ice arrives.
       const arrive = clamp((front - 0.7) / 0.4) * power;

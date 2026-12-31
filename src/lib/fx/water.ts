@@ -1,7 +1,8 @@
+import { createRain, skyDome } from "./sky";
 import { getTide, releaseTide } from "./tide";
 import type { FxEffect } from "./types";
 
-/** Water: a wave of water rolls out over the ground under the Pokémon. */
+/** Water: under a dark, rainy sky a wave of water rolls out over the ground under the Pokémon. */
 const water: FxEffect = {
   duration: 6.4,
   pace: 1.3,
@@ -37,6 +38,14 @@ const water: FxEffect = {
     });
     let shaken = false;
 
+    // Rain, and the rings it makes on the ground.
+    const rain = createRain(w, h);
+    const puddles = Array.from({ length: 34 }, () => {
+      const a = rnd(0, Math.PI * 2);
+      const r = Math.sqrt(Math.random());
+      return { x: Math.cos(a) * r * 0.95, y: Math.sin(a) * r * 0.95, period: rnd(0.45, 0.9), offset: rnd(0, 1) };
+    });
+
     function glow(
       c: CanvasRenderingContext2D,
       x: number,
@@ -56,6 +65,23 @@ const water: FxEffect = {
     return (c, t) => {
       const reach = reachAt(t);
       const power = clamp(t / 0.35) * (1 - clamp((t - 3.3) / 2.8));
+
+      // A dark sky, and rain that falls the whole time.
+      const storm = clamp(t / 1.0) * (1 - clamp((t - 5.0) / 1.3));
+      skyDome(c, w, h, "8,18,38", 0.6 * storm);
+      skyDome(c, w, h, "40,70,120", 0.12 * storm, 0.5);
+      rain(c, t, storm, ground.y + 6);
+      c.save();
+      c.translate(ground.x, ground.y);
+      c.lineWidth = 1;
+      for (const p of puddles) {
+        const k = (t / p.period + p.offset) % 1;
+        c.strokeStyle = `rgba(200,230,255,${0.5 * (1 - k) * storm})`;
+        c.beginPath();
+        c.ellipse(p.x * ground.halfWidth, p.y * ground.halfWidth * 0.14, 1 + k * 7, (1 + k * 7) * 0.3, 0, 0, 7);
+        c.stroke();
+      }
+      c.restore();
 
       // The ground: a cool glow, and rings that spread over it like ripples.
       c.save();

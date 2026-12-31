@@ -6,11 +6,13 @@ import { softFlash } from "./shapes";
  * (red-orange, and a blue-violet big one) fall out of it onto the hologram: flaming heads with a streaming tail of
  * embers. Every one leaves a burst of flame and a scorch mark, and the last,
  * big one hits the middle and sends a ring of dragon fire over the ground.
+ * The fires keep burning for a good while (the big one longest), then dwindle
+ * to embers and thin smoke and go out.
  */
 const dragon: FxEffect = {
-  duration: 4.4,
+  duration: 6.8,
   pace: 1.25,
-  create(w, h, { stage, ground: given }) {
+  create(w, h, { stage, sprite, ground: given }) {
     // The ground is the disc of the hologram; without it the bottom middle.
     const ground = given ?? {
       x: w / 2,
@@ -135,9 +137,45 @@ const dragon: FxEffect = {
           a: (i / 16) * Math.PI * 2 + rnd(-0.12, 0.12),
           len: rnd(0.6, 1.2),
         })),
-        flames: Array.from({ length: big ? 8 : 4 }, () => ({
+        flames: Array.from({ length: big ? 14 : 4 }, () => ({
           dx: rnd(-1, 1),
           hgt: rnd(0.6, 1),
+          phase: rnd(0, 6),
+        })),
+        // the ground breaks open: glowing cracks run out from the crater
+        cracks: Array.from({ length: big ? 13 : 6 }, (_, i) => {
+          const ang = (i / (big ? 13 : 6)) * Math.PI * 2 + rnd(-0.25, 0.25);
+          const len = rnd(0.55, 1) * (big ? 1 : 0.8);
+          const pts: [number, number][] = [[0, 0]];
+          let a2 = ang;
+          for (let s = 1; s <= 5; s++) {
+            a2 += rnd(-0.4, 0.4);
+            pts.push([Math.cos(a2) * len * (s / 5) + rnd(-0.03, 0.03), Math.sin(a2) * len * (s / 5) + rnd(-0.03, 0.03)]);
+          }
+          return pts;
+        }),
+        // chunks of rock and burning earth that are thrown up
+        debris: Array.from({ length: big ? 22 : 7 }, () => {
+          const dir = Math.random() < 0.5 ? -1 : 1;
+          return {
+            vx: dir * rnd(25, big ? 200 : 95),
+            vy: rnd(150, big ? 430 : 240),
+            size: rnd(2.5, 5.5) * (big ? 1.4 : 1),
+            spin: rnd(-12, 12),
+            seed: rnd(0, 6),
+            lie: rnd(-1, 1),
+          };
+        }),
+        // clouds of dust and ash that roll away over the ground
+        dust: Array.from({ length: big ? 10 : 4 }, () => ({
+          dx: rnd(-1, 1),
+          size: rnd(0.7, 1.3),
+          lag: rnd(0, 0.15),
+        })),
+        // wisps of smoke that rise when the fire dies down
+        smoke: Array.from({ length: big ? 9 : 2 }, () => ({
+          dx: rnd(-1, 1),
+          rise: rnd(0.7, 1.2),
           phase: rnd(0, 6),
         })),
       };
@@ -153,7 +191,7 @@ const dragon: FxEffect = {
     type Met = (typeof meteors)[number];
     /** The palette to use for the k-th part of a meteor: the mixed ones take turns. */
     const col = (m: Met, k: number): Pal => (m.mixed ? m.mixed[((Math.floor(k) % 3) + 3) % 3] : m.pal);
-    let shaken = false;
+    const hits = new Set<unknown>(); // the impacts that have already shaken the stage
 
     /** A flame: a teardrop with a bright core; it flickers by `wobble`. */
     function flame(
@@ -222,14 +260,15 @@ const dragon: FxEffect = {
     }
 
     return (c, t) => {
-      const fade = 1 - clamp((t - 3.7) / 0.7);
+      const fade = 1 - clamp((t - 6.0) / 0.7);
+      const skyFade = 1 - clamp((t - 3.7) / 1.8);
 
       c.save();
       c.globalCompositeOperation = "lighter";
 
       // The sky glows blue-violet, strongest at the top.
       const sky = c.createLinearGradient(0, 0, 0, h * 0.7);
-      const skyPower = clamp(t / 0.5) * fade;
+      const skyPower = clamp(t / 0.5) * skyFade;
       sky.addColorStop(0, `rgba(90,55,235,${0.34 * skyPower})`);
       sky.addColorStop(1, "rgba(60,30,200,0)");
       c.fillStyle = sky;
@@ -288,6 +327,38 @@ const dragon: FxEffect = {
         c.beginPath();
         c.ellipse(m.tx, m.ty, R, R * FLAT * 1.4, 0, 0, 7);
         c.fill();
+        c.restore();
+        // the crater: a glowing rim, and cracks that glow like lava and slowly cool
+        const since = t - m.born - m.fall;
+        const heat = (1 - clamp(since / (m.big ? 4.2 : 2.4))) ** 1.4 * fade;
+        const spread = 1 - (1 - clamp(since / 0.3)) ** 3;
+        c.save();
+        c.globalCompositeOperation = "lighter";
+        c.lineJoin = "round";
+        c.strokeStyle = `rgba(${m.pal.ray[1]},${0.55 * heat * grow})`;
+        c.lineWidth = m.big ? 3 : 1.8;
+        c.beginPath();
+        c.ellipse(m.tx, m.ty, R * 0.55 * spread, R * 0.55 * spread * FLAT * 1.4, 0, 0, 7);
+        c.stroke();
+        for (const [wide, color, alpha] of [
+          [m.big ? 5 : 3, m.pal.ray[1], 0.35],
+          [m.big ? 1.8 : 1.1, m.pal.ray[0], 0.9],
+        ] as const) {
+          c.strokeStyle = `rgba(${color},${alpha * heat})`;
+          c.lineWidth = wide;
+          for (const crack of m.cracks) {
+            const n = Math.floor(spread * (crack.length - 1));
+            if (n < 1) continue;
+            c.beginPath();
+            crack.slice(0, n + 1).forEach(([px, py], i) => {
+              const x = m.tx + px * R * 0.95;
+              const y = m.ty + py * R * 0.95 * FLAT * 1.4;
+              if (i) c.lineTo(x, y);
+              else c.moveTo(x, y);
+            });
+            c.stroke();
+          }
+        }
         c.restore();
       }
 
@@ -393,29 +464,98 @@ const dragon: FxEffect = {
 
         // The impact.
         const a = age - m.fall; // seconds since it landed
-        const life = m.big ? 1.6 : 1.0;
+        const burst = m.big ? 1.6 : 1.0; // the blast itself
+        const life = m.big ? 3.5 : 1.9; // how long the fire burns
         if (a > life) continue;
-        const q = a / life;
-        if (!shaken && !m.big && a < 0.05) {
-          shaken = true;
+        const q = clamp(a / burst);
+        // the fire: it flares up at once, burns steadily, then dwindles and goes out
+        const lq = a / life;
+        const die = 1 - ((s) => s * s * (3 - 2 * s))(clamp((lq - 0.42) / 0.58));
+        const fire = (1 - (1 - clamp(a / 0.22)) ** 2) * die;
+        const dying = 1 - die;
+        if (!m.big && !hits.has(m)) {
+          hits.add(m);
           stage?.animate(
-            [0, -3, 3, -2, 1, 0].map((x) => ({ transform: `translateX(${x}px)` })),
-            350,
+            [0, -6, 6, -4, 3, -1, 0].map((x) => ({ transform: `translateX(${x}px)` })),
+            380,
           );
-          navigator.vibrate?.(25);
+          navigator.vibrate?.(30);
         }
+        // a small flash of light on every hit
+        if (!m.big && a < 0.07) softFlash(c, w, h, "170,160,255", 0.16 * (1 - a / 0.07));
         if (m.big && a < 0.08) {
           softFlash(c, w, h, "190,190,255", 0.5 * (1 - a / 0.08));
           if (a < 0.05) {
             stage?.animate(
-              [0, -8, 8, -6, 5, -3, 2, 0].map((x) => ({ transform: `translateX(${x}px)` })),
-              550,
+              [0, -20, 18, -14, 11, -8, 5, -3, 1, 0].map((x) => ({ transform: `translateX(${x}px)` })),
+              800,
             );
-            navigator.vibrate?.([40, 30, 40]);
+            navigator.vibrate?.([60, 30, 60, 30, 40]);
           }
         }
-        // a flash and rings spreading flat on the ground
+        // the Pokémon is jolted by the big one
+        if (m.big && sprite && a < 0.9) {
+          const jolt = Math.exp(-a * 6);
+          sprite.style.translate = a < 0.7 ? `${Math.sin(a * 55) * 5 * jolt}px ${-14 * jolt * Math.abs(Math.cos(a * 16))}px` : "";
+        }
         const R = ground.halfWidth * (m.big ? 1.05 : 0.36);
+        // the big one drives a pillar of light into the sky
+        if (m.big && a < 0.7) {
+          const pk = 1 - clamp(a / 0.7);
+          const pw = R * 0.22 * (0.4 + 0.6 * pk);
+          const pg = c.createLinearGradient(0, m.ty, 0, topY);
+          pg.addColorStop(0, `rgba(${m.pal.flash[0]},${0.7 * pk})`);
+          pg.addColorStop(0.5, `rgba(${m.pal.flash[1]},${0.35 * pk})`);
+          pg.addColorStop(1, `rgba(${m.pal.flash[2]},0)`);
+          c.fillStyle = pg;
+          c.fillRect(m.tx - pw, topY, pw * 2, m.ty - topY);
+        }
+        // dust and ash roll away over the ground
+        c.save();
+        c.globalCompositeOperation = "source-over";
+        for (const d of m.dust) {
+          const dk = clamp((a - d.lag) / (m.big ? 1.6 : 1.0));
+          if (dk <= 0 || dk >= 1) continue;
+          const dx = m.tx + d.dx * R * (0.3 + 0.9 * (1 - (1 - dk) ** 2));
+          const dy = m.ty - 4 - dk * (m.big ? 34 : 16);
+          const dr = (m.big ? 30 : 14) * d.size * (0.5 + dk);
+          const dg = c.createRadialGradient(dx, dy, 0, dx, dy, dr);
+          dg.addColorStop(0, `rgba(80,62,135,${0.32 * (1 - dk)})`);
+          dg.addColorStop(1, "rgba(60,45,110,0)");
+          c.fillStyle = dg;
+          c.beginPath();
+          c.ellipse(dx, dy, dr * 1.4, dr * 0.7, 0, 0, 7);
+          c.fill();
+        }
+        // rock and burning earth fly up, spin, fall back and lie there glowing
+        const ground0 = m.ty;
+        for (const r of m.debris) {
+          const air = r.vy / 260; // the time it is in the air
+          const ra = Math.min(a, air);
+          const rx = m.tx + r.vx * ra;
+          const ry = a < air ? ground0 - r.vy * a + 260 * a * a : ground0 + r.lie * 3;
+          const lie = clamp((a - air) / 0.4);
+          const al = (a < air ? 1 : 1 - lie) * 0.95;
+          if (al <= 0.02) continue;
+          c.save();
+          c.translate(rx, ry);
+          c.rotate(a < air ? r.seed + r.spin * a : r.seed + r.spin * air);
+          c.fillStyle = `rgba(32,20,58,${al})`;
+          c.beginPath();
+          c.moveTo(-r.size, -r.size * 0.3);
+          c.lineTo(-r.size * 0.2, -r.size);
+          c.lineTo(r.size, -r.size * 0.4);
+          c.lineTo(r.size * 0.6, r.size * 0.7);
+          c.lineTo(-r.size * 0.7, r.size * 0.6);
+          c.closePath();
+          c.fill();
+          c.strokeStyle = `rgba(${m.pal.emberLo},${al * (0.9 - 0.7 * lie)})`;
+          c.lineWidth = 1.2;
+          c.stroke();
+          c.restore();
+        }
+        c.restore();
+        // a flash and rings spreading flat on the ground
         const flash = (1 - q) ** 2;
         const fg = c.createRadialGradient(m.tx, m.ty, 0, m.tx, m.ty, R * 0.7);
         fg.addColorStop(0, `rgba(${m.pal.flash[0]},${0.9 * flash})`);
@@ -430,26 +570,27 @@ const dragon: FxEffect = {
         c.arc(m.tx, m.ty, R * 0.7, 0, 7);
         c.fill();
         c.restore();
-        for (let i = 0; i < (m.big ? 2 : 1); i++) {
+        for (let i = 0; i < (m.big ? 3 : 2); i++) {
           const rq = clamp((q - i * 0.15) / (1 - i * 0.15));
           c.strokeStyle = `rgba(${m.pal.ring},${0.8 * (1 - rq)})`;
-          c.lineWidth = 2;
+          c.lineWidth = m.big ? 4 * (1 - rq) + 1 : 2.5 * (1 - rq) + 0.8;
           c.beginPath();
           c.ellipse(m.tx, m.ty, R * (0.1 + 0.9 * rq), R * (0.1 + 0.9 * rq) * FLAT, 0, 0, 7);
           c.stroke();
         }
         // flames that burst up and flicker out
         m.flames.forEach((f, i) => {
-          const fq = clamp(a / (life * 0.75));
-          if (fq >= 1) return;
+          if (fire <= 0.02) return;
           const flick = Math.sin(a * 30 + f.phase + i);
-          const hh = f.hgt * (m.big ? 105 : 46) * Math.sin(fq * Math.PI) * (0.8 + 0.2 * flick);
-          flame(c, m.tx + f.dx * R * (m.big ? 0.7 : 0.5), m.ty, hh, (m.big ? 15 : 8) * (1 - fq * 0.5), 0.85 * (1 - fq), col(m, i), flick * 3);
+          // as the fire dies down it gutters: it gets lower and flickers harder
+          const gutter = 1 + 0.5 * dying * Math.sin(a * 11 + f.phase * 3);
+          const hh = Math.max(f.hgt * (m.big ? 105 : 46) * fire * (0.8 + 0.2 * flick * (1 + dying)) * gutter, 0);
+          flame(c, m.tx + f.dx * R * (m.big ? 0.7 : 0.5), m.ty, hh, (m.big ? 15 : 8) * (0.55 + 0.45 * die), 0.85 * Math.min(fire * 1.4, 1), col(m, i), flick * (3 + dying * 4));
         });
         // blue fire: a bloom, rays, tongues of flame and rising embers
         {
-          const bq = clamp(a / life);
-          const grow = Math.sin(clamp(a / (life * 0.8)) * Math.PI);
+          const bq = q;
+          const grow = fire;
           const bloomR = R * (m.big ? 0.75 : 0.5);
           const bg = c.createRadialGradient(m.tx, m.ty - bloomR * 0.25, 0, m.tx, m.ty - bloomR * 0.25, bloomR);
           bg.addColorStop(0, `rgba(${m.pal.bloom[0]},${0.4 * grow})`);
@@ -474,30 +615,67 @@ const dragon: FxEffect = {
             c.stroke();
           }
           m.blue.forEach((b, i) => {
-            const bt = clamp((a - b.delay) / (life * 0.8));
-            if (bt <= 0 || bt >= 1) return;
+            const bt = fire * clamp((a - b.delay) / 0.2);
+            if (bt <= 0.02) return;
             const flick = Math.sin(a * 28 + b.phase + i);
-            const hh = b.hgt * (m.big ? 120 : 52) * Math.sin(bt * Math.PI) ** 0.8 * (0.85 + 0.15 * flick);
+            const hh = b.hgt * (m.big ? 120 : 52) * bt * (0.85 + 0.15 * flick * (1 + dying));
             blueFlame(
               c,
               m.tx + b.dx * R * (m.big ? 0.85 : 0.6),
               m.ty + Math.abs(b.dx) * 3,
               hh,
-              (m.big ? 14 : 7) * b.wid * (1 - bt * 0.4),
-              0.4 * (1 - bt ** 2),
-              b.lean * 10 * bt + flick * 3,
+              (m.big ? 14 : 7) * b.wid * (0.6 + 0.4 * die),
+              0.4 * Math.min(bt * 1.3, 1),
+              b.lean * 10 * Math.min(lq * 2, 1) + flick * 3,
               flick,
               col(m, i),
             );
           });
+          // embers keep drifting up from the fire for as long as it burns
           for (const e of m.rise) {
+            const cyc = ((a * 0.85 + e.phase / 6) % 1.2) / 1.2;
             const ex = m.tx + e.dx * R * 0.7 + Math.sin(a * 6 + e.phase) * 6 * e.drift;
-            const ey = m.ty - e.v * a * (1 - bq * 0.4);
+            const ey = m.ty - e.v * cyc * 1.2 * (m.big ? 1.1 : 0.8);
             const rp = col(m, e.phase);
-            c.fillStyle = `rgba(${bq < 0.4 ? rp.rise[0] : rp.rise[1]},${(1 - bq) * (0.6 + 0.4 * Math.sin(a * 30 + e.phase))})`;
+            const ea = Math.sin(cyc * Math.PI) * Math.min(fire * 1.2, 1) * (0.6 + 0.4 * Math.sin(a * 30 + e.phase));
+            c.fillStyle = `rgba(${cyc < 0.4 ? rp.rise[0] : rp.rise[1]},${ea})`;
             c.beginPath();
-            c.arc(ex, ey, e.size * (1 - bq * 0.5), 0, 7);
+            c.arc(ex, ey, e.size * (1 - cyc * 0.5), 0, 7);
             c.fill();
+          }
+          // when the fire is nearly out: thin smoke, curling up from the glowing ashes
+          if (dying > 0.35) {
+            const sq = clamp((dying - 0.35) / 0.65);
+            c.save();
+            c.globalCompositeOperation = "source-over";
+            for (const sm of m.smoke) {
+              const k = (sq * 1.3 + sm.phase / 12) % 1;
+              const sx = m.tx + sm.dx * R * 0.5 + Math.sin(k * 5 + sm.phase) * 8;
+              const sy = m.ty - 8 - k * sm.rise * (m.big ? 90 : 40);
+              const sr = (m.big ? 16 : 9) * (0.6 + 1.4 * k);
+              const sa = Math.sin(k * Math.PI) * 0.22 * (1 - clamp((lq - 0.9) / 0.1)) * fade;
+              const smg = c.createRadialGradient(sx, sy, 0, sx, sy, sr);
+              smg.addColorStop(0, `rgba(95,75,150,${sa})`);
+              smg.addColorStop(1, "rgba(70,50,120,0)");
+              c.fillStyle = smg;
+              c.beginPath();
+              c.arc(sx, sy, sr, 0, 7);
+              c.fill();
+            }
+            c.restore();
+            // the ashes still glow, and slowly cool
+            const ag = c.createRadialGradient(m.tx, m.ty, 0, m.tx, m.ty, R * 0.5);
+            ag.addColorStop(0, `rgba(${m.pal.ray[1]},${0.3 * (1 - clamp((lq - 0.55) / 0.45)) * (0.7 + 0.3 * Math.sin(a * 9 + m.born * 7))})`);
+            ag.addColorStop(1, `rgba(${m.pal.ray[1]},0)`);
+            c.fillStyle = ag;
+            c.save();
+            c.translate(m.tx, m.ty);
+            c.scale(1, FLAT * 2);
+            c.translate(-m.tx, -m.ty);
+            c.beginPath();
+            c.arc(m.tx, m.ty, R * 0.5, 0, 7);
+            c.fill();
+            c.restore();
           }
         }
         // the big one: a ring of dragon fire rolls over the ground

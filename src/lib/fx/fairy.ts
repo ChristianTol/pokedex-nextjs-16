@@ -1,8 +1,9 @@
 import { sparkle } from "./shapes";
+import { createStars, skyDome } from "./sky";
 import type { FxEffect } from "./types";
 
 /**
- * Fairy: Moonblast. A moon grows in the sky above the Pokémon and pours down a
+ * Fairy: Moonblast. A clear, starry night sky glitters behind it all. A moon grows in the sky above the Pokémon and pours down a
  * cone of pink light full of glitter, stars and floating hearts, and with a
  * last flash the moon bursts into rings and a shower of stars.
  */
@@ -28,6 +29,9 @@ const fairy: FxEffect = {
     const moonR = ground.height * 0.34;
     const ORB_AT = 2.3; // a glittering orb of light leaves the moon
     const BURST = 3.5; // and hits the Pokémon here
+
+    // The night sky behind it all.
+    const stars = createStars(w, h, ground.y, unit);
 
     const glitter = Array.from({ length: 150 }, () => ({
       born: rnd(0.5, 3.0),
@@ -124,6 +128,23 @@ const fairy: FxEffect = {
 
       c.save();
       c.globalCompositeOperation = "lighter";
+
+      // A clear night sky: violet at the top, pink towards the horizon, full of stars.
+      const night = clamp(t / 0.7) * fade;
+      skyDome(c, w, h, "95,70,225", 0.4 * night, 0.95);
+      skyDome(c, w, h, "255,140,215", 0.16 * night, 0.55);
+      c.save();
+      c.translate(cx, ground.y);
+      c.scale(1, 0.55);
+      const hz = c.createRadialGradient(0, 0, 0, 0, 0, w * 0.5);
+      hz.addColorStop(0, `rgba(255,150,220,${0.2 * night})`);
+      hz.addColorStop(1, "rgba(255,150,220,0)");
+      c.fillStyle = hz;
+      c.beginPath();
+      c.arc(0, 0, w * 0.5, 0, TAU);
+      c.fill();
+      c.restore();
+      stars(c, t, night);
 
       // The cone of light, from the moon down to the whole foot of the hologram.
       if (lightK > 0.02) {

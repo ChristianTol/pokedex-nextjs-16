@@ -11,6 +11,8 @@ export type OozeUniforms = {
   reach: number;
   /** 0-1: how strong the pool is. */
   power: number;
+  /** 0-1: how far the pool has drained away, spinning into a hole in the middle. */
+  drain: number;
   /** The middle of the ground, and half its width, in pixels. */
   ground: [number, number, number];
   /** The height of the wave on the edge, in pixels. */
@@ -28,7 +30,7 @@ const VERTEX =
 
 const FRAGMENT = `
 precision highp float; varying vec2 v;
-uniform float t, reach, power, hmax; uniform vec2 size; uniform vec3 ground;
+uniform float t, reach, power, drain, hmax; uniform vec2 size; uniform vec3 ground;
 float hash(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float noise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
   return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
@@ -67,7 +69,11 @@ void main(){
   if(inPool>0.){
     // the pool is seen at a slant, so a pattern in it is squashed into a few
     // pixels of height; sampled at a lower rate across, it stays smooth
-    vec2 qt=vec2(q.x,q.y*.3);
+    // draining: the sludge swirls round faster towards the middle
+    float rr=length(q);
+    float tw=drain*7.*(1.15-min(rr/max(reach,.05),1.));
+    vec2 qs=mat2(cos(tw),-sin(tw),sin(tw),cos(tw))*q;
+    vec2 qt=vec2(qs.x,qs.y*.3);
     float n=fbm(vec3(qt*1.5+vec2(t*.1,0.),t*.15));
     vec3 c=mix(deep,mid,n);
     float vein=pow(1.-abs(fbm(vec3(qt*2.,t*.2+4.))*2.-1.),3.);
@@ -85,6 +91,13 @@ void main(){
     float pop=smoothstep(.88,1.,phase)*step(.3,r1)*smoothstep(.08,0.,abs(bd-.4));
     c+=vec3(.9,.65,1.)*(ring*1.1+spec*1.2+pop*.7)+bright*fill*.45;
     c+=bright*smoothstep(reach-.15,reach,d0)*.18;               // the rim glows
+    // spiral arms of foam turning into the drain, and the dark hole itself
+    float ang=atan(q.y,q.x);
+    float arms=pow(.5+.5*sin(ang*3.+rr*11.-t*4.),3.)*smoothstep(.0,.3,drain)*smoothstep(.05,.3,rr/max(reach,.05));
+    c+=pale*arms*.28;
+    float holeR=(.07+.13*drain)*smoothstep(.0,.25,drain)*min(reach*4.,1.);
+    c=mix(c,vec3(.015,0.,.04),smoothstep(holeR,holeR*.45,rr)*smoothstep(0.,.2,drain));
+    c+=bright*smoothstep(holeR*.5,holeR,rr)*smoothstep(holeR*1.9,holeR,rr)*.45*smoothstep(0.,.3,drain);
     col=c; al=inPool*.94;
   }
 
@@ -117,7 +130,7 @@ void main(){
   if(y>0.){
     float a=cx/max(reach,.25);
     float f=fbm(vec3(cx*2.5,y*.018-t*.9,t*.2));
-    float fume=smoothstep(.45,.8,f)*exp(-y/70.)*smoothstep(1.,.5,a)*smoothstep(0.,.4,t)*power*.5;
+    float fume=smoothstep(.45,.8,f)*exp(-y/70.)*smoothstep(1.,.5,a)*smoothstep(0.,.4,t)*power*.5*smoothstep(0.,.3,reach);
     col=mix(col,vec3(.55,.2,.78),fume*(1.-al));
     al=al+fume*(1.-al);
   }
@@ -168,6 +181,7 @@ export function getOoze(): Ooze | null {
     t: at("t"),
     reach: at("reach"),
     power: at("power"),
+    drain: at("drain"),
     hmax: at("hmax"),
     size: at("size"),
     ground: at("ground"),
@@ -193,6 +207,7 @@ export function getOoze(): Ooze | null {
       gl.uniform1f(loc.t, u.t);
       gl.uniform1f(loc.reach, u.reach);
       gl.uniform1f(loc.power, u.power);
+      gl.uniform1f(loc.drain, u.drain);
       gl.uniform1f(loc.hmax, u.height);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       return canvas;
