@@ -706,8 +706,11 @@ const SCENES: Record<SceneKind, Make> = {
   },
 };
 
-/** The scenes whose whole picture (also what the effect itself draws) is faded out at the edges of the canvas. */
-const FEATHER = new Set<SceneKind>(["psychic"]);
+/**
+ * The scenes whose whole picture (also what the effect itself draws) is faded out at the edges of the canvas.
+ * Their sky is strongest at the top, which would end in a hard line there.
+ */
+const FEATHER = new Set<SceneKind>(["psychic", "ground", "rock", "fire", "electric", "grass", "bug", "normal"]);
 
 /** How strongly a scene shows; the rest are at full strength. */
 /** When a scene fades out, in seconds (from, to); the others fade over the last 0.9 s. */
