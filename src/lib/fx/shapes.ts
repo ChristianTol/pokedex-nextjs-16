@@ -133,3 +133,25 @@ export function softFlash(
   c.fillRect(-1, -1, 2, 2);
   c.restore();
 }
+
+/**
+ * How big a charging ball is compared with its steady growth, so that it
+ * seems to be alive: it pulses faster and faster, draws a breath (shrinks),
+ * then swells way past its size and bursts at `bang` (seconds).
+ */
+export function ballBeat(t: number, bang: number, peak = 1.45): number {
+  const k = t - bang;
+  const pulseAt = (lead: number) => 1 + (0.04 + 0.09 * Math.min(lead / 1.8, 1)) * Math.sin(5 * lead + 3.5 * lead * lead);
+  const lead = Math.max(t - (bang - 2.4), 0);
+  if (k < -0.5) return pulseAt(lead);
+  const held = pulseAt(1.9) * 0.68; // the size after the breath
+  if (k < -0.16) {
+    const u = (k + 0.5) / 0.34;
+    return pulseAt(1.9) * (1 - 0.32 * u * u * (3 - 2 * u));
+  }
+  if (k < 0) {
+    const u = (k + 0.16) / 0.16;
+    return held + (peak - held) * u * u;
+  }
+  return peak;
+}

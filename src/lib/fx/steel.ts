@@ -1,5 +1,5 @@
 import type { FxEffect } from "./types";
-import { softFlash } from "./shapes";
+import { ballBeat, softFlash } from "./shapes";
 
 /**
  * Steel: Gyro Ball with Flash Cannon. Two cogwheels grind on the ground, a
@@ -78,7 +78,7 @@ const steel: FxEffect = {
       lift: rnd(0.6, 1.2),
     }));
     const burst = Array.from({ length: 64 }, () => ({ a: rnd(0, TAU), v: rnd(80, 210) * unit, len: rnd(6, 16) }));
-    let flung = false;
+    const aftershock = [false, false, false];
 
     /** A four-point flare of light. */
     function star(c: CanvasRenderingContext2D, x: number, y: number, r: number, a: number) {
@@ -261,19 +261,26 @@ const steel: FxEffect = {
       const out = clamp((t - FLING) / 1.0); // how far the blades have been flung
       const theta = spin(t);
 
-      if (!flung && t > FLING) {
-        flung = true;
+      // the blast hits hard, and rumbles on in two aftershocks
+      for (let i = 0; i < 3; i++) {
+        if (aftershock[i] || t < FLING + i * 0.3) continue;
+        aftershock[i] = true;
+        const amp = [32, 20, 12][i];
         stage?.animate(
-          [0, -20, 18, -15, 12, -9, 6, -4, 2, 0].map((x, i) => ({ transform: `translate(${x}px, ${i % 2 ? x * 0.3 : -x * 0.3}px)` })),
-          850,
+          [0, -amp, amp, -amp * 0.8, amp * 0.65, -amp * 0.5, amp * 0.35, -amp * 0.2, amp * 0.1, 0].map((x, k) => ({
+            transform: `translate(${x}px, ${k % 2 ? x * 0.35 : -x * 0.35}px)`,
+          })),
+          i === 0 ? 1100 : 700,
         );
-        navigator.vibrate?.([50, 25, 110, 25, 50]);
+        navigator.vibrate?.(i === 0 ? [70, 25, 140, 25, 70] : 50);
       }
 
       // The Pokémon shines as light sweeps over it.
       const sweep1 = clamp((t - BALL_AT) / 0.5);
       const sweep2 = clamp((t - FLING) / 0.4);
       if (sprite) {
+        const quake = Math.exp(-Math.max(t - FLING, 0) * 3.5) * (t > FLING ? 1 : 0);
+        sprite.style.translate = quake > 0.03 ? `${Math.sin(t * 90) * 7 * quake}px ${Math.cos(t * 70) * 4 * quake}px` : "";
         const s = (sweep1 > 0 && sweep1 < 1 ? Math.sin(sweep1 * Math.PI) : 0) + (sweep2 > 0 && sweep2 < 1 ? Math.sin(sweep2 * Math.PI) : 0);
         sprite.style.filter = s > 0.02 ? `brightness(${1 + 0.5 * s}) contrast(${1 + 0.15 * s})` : "";
       }
@@ -399,7 +406,7 @@ const steel: FxEffect = {
         const a = t - FLING;
         const burstK = a > 0 ? 1 + 3.5 * clamp(a / 0.35) : 1;
         const coreFade = a > 0 ? 1 - clamp(a / 0.5) : 1;
-        const rb = ground.height * (0.1 + 0.26 * charge) * (1 + 0.6 * light) * (1 + 0.04 * Math.sin(t * 30));
+        const rb = ground.height * (0.1 + 0.26 * charge) * (1 + 0.6 * light) * ballBeat(t, FLING);
         const r = rb * burstK;
         // the ball itself only swells a little as it bursts, and its glow stays within the hologram
         const rs = rb * (1 + 1.2 * clamp(a / 0.35));

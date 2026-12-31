@@ -1,6 +1,6 @@
 import { withScene } from "./scenes";
 import { getDusk, releaseDusk } from "./dusk";
-import { softFlash } from "./shapes";
+import { ballBeat, softFlash } from "./shapes";
 import type { FxEffect } from "./types";
 
 /**
@@ -159,7 +159,7 @@ const dark: FxEffect = {
         const release = clamp((t - START) / 0.25);
         // the ball forms low over the foot and rises; it bangs in the middle of the Pokémon
         const by = ground.y - ground.height * 0.12 + (cy - (ground.y - ground.height * 0.12)) * ease(formT);
-        const r = ground.height * (0.06 + 0.24 * charge) * (1 + 0.5 * release) * (1 - release * 0.7);
+        const r = ground.height * (0.06 + 0.24 * charge) * ballBeat(t, START, 1.95) * (1 + 0.5 * release) * (1 - release * 0.7);
         // the spheres: dark, a bit glossy, with a violet rim light, drawn into the orb
         for (const o of orbs) {
           const k = clamp((t - BALL_AT - o.born) / (START - BALL_AT - o.born));
@@ -343,12 +343,12 @@ const dark: FxEffect = {
       for (let i = 0; i < 3; i++) {
         if (thumped[i] || t < START + i * 0.65) continue;
         thumped[i] = true;
-        const amp = 8 + 3 * i;
+        const amp = [15, 6, 5][i]; // the explosion hits hard, the waves after it only a little
         stage?.animate(
           [0, -amp, amp, -amp * 0.75, amp * 0.55, -amp * 0.35, amp * 0.2, 0].map((x) => ({ transform: `translateX(${x}px)` })),
-          520,
+          620,
         );
-        navigator.vibrate?.(i === 0 ? [50, 30, 50] : 40);
+        navigator.vibrate?.(i === 0 ? [70, 30, 80] : 25);
       }
     };
   },

@@ -1,5 +1,5 @@
 import { getPlasma, releasePlasma } from "./plasma";
-import { softFlash } from "./shapes";
+import { ballBeat, softFlash } from "./shapes";
 import type { FxEffect } from "./types";
 
 type Bolt = { pts: [number, number][]; main: boolean };
@@ -414,7 +414,7 @@ const ghost: FxEffect = {
         const grow = ease((t - BALL_AT) / 2.6);
         const rise = clamp((t - BALL_AT) / (HIT - BALL_AT));
         const y = ballY(t);
-        const r = R * grow;
+        const r = R * grow * ballBeat(t, HIT);
         // the trail below the rising ball
         for (let i = 4; i > 0 && rise > 0; i--) {
           glow(c, cx, y + i * r * 0.35, r * (2.2 - i * 0.25), `rgba(130,50,240,${0.3 / i})`, "rgba(60,0,120,0)");
