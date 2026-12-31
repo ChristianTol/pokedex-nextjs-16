@@ -1,5 +1,5 @@
 import type { FxEffect } from "./types";
-import { ballBeat, softFlash } from "./shapes";
+import { ballBeat, featherEdges, softFlash } from "./shapes";
 
 /**
  * Steel: Gyro Ball with Flash Cannon. Two cogwheels grind on the ground, a
@@ -617,6 +617,8 @@ const steel: FxEffect = {
           c.restore();
         }
       }
+      // the big ball of light and the blast reach beyond the canvas: they fade out at its edges, so no square shows
+      if (t > FLING) featherEdges(c, w, h, w * 0.16, h * 0.12);
     };
   },
 };

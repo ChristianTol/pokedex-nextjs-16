@@ -1,4 +1,4 @@
-import { sparkle, softFlash } from "./shapes";
+import { featherEdges, sparkle, softFlash } from "./shapes";
 import { createStars, skyDome } from "./sky";
 import type { FxEffect, FxParts } from "./types";
 
@@ -66,28 +66,6 @@ function fogBanks(w: number, g: Ground, rgb: string, count: number, alpha: numbe
       c.restore();
     }
   };
-}
-
-/**
- * Erases what has been drawn so far towards the edges of the canvas, so that
- * nothing is cut off in a hard line there. Only for a layer drawn first.
- */
-function featherEdges(c: CanvasRenderingContext2D, w: number, h: number, mx: number, my: number) {
-  c.save();
-  c.globalCompositeOperation = "destination-out";
-  for (const [x0, y0, x1, y1, rx, ry, rw, rh] of [
-    [0, 0, mx, 0, 0, 0, mx, h],
-    [w, 0, w - mx, 0, w - mx, 0, mx, h],
-    [0, 0, 0, my, 0, 0, w, my],
-    [0, h, 0, h - my, 0, h - my, w, my],
-  ] as const) {
-    const g = c.createLinearGradient(x0, y0, x1, y1);
-    g.addColorStop(0, "rgba(0,0,0,1)");
-    g.addColorStop(1, "rgba(0,0,0,0)");
-    c.fillStyle = g;
-    c.fillRect(rx, ry, rw, rh);
-  }
-  c.restore();
 }
 
 function makeBolt(x0: number, y0: number, y1: number, jitter: number) {
