@@ -461,7 +461,7 @@ const SCENES: Record<SceneKind, Make> = {
   },
 
   // The dark closes in: a vignette that breathes with the pulses, shadow mist rolling in from the edges,
-  // glowing cracks and drifting shadows along the sides, and eyes that blink.
+  // violet lightning from above (and smaller flashes from the sides) and drifting shadows along the sides, and eyes that blink.
   dark(w, h, g) {
     const unit = Math.max(g.height / 110, 0.7);
     const START = 3.2; // the first pulse of the effect (see dark.ts); two more follow
@@ -475,18 +475,24 @@ const SCENES: Record<SceneKind, Make> = {
       ph: rnd(0, 1),
       travel: rnd(0.2, 0.32) * w,
     }));
-    const cracks = Array.from({ length: 6 }, (_, i) => {
+    // violet lightning that strikes down from above, in a few variants per bolt
+    const bolts = Array.from({ length: 3 }, () => ({
+      variants: Array.from({ length: 4 }, () => makeBolt(rnd(0.12, 0.88) * w, 0, g.y * 0.8, 17 * unit)),
+      cycle: rnd(3.4, 4.6),
+      off: rnd(0, 4),
+    }));
+    // and now and then a smaller flash from the side, further apart
+    const sideBolts = Array.from({ length: 3 }, (_, i) => {
       const side = i % 2 ? 1 : -1;
-      const y0 = rnd(0.1, 0.95) * g.y;
       const pts: [number, number][] = [[0, 0]];
       let x = 0;
       let y = 0;
-      for (let s = 0; s < 7; s++) {
-        x += rnd(0.04, 0.1) * w;
-        y += rnd(-18, 18) * unit;
+      for (let k = 0; k < 7; k++) {
+        x += rnd(0.04, 0.09) * w;
+        y += rnd(-16, 16) * unit;
         pts.push([x, y]);
       }
-      return { side, y0, pts, cycle: rnd(2.2, 3.2), off: rnd(0, 3) };
+      return { side, y0: rnd(0.2, 0.9) * g.y, pts, cycle: rnd(3.4, 4.6), off: rnd(0, 4) };
     });
     const shades = Array.from({ length: 6 }, (_, i) => ({
       side: i % 2 ? 1 : -1,
@@ -505,6 +511,8 @@ const SCENES: Record<SceneKind, Make> = {
     return {
       back(c, t, env) {
         const b = Math.min(beat(t), 1.4);
+        // no lightning once the shock waves start
+        const calm = 1 - clamp((t - (START - 0.4)) / 0.3);
         c.globalCompositeOperation = "source-over";
         // a vignette that gets thicker with every pulse and then draws back
         softFlash(c, w, h, "0,0,8", (0.4 + 0.22 * b) * env, 0.25 - 0.06 * Math.min(b, 1));
@@ -529,28 +537,42 @@ const SCENES: Record<SceneKind, Make> = {
             glowDot(c, px, py, s.r * (0.7 + 0.2 * i), "4,0,12", 0.3 * env);
           }
         }
-        // cracks of violet light in the dark, brighter when a pulse hits
+        // violet lightning that strikes down from above, brighter when a pulse hits
         c.globalCompositeOperation = "lighter";
         c.lineCap = "round";
         c.lineJoin = "round";
-        for (const k of cracks) {
-          const u = ((t + k.off) % k.cycle) / 1.5;
+        for (const bolt of bolts) {
+          if (calm <= 0) break;
+          const n = (t + bolt.off) / bolt.cycle;
+          const u = (n % 1) * bolt.cycle / 1.1;
           if (u >= 1) continue;
-          const reach = Math.floor(ease(u * 3) * (k.pts.length - 1));
+          const paths = bolt.variants[Math.floor(n) % bolt.variants.length];
+          const main = paths[0];
+          const reach = Math.floor(ease(u * 4) * (main.length - 1));
           if (reach < 1) continue;
-          const a = (1 - u) ** 1.2 * env * (0.6 + 0.5 * b);
-          const x0 = k.side < 0 ? 0 : w;
-          for (const [wide, rgb, al] of [[7, "140,60,255", 0.22], [1.6, "235,190,255", 0.9]] as const) {
+          const a = (u < 0.25 ? 1 : (1 - (u - 0.25) / 0.75) ** 1.4) * env * calm * (0.7 + 0.5 * b);
+          for (const [wide, rgb, al] of [[8, "140,60,255", 0.25], [1.8, "235,195,255", 0.95]] as const) {
             c.strokeStyle = `rgba(${rgb},${al * a})`;
             c.lineWidth = wide * Math.min(unit, 1.4);
-            c.beginPath();
-            k.pts.slice(0, reach + 1).forEach(([px, py], i) => {
-              const x = x0 - k.side * px;
-              const y = k.y0 + py;
-              if (i) c.lineTo(x, y);
-              else c.moveTo(x, y);
-            });
-            c.stroke();
+            for (const pts of paths) {
+              const start = main.indexOf(pts[0]);
+              if (reach < start) continue;
+              strokePath(c, pts === main ? main.slice(0, reach + 1) : pts.slice(0, Math.max(2, Math.ceil(((reach - start) / (main.length - 1 - start)) * pts.length))));
+            }
+          }
+        }
+        for (const sb of sideBolts) {
+          if (calm <= 0) break;
+          const u = ((t + sb.off) % sb.cycle) / 1.2;
+          if (u >= 1) continue;
+          const reach = Math.floor(ease(u * 3.5) * (sb.pts.length - 1));
+          if (reach < 1) continue;
+          const a = (u < 0.2 ? 1 : (1 - (u - 0.2) / 0.8) ** 1.4) * env * calm * (0.5 + 0.4 * b);
+          const x0 = sb.side < 0 ? 0 : w;
+          for (const [wide, rgb, al] of [[6, "140,60,255", 0.22], [1.5, "235,195,255", 0.85]] as const) {
+            c.strokeStyle = `rgba(${rgb},${al * a})`;
+            c.lineWidth = wide * Math.min(unit, 1.4);
+            strokePath(c, sb.pts.slice(0, reach + 1).map(([px, py]) => [x0 - sb.side * px, sb.y0 + py] as [number, number]));
           }
         }
         c.globalCompositeOperation = "source-over";
