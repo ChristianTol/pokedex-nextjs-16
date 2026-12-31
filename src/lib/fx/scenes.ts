@@ -706,6 +706,9 @@ const SCENES: Record<SceneKind, Make> = {
   },
 };
 
+/** The scenes whose whole picture (also what the effect itself draws) is faded out at the edges of the canvas. */
+const FEATHER = new Set<SceneKind>(["psychic"]);
+
 /** How strongly a scene shows; the rest are at full strength. */
 /** When a scene fades out, in seconds (from, to); the others fade over the last 0.9 s. */
 const OUT: Partial<Record<SceneKind, [number, number]>> = { fire: [4.0, 7.2], dark: [4.6, 6.2] };
@@ -736,6 +739,8 @@ export function withScene(effect: FxEffect, kind: SceneKind): FxEffect {
         c.globalAlpha = 1;
         scene.front?.(c, t, env);
         c.restore();
+        // everything of this effect fades out towards the edges of the canvas, so no square shows next to the name and the text
+        if (FEATHER.has(kind)) featherEdges(c, w, h, w * 0.14, h * 0.12);
       };
     },
   };
