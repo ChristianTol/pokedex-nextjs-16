@@ -1,3 +1,4 @@
+import { withScene } from "./scenes";
 import { getDusk, releaseDusk } from "./dusk";
 import { softFlash } from "./shapes";
 import type { FxEffect } from "./types";
@@ -74,7 +75,7 @@ const dark: FxEffect = {
       }
       return pts;
     });
-    let shaken = false;
+    const thumped = [false, false, false];
 
     return (c, t) => {
       // How much the light is dimmed: in quickly, out slowly.
@@ -338,16 +339,19 @@ const dark: FxEffect = {
         c.fill();
       }
 
-      if (!shaken && t > START) {
-        shaken = true;
+      // every dark pulse shakes the stage
+      for (let i = 0; i < 3; i++) {
+        if (thumped[i] || t < START + i * 0.65) continue;
+        thumped[i] = true;
+        const amp = 8 + 3 * i;
         stage?.animate(
-          [0, -3, 3, -2, 2, -1, 0].map((x) => ({ transform: `translateX(${x}px)` })),
-          450,
+          [0, -amp, amp, -amp * 0.75, amp * 0.55, -amp * 0.35, amp * 0.2, 0].map((x) => ({ transform: `translateX(${x}px)` })),
+          520,
         );
-        navigator.vibrate?.([30, 40, 30]);
+        navigator.vibrate?.(i === 0 ? [50, 30, 50] : 40);
       }
     };
   },
 };
 
-export default dark;
+export default withScene(dark, "dark");

@@ -1,3 +1,4 @@
+import { withScene } from "./scenes";
 import { sparkle, softFlash } from "./shapes";
 import type { FxEffect } from "./types";
 
@@ -186,7 +187,7 @@ const normal: FxEffect = {
 
         // Smoke first, under the light: cream clouds that roll outwards and thin out.
         for (const s of smoke) {
-          const k = clamp((a - s.delay) / 1.0);
+          const k = clamp((a - s.delay) / 0.65);
           if (k <= 0 || k >= 1) continue;
           const e = ease(k);
           const x = cx + Math.cos(s.a) * s.v * e * 1.6;
@@ -203,7 +204,7 @@ const normal: FxEffect = {
         // A ring of dust that rolls over the ground.
         for (let i = 0; i < 14; i++) {
           const ang = (i / 14) * TAU;
-          const k = clamp((a - 0.04) / 1.1);
+          const k = clamp((a - 0.04) / 0.7);
           if (k <= 0 || k >= 1) continue;
           const rr = ground.halfWidth * (0.15 + 0.95 * ease(k));
           const x = ground.x + Math.cos(ang) * rr;
@@ -224,10 +225,10 @@ const normal: FxEffect = {
           softFlash(c, w, h, "255,245,225", 0.55 * (1 - a / 0.12));
         }
         const e = ease(a / 0.28);
-        const al = (1 - clamp(a / 0.7)) * fade;
+        const al = (1 - clamp(a / 0.45)) * fade;
         // a soft fireball: overlapping billows of warm light that swell, then thin out
         for (const b of billows) {
-          const k = clamp((a - b.delay) / 0.9);
+          const k = clamp((a - b.delay) / 0.6);
           if (k <= 0 || k >= 1) continue;
           const ee = ease(k);
           const x = cx + Math.cos(b.a) * ground.halfWidth * b.off * ee;
@@ -258,7 +259,7 @@ const normal: FxEffect = {
         }
         // rings: round, and flat over the ground
         for (let i = 0; i < 3; i++) {
-          const k = clamp((a - i * 0.12) / 0.8);
+          const k = clamp((a - i * 0.1) / 0.5);
           if (k <= 0 || k >= 1) continue;
           const rr = ground.halfWidth * (0.15 + 0.85 * ease(k));
           c.strokeStyle = `rgba(255,225,170,${0.85 * (1 - k)})`;
@@ -327,4 +328,4 @@ const normal: FxEffect = {
   },
 };
 
-export default normal;
+export default withScene(normal, "normal");

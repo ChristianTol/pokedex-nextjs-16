@@ -1,3 +1,4 @@
+import { withScene } from "./scenes";
 import { getFlame, releaseFlame } from "./flame";
 import type { FxEffect } from "./types";
 
@@ -147,4 +148,4 @@ const fire: FxEffect = {
   },
 };
 
-export default fire;
+export default withScene(fire, "fire");

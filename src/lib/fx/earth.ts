@@ -1,3 +1,4 @@
+import { withScene } from "./scenes";
 import type { FxEffect } from "./types";
 
 /**
@@ -510,4 +511,4 @@ const earth: FxEffect = {
   },
 };
 
-export default earth;
+export default withScene(earth, "ground");

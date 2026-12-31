@@ -1,3 +1,4 @@
+import { withScene } from "./scenes";
 import { getPetals, releasePetals } from "./petals";
 import type { FxEffect } from "./types";
 
@@ -228,4 +229,4 @@ const grass: FxEffect = {
   },
 };
 
-export default grass;
+export default withScene(grass, "grass");

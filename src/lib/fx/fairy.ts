@@ -131,20 +131,20 @@ const fairy: FxEffect = {
 
       // A clear night sky: violet at the top, pink towards the horizon, full of stars.
       const night = clamp(t / 0.7) * fade;
-      skyDome(c, w, h, "95,70,225", 0.4 * night, 0.95);
-      skyDome(c, w, h, "255,140,215", 0.16 * night, 0.55);
+      skyDome(c, w, h, "95,70,225", 0.24 * night, 0.95);
+      skyDome(c, w, h, "255,140,215", 0.09 * night, 0.55);
       c.save();
       c.translate(cx, ground.y);
       c.scale(1, 0.55);
       const hz = c.createRadialGradient(0, 0, 0, 0, 0, w * 0.5);
-      hz.addColorStop(0, `rgba(255,150,220,${0.2 * night})`);
+      hz.addColorStop(0, `rgba(255,150,220,${0.11 * night})`);
       hz.addColorStop(1, "rgba(255,150,220,0)");
       c.fillStyle = hz;
       c.beginPath();
       c.arc(0, 0, w * 0.5, 0, TAU);
       c.fill();
       c.restore();
-      stars(c, t, night);
+      stars(c, t, night * 0.6);
 
       // The cone of light, from the moon down to the whole foot of the hologram.
       if (lightK > 0.02) {

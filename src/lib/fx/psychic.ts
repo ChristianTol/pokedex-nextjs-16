@@ -1,4 +1,6 @@
+import { withScene } from "./scenes";
 import { getPulse, releasePulse } from "./pulse";
+import { softFlash } from "./shapes";
 import type { FxEffect } from "./types";
 
 /**
@@ -9,7 +11,7 @@ import type { FxEffect } from "./types";
 const psychic: FxEffect = {
   duration: 11.2,
   dispose: releasePulse,
-  create(w, h, { sprite, ground: given }) {
+  create(w, h, { stage, sprite, ground: given }) {
     // Phones draw the pulses smaller and scale them up: less memory, less heat.
     const quality = window.matchMedia("(pointer: coarse)").matches ? 0.8 : 1;
     // The ground is the disc of the hologram; without it the bottom middle.
@@ -223,14 +225,34 @@ const psychic: FxEffect = {
       c.restore();
     }
 
+    const PULSES = [0, 0.5, 1.0];
+    const struck = [false, false, false];
+
     return (c, t) => {
       const power = clamp(t / 0.5) * (1 - clamp((t - 10.2) / 0.8));
 
       // The Pokémon floats up, and gets a purple glow while it is held.
       const held =
         ease((t - 0.5) / 1.9) * (1 - ease((t - 6.8) / 3.6));
+      // every pulse hits like a blast: the stage shakes, the screen flashes and the Pokémon is shaken about
+      let shock = 0;
+      PULSES.forEach((d, i) => {
+        const a = t - PULSE_AT - d;
+        if (a < 0) return;
+        if (!struck[i]) {
+          struck[i] = true;
+          const amp = 4 + 2 * i;
+          stage?.animate(
+            [0, -amp, amp, -amp * 0.7, amp * 0.5, -amp * 0.3, 0].map((x) => ({ transform: `translateX(${x}px)` })),
+            520,
+          );
+          navigator.vibrate?.(i === 0 ? [60, 30, 50] : 40);
+        }
+        shock += Math.exp(-a * 4);
+        softFlash(c, w, h, "215,170,255", 0.18 * Math.exp(-a * 7) * power);
+      });
       if (sprite) {
-        sprite.style.translate = `0 ${-lift * held}px`;
+        sprite.style.translate = `${Math.sin(t * 95) * 3 * Math.min(shock, 1.5)}px ${-lift * held + Math.sin(t * 77) * 2 * Math.min(shock, 1.5)}px`;
         sprite.style.filter =
           held > 0.02
             ? `drop-shadow(0 0 ${10 * held}px rgba(190,100,255,${0.9 * held}))`
@@ -328,4 +350,4 @@ const psychic: FxEffect = {
   },
 };
 
-export default psychic;
+export default withScene(psychic, "psychic");

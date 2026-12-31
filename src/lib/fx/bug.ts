@@ -1,3 +1,4 @@
+import { withScene } from "./scenes";
 import type { FxEffect } from "./types";
 
 /**
@@ -355,4 +356,4 @@ const bug: FxEffect = {
   },
 };
 
-export default bug;
+export default withScene(bug, "bug");

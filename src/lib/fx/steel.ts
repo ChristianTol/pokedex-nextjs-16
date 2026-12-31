@@ -264,10 +264,10 @@ const steel: FxEffect = {
       if (!flung && t > FLING) {
         flung = true;
         stage?.animate(
-          [0, -8, 8, -6, 5, -3, 2, 0].map((x) => ({ transform: `translateX(${x}px)` })),
-          550,
+          [0, -20, 18, -15, 12, -9, 6, -4, 2, 0].map((x, i) => ({ transform: `translate(${x}px, ${i % 2 ? x * 0.3 : -x * 0.3}px)` })),
+          850,
         );
-        navigator.vibrate?.([30, 20, 70]);
+        navigator.vibrate?.([50, 25, 110, 25, 50]);
       }
 
       // The Pokémon shines as light sweeps over it.
@@ -540,14 +540,15 @@ const steel: FxEffect = {
       if (t > FLING) {
         const a = t - FLING;
         if (a < 0.1) {
-          softFlash(c, w, h, "235,245,255", 0.5 * (1 - a / 0.1));
+          softFlash(c, w, h, "235,245,255", 0.85 * (1 - a / 0.1));
+          softFlash(c, w, h, "180,210,255", 0.3 * (1 - clamp(a / 0.5)));
         }
         c.save();
         c.globalCompositeOperation = "lighter";
         // a round ball of light that swells and fades
         if (a < 0.7) {
           const q = a / 0.7;
-          const R = ground.halfWidth * (0.5 + 1.3 * (1 - (1 - q) ** 2));
+          const R = ground.halfWidth * (0.8 + 2.4 * (1 - (1 - q) ** 2));
           const bg = c.createRadialGradient(cx, by, 0, cx, by, R);
           bg.addColorStop(0, `rgba(255,255,255,${0.95 * (1 - q) ** 1.2})`);
           bg.addColorStop(0.5, `rgba(215,232,255,${0.55 * (1 - q) ** 1.2})`);
@@ -560,13 +561,13 @@ const steel: FxEffect = {
         for (let i = 0; i < 2; i++) {
           const k = clamp((a - i * 0.18) / 0.8);
           if (k <= 0 || k >= 1) continue;
-          c.strokeStyle = `rgba(225,240,255,${0.85 * (1 - k)})`;
-          c.lineWidth = 2;
+          c.strokeStyle = `rgba(225,240,255,${0.9 * (1 - k)})`;
+          c.lineWidth = 3.5 * (1 - k) + 1;
           c.beginPath();
-          c.ellipse(ground.x, ground.y, ground.halfWidth * (0.2 + 0.75 * k), ground.halfWidth * (0.2 + 0.75 * k) * 0.14, 0, 0, TAU);
+          c.ellipse(ground.x, ground.y, ground.halfWidth * (0.2 + 1.3 * k), ground.halfWidth * (0.2 + 1.3 * k) * 0.14, 0, 0, TAU);
           c.stroke();
           c.beginPath();
-          c.ellipse(cx, by, ground.halfWidth * (0.2 + 0.75 * k), ground.halfWidth * (0.2 + 0.75 * k) * FLAT * 1.5, 0, 0, TAU);
+          c.ellipse(cx, by, ground.halfWidth * (0.2 + 1.3 * k), ground.halfWidth * (0.2 + 1.3 * k) * FLAT * 1.5, 0, 0, TAU);
           c.stroke();
         }
         // sparks from the burst
@@ -574,8 +575,8 @@ const steel: FxEffect = {
         for (const b of burst) {
           const age = a;
           if (age > 0.9) continue;
-          const x = cx + Math.cos(b.a) * b.v * age;
-          const y = by + Math.sin(b.a) * b.v * age * 0.6 + 320 * age * age * 0.5;
+          const x = cx + Math.cos(b.a) * b.v * 1.7 * age;
+          const y = by + Math.sin(b.a) * b.v * 1.7 * age * 0.6 + 320 * age * age * 0.5;
           c.strokeStyle = `rgba(255,225,150,${1 - age / 0.9})`;
           c.lineWidth = 1.5;
           c.beginPath();
@@ -588,8 +589,8 @@ const steel: FxEffect = {
         for (const sh of shards) {
           const age = a;
           if (age > 1.3) continue;
-          const x = cx + Math.cos(sh.a) * sh.v * age;
-          const y = by + Math.sin(sh.a) * sh.v * age * 0.6 * sh.lift + 380 * unit * age * age * 0.5;
+          const x = cx + Math.cos(sh.a) * sh.v * 1.5 * age;
+          const y = by + Math.sin(sh.a) * sh.v * 1.5 * age * 0.6 * sh.lift + 380 * unit * age * age * 0.5;
           c.save();
           c.translate(x, y);
           c.rotate(sh.spin * age);

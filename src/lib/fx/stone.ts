@@ -1,3 +1,4 @@
+import { withScene } from "./scenes";
 import type { FxEffect } from "./types";
 
 /**
@@ -535,4 +536,4 @@ const stone: FxEffect = {
   },
 };
 
-export default stone;
+export default withScene(stone, "rock");

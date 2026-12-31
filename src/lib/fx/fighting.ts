@@ -255,17 +255,17 @@ const fighting: FxEffect = {
         if (!finalHit) {
           finalHit = true;
           stage?.animate(
-            [0, -10, 10, -8, 7, -5, 3, -1, 0].map((x) => ({ transform: `translateX(${x}px)` })),
-            650,
+            [0, -28, 26, -22, 19, -15, 11, -8, 5, -3, 1, 0].map((x, i) => ({ transform: `translate(${x}px, ${i % 2 ? x * 0.35 : -x * 0.35}px)` })),
+            1100,
           );
-          navigator.vibrate?.([60, 30, 100]);
+          navigator.vibrate?.([80, 30, 140, 30, 70]);
         }
         const ix = cx;
         const iy = ground.y - ground.height * 0.4;
         c.save();
         c.globalCompositeOperation = "lighter";
         if (a < 0.12) {
-          softFlash(c, w, h, "255,225,205", 0.55 * (1 - a / 0.12));
+          softFlash(c, w, h, "255,225,205", 0.8 * (1 - a / 0.12));
         }
         const e = ease(a / 0.25);
         const al = (1 - clamp(a / 0.8)) * fade;
@@ -276,7 +276,7 @@ const fighting: FxEffect = {
           if (k <= 0 || k >= 1) continue;
           const rr = ground.halfWidth * (0.15 + 1.1 * ease(k));
           c.strokeStyle = `rgba(255,${150 - i * 30},90,${0.9 * (1 - k)})`;
-          c.lineWidth = 3;
+          c.lineWidth = 5 * (1 - k) + 1;
           c.beginPath();
           c.ellipse(ground.x, ground.y, rr, rr * 0.15, 0, 0, TAU);
           c.stroke();

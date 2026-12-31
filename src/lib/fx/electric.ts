@@ -1,3 +1,4 @@
+import { withScene } from "./scenes";
 import { getShock, releaseShock } from "./shock";
 import { softFlash } from "./shapes";
 import type { FxEffect } from "./types";
@@ -130,4 +131,4 @@ const electric: FxEffect = {
   },
 };
 
-export default electric;
+export default withScene(electric, "electric");
