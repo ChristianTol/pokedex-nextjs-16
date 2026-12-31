@@ -710,7 +710,16 @@ const SCENES: Record<SceneKind, Make> = {
  * The scenes whose whole picture (also what the effect itself draws) is faded out at the edges of the canvas.
  * Their sky is strongest at the top, which would end in a hard line there.
  */
-const FEATHER = new Set<SceneKind>(["psychic", "ground", "rock", "fire", "electric", "grass", "bug", "normal"]);
+const FEATHER = new Map<SceneKind, [number, number]>([
+  ["psychic", [0.14, 0.12]],
+  ["ground", [0.2, 0.16]], // dust and rubble reach far out
+  ["rock", [0.2, 0.16]],
+  ["fire", [0.14, 0.12]],
+  ["electric", [0.14, 0.12]],
+  ["grass", [0.14, 0.12]],
+  ["bug", [0.14, 0.12]],
+  ["normal", [0.14, 0.12]],
+]);
 
 /** How strongly a scene shows; the rest are at full strength. */
 /** When a scene fades out, in seconds (from, to); the others fade over the last 0.9 s. */
@@ -743,7 +752,8 @@ export function withScene(effect: FxEffect, kind: SceneKind): FxEffect {
         scene.front?.(c, t, env);
         c.restore();
         // everything of this effect fades out towards the edges of the canvas, so no square shows next to the name and the text
-        if (FEATHER.has(kind)) featherEdges(c, w, h, w * 0.14, h * 0.12);
+        const feather = FEATHER.get(kind);
+        if (feather) featherEdges(c, w, h, w * feather[0], h * feather[1]);
       };
     },
   };
