@@ -1,4 +1,4 @@
-import { speedLines, starburst, softFlash } from "./shapes";
+import { starburst, softFlash } from "./shapes";
 import type { FxEffect } from "./types";
 
 /**
@@ -225,7 +225,6 @@ const fighting: FxEffect = {
           if (q < 0.45) fist(c, b.x, b.y, b.size, Math.atan2(dy, dx), 1 - q / 0.45);
           c.save();
           starburst(c, b.x + dx * b.size * 0.6, b.y + dy * b.size * 0.6, b.size * (1.1 + q * 1.4), (1 - q) ** 1.4, "255,70,30", 9, 0.4, b.rot);
-          speedLines(c, b.x + dx * b.size * 0.6, b.y + dy * b.size * 0.6, b.size * 0.5, b.size * (1.5 + q * 1.6), 9, 0.9 * (1 - q), "255,230,200", b.rot);
           c.strokeStyle = `rgba(255,220,180,${0.75 * (1 - q)})`;
           c.lineWidth = 2;
           c.beginPath();
@@ -270,7 +269,6 @@ const fighting: FxEffect = {
         const e = ease(a / 0.25);
         const al = (1 - clamp(a / 0.8)) * fade;
         starburst(c, ix, iy, ground.halfWidth * 0.85 * e, al, "255,60,30", 16, 0.38, a * 0.3);
-        speedLines(c, ix, iy, ground.height * 0.35, Math.min(w, h) * 0.5 * e, 30, 0.8 * al, "255,225,190", 7);
         for (let i = 0; i < 3; i++) {
           const k = clamp((a - i * 0.12) / 0.9);
           if (k <= 0 || k >= 1) continue;

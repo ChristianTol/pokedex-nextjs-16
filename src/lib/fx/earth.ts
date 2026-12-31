@@ -47,14 +47,23 @@ const earth: FxEffect = {
       return { lines: [pts, ...branches], delay: rnd(0, 0.3) };
     });
 
+    /**
+     * The k-th of n places spread evenly over the disc (an angle and a distance, 0-1, from the middle),
+     * so that there are always as many everywhere and none lie in a heap or leave a gap.
+     */
+    const spot = (k: number, n: number, near = 0.2, far = 0.88): [number, number] => [
+      (k / n) * TAU * 3.7 + rnd(-0.25, 0.25),
+      near + (far - near) * ((k * 0.618 + rnd(-0.08, 0.08) + 1) % 1),
+    ];
+
     // Geysers of earth: where, when, and the clumps they throw up.
-    const geysers = Array.from({ length: 9 }, () => {
-      const a = rnd(0, TAU);
-      const r = ground.halfWidth * rnd(0.25, 0.85);
+    const geysers = Array.from({ length: 14 }, (_, i) => {
+      const [a, rr] = spot(i, 14, 0.25);
+      const r = ground.halfWidth * rr;
       return {
         x: ground.x + Math.cos(a) * r,
         y: ground.y + Math.sin(a) * r * FLAT * 0.7,
-        born: rnd(0.7, 2.1),
+        born: rnd(0.6, 1.9),
         clumps: Array.from({ length: 11 }, () => ({
           vx: rnd(-38, 38) * scale,
           vy: rnd(150, 320) * scale,
@@ -73,9 +82,9 @@ const earth: FxEffect = {
       size: rnd(14, 34) * Math.max(scale, 0.7),
     }));
     // Plates of ground that break loose, tilt up with light under them, and fall back.
-    const slabs = Array.from({ length: 9 }, () => {
-      const a = rnd(0, TAU);
-      const r = ground.halfWidth * rnd(0.2, 0.85);
+    const slabs = Array.from({ length: 12 }, (_, i) => {
+      const [a, rr] = spot(i + 5, 12);
+      const r = ground.halfWidth * rr;
       return {
         x: ground.x + Math.cos(a) * r,
         y: ground.y + Math.sin(a) * r * FLAT * 0.7,
@@ -88,14 +97,14 @@ const earth: FxEffect = {
       };
     });
     // Big rocks that thrust up out of the ground, with magma in their seams.
-    const spires = Array.from({ length: 7 }, (_, i) => {
-      const a = (i / 7) * TAU + rnd(-0.4, 0.4);
-      const r = ground.halfWidth * rnd(0.3, 0.85);
+    const spires = Array.from({ length: 12 }, (_, i) => {
+      const [a, rr] = spot(i, 12, 0.3, 0.88);
+      const r = ground.halfWidth * rr;
       const wid = rnd(10, 18) * Math.max(scale, 0.7);
       return {
         x: ground.x + Math.cos(a) * r,
         y: ground.y + Math.sin(a) * r * FLAT * 0.7,
-        born: rnd(0.7, 2.1),
+        born: rnd(0.6, 1.7),
         wid,
         hgt: rnd(40, 85) * Math.max(scale, 0.7),
         tipX: rnd(-0.35, 0.35) * wid,
@@ -111,20 +120,20 @@ const earth: FxEffect = {
     });
     spires.sort((p, q) => p.y - q.y);
     // Pools of magma that well up in the cracks and bubble.
-    const pools = Array.from({ length: 8 }, () => {
-      const a = rnd(0, TAU);
-      const r = ground.halfWidth * rnd(0.15, 0.9);
+    const pools = Array.from({ length: 12 }, (_, i) => {
+      const [a, rr] = spot(i + 2, 12, 0.15, 0.9);
+      const r = ground.halfWidth * rr;
       return {
         x: ground.x + Math.cos(a) * r,
         y: ground.y + Math.sin(a) * r * FLAT * 0.7,
-        born: rnd(0.5, 2.0),
+        born: rnd(0.5, 1.6),
         r: ground.halfWidth * rnd(0.09, 0.17),
         bubbles: Array.from({ length: 4 }, () => ({ dx: rnd(-0.7, 0.7), phase: rnd(0, 6), speed: rnd(2, 4) })),
       };
     });
     // Blobs of magma that are thrown up and fall back.
-    const lava = Array.from({ length: 46 }, () => {
-      const p = pools[Math.floor(Math.random() * pools.length)];
+    const lava = Array.from({ length: 84 }, (_, i) => {
+      const p = pools[i % pools.length]; // every pool throws the same amount
       return {
         p,
         born: rnd(1.0, 2.9),
