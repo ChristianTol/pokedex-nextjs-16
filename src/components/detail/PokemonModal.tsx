@@ -98,6 +98,7 @@ export function PokemonModal({
   const floatRef = useRef<HTMLDivElement>(null);
   const beamRef = useRef<HTMLDivElement>(null);
   const fxCanvasRef = useRef<HTMLCanvasElement>(null);
+  const fxBackCanvasRef = useRef<HTMLCanvasElement>(null);
   const { language, t } = useLanguage();
   // The tab stays while you browse to other Pokémon; a build opens on training.
   const [tab, setTab] = useState<DetailTab>(
@@ -224,6 +225,7 @@ export function PokemonModal({
   const fxMode = useFxMode();
   const attackFx = useAttackFx({
     canvasRef: fxCanvasRef,
+    backCanvasRef: fxBackCanvasRef,
     stageRef: scannerRef,
     spriteRef: floatRef,
     beamRef,
@@ -304,6 +306,13 @@ export function PokemonModal({
               {/* A hologram: the picture hovers above the disc, in a faint beam. */}
               <div ref={scannerRef} className="dex-scanner">
                 <div ref={beamRef} aria-hidden="true" className="dex-beam" />
+                {/* What an attack draws behind the Pokémon (a second canvas, as big as the one in front). */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -inset-14 z-0"
+                >
+                  <canvas ref={fxBackCanvasRef} className="size-full" />
+                </div>
                 <div ref={floatRef} className="dex-float">
                   <PokemonArtwork
                     placeholders={placeholders}

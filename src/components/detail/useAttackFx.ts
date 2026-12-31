@@ -33,6 +33,7 @@ function subscribeReducedMotion(onChange: () => void) {
  */
 export function useAttackFx({
   canvasRef,
+  backCanvasRef,
   stageRef,
   spriteRef,
   beamRef,
@@ -42,6 +43,8 @@ export function useAttackFx({
   mode,
 }: {
   canvasRef: RefObject<HTMLCanvasElement | null>;
+  /** A second canvas that lies behind the Pokémon, for what is drawn behind it. */
+  backCanvasRef?: RefObject<HTMLCanvasElement | null>;
   stageRef: RefObject<HTMLElement | null>;
   spriteRef: RefObject<HTMLElement | null>;
   beamRef: RefObject<HTMLElement | null>;
@@ -119,12 +122,16 @@ export function useAttackFx({
           height: (s.height - 1.15 * rem) * 0.5,
         };
       }
-      const fx = createFX(canvas, {
-        stage,
-        sprite: spriteRef.current,
-        beam: beamRef.current,
-        ground,
-      });
+      const fx = createFX(
+        canvas,
+        {
+          stage,
+          sprite: spriteRef.current,
+          beam: beamRef.current,
+          ground,
+        },
+        backCanvasRef?.current ?? null,
+      );
       fxRef.current = fx;
       await fx.play(type);
     } catch {
@@ -135,7 +142,7 @@ export function useAttackFx({
         setPlayingType(null);
       }
     }
-  }, [canvasRef, stageRef, spriteRef, beamRef, typesKey]);
+  }, [canvasRef, backCanvasRef, stageRef, spriteRef, beamRef, typesKey]);
 
   // It can play at all, unless the person has turned it off.
   const supported = typesKey !== "" && !reducedMotion;

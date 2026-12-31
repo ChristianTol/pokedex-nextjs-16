@@ -30,7 +30,7 @@ export type Fx = {
 };
 
 /** Draws the attack animations on `canvas`, one at a time. */
-export function createFX(canvas: HTMLCanvasElement, parts: FxParts = {}): Fx {
+export function createFX(canvas: HTMLCanvasElement, parts: FxParts = {}, behindCanvas: HTMLCanvasElement | null = null): Fx {
   const ctx = canvas.getContext("2d");
   let cancel: (() => void) | null = null;
 
@@ -61,7 +61,14 @@ export function createFX(canvas: HTMLCanvasElement, parts: FxParts = {}): Fx {
       const dpr = Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 2);
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
-      const draw = effect.create(w, h, parts);
+      // The layer behind the Pokémon, for the effects that use it: the same size.
+      const back = effect.behind && behindCanvas ? behindCanvas : null;
+      const backCtx = back?.getContext("2d") ?? null;
+      if (back) {
+        back.width = canvas.width;
+        back.height = canvas.height;
+      }
+      const draw = effect.create(w, h, { ...parts, behind: backCtx });
 
       return new Promise<void>((resolve) => {
         let start: number | undefined;
@@ -70,6 +77,7 @@ export function createFX(canvas: HTMLCanvasElement, parts: FxParts = {}): Fx {
           ctx.clearRect(0, 0, canvas.width, canvas.height);
           // Hand the canvas back: it takes no memory while nothing plays.
           canvas.width = canvas.height = 0;
+          if (back) back.width = back.height = 0;
           if (parts.sprite) {
             parts.sprite.style.scale = "";
             parts.sprite.style.filter = "";
@@ -88,6 +96,10 @@ export function createFX(canvas: HTMLCanvasElement, parts: FxParts = {}): Fx {
           }
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
           ctx.clearRect(0, 0, w, h);
+          if (backCtx) {
+            backCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            backCtx.clearRect(0, 0, w, h);
+          }
           draw(ctx, t);
           requestAnimationFrame(frame);
         };

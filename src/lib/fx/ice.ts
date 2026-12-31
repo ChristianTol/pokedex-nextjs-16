@@ -1,4 +1,4 @@
-import { redrawSprite, softFlash, sparkle } from "./shapes";
+import { softFlash, sparkle } from "./shapes";
 import { createSnowfall, skyDome } from "./sky";
 import { getSnow, releaseSnow } from "./snow";
 import type { FxEffect } from "./types";
@@ -12,8 +12,9 @@ import type { FxEffect } from "./types";
  */
 const ice: FxEffect = {
   duration: 10.4,
+  behind: true,
   dispose: releaseSnow,
-  create(w, h, { stage, sprite, ground: given }) {
+  create(w, h, { stage, behind, ground: given }) {
     // Phones draw the mist smaller and scale it up: less memory, less heat.
     const quality = window.matchMedia("(pointer: coarse)").matches ? 0.8 : 1.25;
     // The ground is the disc of the hologram; without it the bottom middle.
@@ -514,13 +515,15 @@ const ice: FxEffect = {
 
       // A cold, grey sky and snow that falls and thickens, and keeps falling to the end.
       const snowing = clamp((t - 0.1) / 1.4);
-      skyDome(c, w, h, "70,100,150", 0.3 * snowing * fade);
+      // the sky lies behind the Pokémon (on the layer behind it), so it does not darken it
+      skyDome(behind ?? c, w, h, "70,100,150", 0.3 * snowing * fade);
       snowfall(c, t, (0.3 + 0.7 * clamp(t / 2.4)) * snowing * fade, ground.y + 4);
 
       // Two clusters of huge crystals burst out of the ground behind the Pokémon at the same moment:
-      // they are drawn, then the Pokémon is drawn over them.
+      // they are drawn on the layer behind it.
       const bigAge = t - BIG_AT;
       if (bigAge > 0) {
+        ((c: CanvasRenderingContext2D) => {
         // a flash as they burst out
         softFlash(c, w, h, "225,242,255", 0.4 * Math.exp(-bigAge * 9) * fade);
         // they stay within the light beam of the hologram: what sticks out of it is cut off
@@ -667,8 +670,8 @@ const ice: FxEffect = {
           }
         }
         c.restore();
+        })(behind ?? c);
       }
-      redrawSprite(c, sprite);
 
       // A cold glow on the ground once the ice arrives.
       const arrive = clamp((front - 0.7) / 0.4) * power;

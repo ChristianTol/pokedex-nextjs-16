@@ -22,6 +22,11 @@ export type FxParts = {
    * Without it an effect uses a guess.
    */
   ground?: { x: number; y: number; halfWidth: number; height: number } | null;
+  /**
+   * A second layer that lies behind the Pokémon, the same size as the one in
+   * front of it. Only there when the effect asks for it (`behind: true`).
+   */
+  behind?: CanvasRenderingContext2D | null;
 };
 
 export type FxEffect = {
@@ -29,6 +34,8 @@ export type FxEffect = {
   duration: number;
   /** Slow-motion factor: 1.3 plays the effect 30% slower. Default 1. */
   pace?: number;
+  /** The effect also draws on a layer behind the Pokémon (`parts.behind`). */
+  behind?: boolean;
   create(
     width: number,
     height: number,
