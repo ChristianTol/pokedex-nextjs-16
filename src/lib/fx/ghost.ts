@@ -132,6 +132,7 @@ const ghost: FxEffect = {
     let blast: Bolt[] = [];
     let blastTime = -1;
     let hit = false;
+    let aftershock = false;
     let bolts: Bolt[] = [];
     let boltTime = -1;
 
@@ -431,14 +432,22 @@ const ghost: FxEffect = {
         if (!hit) {
           hit = true;
           stage?.animate(
-            [0, -12, 11, -8, 6, -3, 0].map((x) => ({ transform: `translateX(${x}px)` })),
-            520,
+            [0, -26, 24, -19, 15, -11, 7, -4, 2, 0].map((x, k) => ({ transform: `translate(${x}px, ${k % 2 ? x * 0.3 : -x * 0.3}px)` })),
+            900,
           );
           beam?.animate(
             [1, 0.1, 0.85, 0.2, 1].map((opacity) => ({ opacity })),
             700,
           );
-          navigator.vibrate?.([70, 30, 50]);
+          navigator.vibrate?.([90, 30, 120, 30, 50]);
+        }
+        if (!aftershock && a > 0.3) {
+          aftershock = true;
+          stage?.animate(
+            [0, -11, 10, -8, 6, -3, 0].map((x) => ({ transform: `translateX(${x}px)` })),
+            550,
+          );
+          navigator.vibrate?.(45);
         }
         const reach = ground.halfWidth * 1.1;
         // the whole scene dims for a moment, as if the light is sucked in

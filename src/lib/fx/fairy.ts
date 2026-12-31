@@ -10,7 +10,7 @@ import type { FxEffect } from "./types";
 const fairy: FxEffect = {
   duration: 5.7,
   pace: 1.25,
-  create(w, h, { sprite, ground: given }) {
+  create(w, h, { stage, sprite, ground: given }) {
     // The ground is the disc of the hologram; without it the bottom middle.
     const ground = given ?? {
       x: w / 2,
@@ -29,6 +29,7 @@ const fairy: FxEffect = {
     const moonR = ground.height * 0.34;
     const ORB_AT = 2.3; // a glittering orb of light leaves the moon
     const BURST = 3.5; // and hits the Pokémon here
+    const shocks = [false, false];
 
     // The night sky behind it all.
     const stars = createStars(w, h, ground.y, unit);
@@ -296,6 +297,23 @@ const fairy: FxEffect = {
       // into soft light, fine rays, a lens flare and a rain of glitter.
       if (t > BURST) {
         const a = t - BURST;
+        // the blast shakes the stage, and once more a moment later
+        for (let i = 0; i < 2; i++) {
+          if (shocks[i] || a < i * 0.3) continue;
+          shocks[i] = true;
+          const amp = [18, 9][i];
+          stage?.animate(
+            [0, -amp, amp, -amp * 0.8, amp * 0.6, -amp * 0.4, amp * 0.25, -amp * 0.1, 0].map((x, k) => ({
+              transform: `translate(${x}px, ${k % 2 ? x * 0.3 : -x * 0.3}px)`,
+            })),
+            i === 0 ? 900 : 600,
+          );
+          navigator.vibrate?.(i === 0 ? [60, 30, 100] : 40);
+        }
+        if (sprite) {
+          const quake = Math.exp(-a * 3.5);
+          sprite.style.translate = quake > 0.03 ? `${Math.sin(t * 90) * 5 * quake}px ${Math.cos(t * 70) * 3 * quake}px` : "";
+        }
         const bx = cx;
         const bi = cy; // where it lands: the middle of the Pokémon
         // the bloom: layers of soft light at the point of impact

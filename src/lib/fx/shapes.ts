@@ -155,3 +155,27 @@ export function ballBeat(t: number, bang: number, peak = 1.45): number {
   }
   return peak;
 }
+
+/**
+ * Draws the picture of the Pokémon again over the canvas, exactly where it is
+ * on the page. What was drawn before this call then seems to be behind the
+ * Pokémon, although the canvas lies in front of it. Does nothing when the
+ * picture is not (yet) there.
+ */
+export function redrawSprite(c: CanvasRenderingContext2D, sprite: HTMLElement | null | undefined) {
+  const img = sprite?.querySelector("img");
+  if (!img || !img.complete || img.naturalWidth === 0) return;
+  const cr = c.canvas.getBoundingClientRect();
+  const r = img.getBoundingClientRect();
+  if (r.width === 0 || r.height === 0) return;
+  // the picture is contained in its box, as with `object-fit: contain`
+  const k = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
+  const dw = img.naturalWidth * k;
+  const dh = img.naturalHeight * k;
+  c.save();
+  c.globalCompositeOperation = "source-over";
+  c.globalAlpha = 1;
+  c.imageSmoothingEnabled = getComputedStyle(img).imageRendering !== "pixelated";
+  c.drawImage(img, r.left - cr.left + (r.width - dw) / 2, r.top - cr.top + (r.height - dh) / 2, dw, dh);
+  c.restore();
+}
