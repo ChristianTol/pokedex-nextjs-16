@@ -10,7 +10,7 @@ import type { FxEffect } from "./types";
  * black orb; every pulse flashes violet, cracks of light run over the ground.
  */
 const dark: FxEffect = {
-  duration: 7.4,
+  duration: 8.0,
   pace: 1.3,
   dispose: releaseDusk,
   create(w, h, { stage, sprite, ground: given }) {
@@ -29,11 +29,11 @@ const dark: FxEffect = {
     const cx = ground.x;
     const cy = ground.y - ground.height * 1.15;
     const BALL_AT = 1.5; // the puddle is there first; then the ball starts to form
-    const START = 3.2; // when the ball bangs and the first ring leaves
+    const START = 3.8; // when the ball bangs and the first ring leaves
 
     // Dark motes that rise from the ground and fade.
     const motes = Array.from({ length: 34 }, () => ({
-      born: rnd(0.3, 5.9),
+      born: rnd(0.3, 6.5),
       x: ground.x + rnd(-1, 1) * ground.halfWidth * 0.9,
       rise: rnd(0.6, 1.8) * ground.height,
       size: rnd(1.5, 4),
@@ -79,7 +79,7 @@ const dark: FxEffect = {
 
     return (c, t) => {
       // How much the light is dimmed: in quickly, out slowly.
-      const dim = clamp(t / 0.45) * (1 - clamp((t - 6.4) / 1.0));
+      const dim = clamp(t / 0.45) * (1 - clamp((t - 7.0) / 1.0));
 
       // The Pokémon goes dark, with a violet rim of light.
       if (sprite) {
@@ -158,8 +158,10 @@ const dark: FxEffect = {
         const charge = ease(formT);
         const release = clamp((t - START) / 0.25);
         // the ball forms low over the foot and rises; it bangs in the middle of the Pokémon
-        const by = ground.y - ground.height * 0.12 + (cy - (ground.y - ground.height * 0.12)) * ease(formT);
-        const r = ground.height * (0.06 + 0.24 * charge) * ballBeat(t, START, 1.95) * (1 + 0.5 * release) * (1 - release * 0.7);
+        const ru = clamp((t - BALL_AT) / (START - 0.5 - BALL_AT));
+        const rise = ru * ru * ru * (ru * (6 * ru - 15) + 10); // smootherstep: no push at the start
+        const by = ground.y - ground.height * 0.12 + (cy - (ground.y - ground.height * 0.12)) * rise; // it drifts up slowly, soft at the start and at the end
+        const r = ground.height * (0.06 + 0.31 * charge) * ballBeat(t, START, 1.95) * (1 + 0.5 * release) * (1 - release * 0.7);
         // the spheres: dark, a bit glossy, with a violet rim light, drawn into the orb
         for (const o of orbs) {
           const k = clamp((t - BALL_AT - o.born) / (START - BALL_AT - o.born));

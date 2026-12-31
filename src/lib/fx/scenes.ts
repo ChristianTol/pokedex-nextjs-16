@@ -442,7 +442,7 @@ const SCENES: Record<SceneKind, Make> = {
   // violet lightning from above (and smaller flashes from the sides) and drifting shadows along the sides, and eyes that blink.
   dark(w, h, g) {
     const unit = Math.max(g.height / 110, 0.7);
-    const START = 3.2; // the first pulse of the effect (see dark.ts); two more follow
+    const START = 3.8; // the first pulse of the effect (see dark.ts); two more follow
     /** 0..1+: how hard the pulses are hitting now. */
     const beat = (t: number) => [0, 0.65, 1.3].reduce((s, d) => (t > START + d ? s + Math.exp(-(t - START - d) * 3.2) : s), 0);
     const mist = Array.from({ length: 10 }, (_, i) => ({
@@ -701,7 +701,7 @@ const FEATHER = new Map<SceneKind, [number, number]>([
 
 /** How strongly a scene shows; the rest are at full strength. */
 /** When a scene fades out, in seconds (from, to); the others fade over the last 0.9 s. */
-const OUT: Partial<Record<SceneKind, [number, number]>> = { fire: [4.0, 7.2], dark: [4.6, 6.2] };
+const OUT: Partial<Record<SceneKind, [number, number]>> = { fire: [4.0, 7.2], dark: [5.2, 6.8] };
 
 const STRENGTH: Partial<Record<SceneKind, number>> = { fire: 0.45, bug: 0.45, psychic: 0.45, grass: 0.65 };
 
