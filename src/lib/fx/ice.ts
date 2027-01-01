@@ -127,7 +127,7 @@ const ice: FxEffect = {
       });
     });
     // It snows the whole time.
-    const snowfall = createSnowfall(w, h);
+    const snowfall = createSnowfall(w, h, 100);
     const firstLanding = Math.min(...shards.map((k) => k.born + k.fall));
     let shaken = false;
 
