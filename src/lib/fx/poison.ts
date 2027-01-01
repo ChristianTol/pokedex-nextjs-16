@@ -136,6 +136,9 @@ const poison: FxEffect = {
           g > 0.02 || hit > 0.03
             ? `drop-shadow(0 0 ${10 * g * pulse + 24 * hit}px rgba(190,80,255,${Math.min(0.9 * g + 0.8 * hit, 1)})) hue-rotate(${-12 * g}deg) brightness(${1 + 0.4 * hit})`
             : "";
+        // it draws itself up tall as the bubble starts to grow, and relaxes once it has burst
+        const tall = clamp((t - BUBBLE_FROM) / 0.8) * (1 - clamp((t - POP) / 1.0));
+        sprite.style.scale = tall > 0.01 ? `${1 - 0.02 * tall} ${1 + 0.07 * tall}` : "";
         sprite.style.translate = hit > 0.03 ? `${Math.sin(t * 90) * 6 * hit}px ${Math.cos(t * 70) * 3 * hit}px` : "";
       }
 

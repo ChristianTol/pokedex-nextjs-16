@@ -171,22 +171,21 @@ const flying: FxEffect = {
       const env = ease((t - 0.2) / 1.1) * (1 - release) * fade;
       const reduce = release;
 
-      // The Pokémon is lifted and swayed in the wind, and sinks back after the blast.
+      // The Pokémon rises on the wind it calls, and sinks back after the blast.
       if (sprite) {
         // lifted high, hangs there after the blast, then drops
         const drop = clamp((t - BLAST - 1.3) / 1.0);
         const up = ease((t - 1.5) / 2.1) * (1 - drop * drop);
-        const sway = Math.sin(t * 4.6) * 6 * unit * up + Math.sin(t * 11.3) * 2.4 * unit * up;
-        const land = BLAST + 2.3; // it hits the ground again
-        const squash =
-          t > BLAST && t < BLAST + 0.4
-            ? 1 - 0.1 * Math.sin(((t - BLAST) / 0.4) * Math.PI)
-            : t > land && t < land + 0.35
-              ? 1 - 0.09 * Math.sin(((t - land) / 0.35) * Math.PI)
-              : 1;
-        const bob = Math.sin(t * 6.2) * 4 * unit * up;
-        sprite.style.translate = up > 0.01 ? `${sway}px ${-LIFT * up + bob}px` : "";
-        sprite.style.scale = squash !== 1 ? String(squash) : "";
+        const bob = Math.sin(t * 2.2) * 3 * unit * up;
+        const land = BLAST + 2.3; // it settles on the ground again
+        // it swells with power at the blast
+        const swell = t > BLAST && t < BLAST + 0.6 ? 0.06 * Math.sin(((t - BLAST) / 0.6) * Math.PI) : 0;
+        // before the big lift it rises a little, as if it is pushing off
+        const pre = ease((t - 0.3) / 0.9) * (1 - clamp((t - land) / 0.4));
+        const lifted = -LIFT * up + bob - 3 * pre * (1 - up);
+        sprite.style.translate = up > 0.01 || pre > 0.01 ? `0px ${lifted}px` : "";
+        sprite.style.scale = swell > 0 || (t > land && t < land + 0.35) ? String(1 + swell) : "";
+        sprite.style.rotate = "";
       }
 
       // The stage rumbles harder and harder, and every blade of air hits it.

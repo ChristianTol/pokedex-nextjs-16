@@ -85,13 +85,21 @@ const normal: FxEffect = {
       if (sprite) {
         if (t < BURST) {
           const pulse = 0.65 + 0.35 * Math.sin(t * 22);
-          sprite.style.filter = `drop-shadow(0 0 ${6 + 12 * charge}px rgba(255,205,120,${0.9 * charge * pulse})) brightness(${1 + 0.35 * charge * pulse})`;
+          // the glow is there from the very start, and only gets stronger
+          const glow = clamp(t / 0.25) * (0.5 + 0.5 * charge);
+          sprite.style.filter = `drop-shadow(0 0 ${(6 + 12 * charge) * clamp(t / 0.25)}px rgba(255,205,120,${0.9 * glow * pulse})) brightness(${1 + 0.35 * glow * pulse})`;
           sprite.style.translate = `${Math.sin(t * 90) * 1.8 * charge}px 0`;
+          // it braces and gathers its strength
+          sprite.style.scale = `${1 + 0.04 * charge} ${1 - 0.05 * charge}`;
+          sprite.style.rotate = "";
         } else {
           const a = clamp((t - BURST) / 0.8);
           sprite.style.filter = a < 1 ? `brightness(${1 + 0.9 * (1 - a)})` : "";
-          const quake = Math.exp(-(t - BURST) * 3.5);
-          sprite.style.translate = quake > 0.03 ? `${Math.sin(t * 90) * 6 * quake}px ${Math.cos(t * 70) * 3 * quake}px` : "";
+          // it rises up as everything is released
+          const spring = Math.exp(-(t - BURST) * 5);
+          sprite.style.translate = spring > 0.02 ? `0px ${-10 * spring}px` : "";
+          sprite.style.scale = spring > 0.02 ? String(1 + 0.08 * spring) : "";
+          sprite.style.rotate = "";
         }
       }
 

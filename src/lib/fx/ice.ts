@@ -14,7 +14,7 @@ const ice: FxEffect = {
   duration: 10.4,
   behind: true,
   dispose: releaseSnow,
-  create(w, h, { stage, behind, ground: given }) {
+  create(w, h, { stage, sprite, behind, ground: given }) {
     // Phones draw the mist smaller and scale it up: less memory, less heat.
     const quality = window.matchMedia("(pointer: coarse)").matches ? 0.8 : 1.25;
     // The ground is the disc of the hologram; without it the bottom middle.
@@ -501,6 +501,21 @@ const ice: FxEffect = {
     }
 
     return (c, t) => {
+      // The Pokémon shivers as the ice creeps in, stands stiff in it (it strengthens the attack), and swells when the big crystals burst.
+      if (sprite) {
+        const shiver = clamp((t - (FREEZE_FROM - 0.2)) / 0.6) * (1 - clamp((t - (FREEZE_FROM + FREEZE_TIME)) / 0.25));
+        const cold = ease((t - FREEZE_FROM) / FREEZE_TIME) * (1 - clamp((t - (MELT_AT + 0.4)) / 2.4));
+        const strike = t > BIG_AT ? Math.exp(-(t - BIG_AT) * 6) : 0;
+        // it rises up as it starts to shiver, and comes back down as the cold melts away
+        const up = clamp((t - (FREEZE_FROM - 0.2)) / 0.6) * (1 - clamp((t - (MELT_AT + 0.4)) / 2.4));
+        sprite.style.translate = shiver > 0.01 || up > 0.01 ? `${Math.sin(t * 140) * 1.8 * shiver}px ${-3 * up}px` : "";
+        sprite.style.scale = strike > 0.02 ? String(1 + 0.05 * strike) : "";
+        sprite.style.filter =
+          cold > 0.02
+            ? `saturate(${1 - 0.3 * cold}) brightness(${1 + 0.12 * cold}) drop-shadow(0 0 ${9 * cold}px rgba(150,215,255,${0.85 * cold}))`
+            : "";
+      }
+
       const front = frontAt(t);
       const power = clamp(t / 0.25) * (1 - clamp((t - MELT_AT) / 1.6));
       // the sky and the snow go last; the ice melts away

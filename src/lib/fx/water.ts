@@ -7,7 +7,7 @@ const water: FxEffect = {
   duration: 6.4,
   pace: 1.3,
   dispose: releaseTide,
-  create(w, h, { stage, ground: given }) {
+  create(w, h, { stage, sprite, ground: given }) {
     // Phones draw the water smaller and scale it up: less memory, less heat.
     const quality = window.matchMedia("(pointer: coarse)").matches ? 0.8 : 1.25;
     // The ground is the disc of the hologram; without it the bottom middle.
@@ -65,6 +65,19 @@ const water: FxEffect = {
     return (c, t) => {
       const reach = reachAt(t);
       const power = clamp(t / 0.35) * (1 - clamp((t - 3.3) / 2.8));
+
+      // The wave lifts the Pokémon: it rides it calmly, and swells when the front of the wave arrives.
+      if (sprite) {
+        const on = clamp((t - 0.2) / 0.9) * (1 - clamp((t - 3.3) / 2.8));
+        const dy = -on * ground.height * 0.12 + Math.sin(t * 1.6) * 2 * on;
+        sprite.style.translate = on > 0.005 ? `0px ${dy}px` : "";
+        sprite.style.rotate = "";
+        sprite.style.scale = "";
+        sprite.style.filter =
+          on > 0.02
+            ? `drop-shadow(0 0 ${5 * on}px rgba(200,240,255,${0.9 * on})) drop-shadow(0 0 ${15 * on * (0.85 + 0.15 * Math.sin(t * 3))}px rgba(60,160,255,${0.95 * on})) saturate(${1 + 0.15 * on})`
+            : "";
+      }
 
       // A dark sky, and rain that falls the whole time.
       const storm = clamp(t / 1.0) * (1 - clamp((t - 5.0) / 1.3));

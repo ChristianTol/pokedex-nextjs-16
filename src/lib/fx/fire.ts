@@ -7,7 +7,7 @@ const fire: FxEffect = {
   duration: 7.6,
   pace: 1.3,
   dispose: releaseFlame,
-  create(w, h, { stage, ground: given }) {
+  create(w, h, { stage, sprite, ground: given }) {
     // Phones draw the flames smaller and scale them up: less memory, less heat.
     const quality = window.matchMedia("(pointer: coarse)").matches ? 0.8 : 1.25;
     // The ground is the disc of the hologram; without it the bottom middle.
@@ -66,6 +66,18 @@ const fire: FxEffect = {
       const reach = clamp((t - 0.25) / 1.7) * 1.05;
       const tail = clamp((t - 3.6) / 3.0) * 1.35;
       const power = clamp(t / 0.9) * (1 - clamp((t - 4.0) / 3.2));
+
+      // The Pokémon swells with the fire it unleashes, and glows warm.
+      if (sprite) {
+        sprite.style.translate = power > 0.01 ? `0px ${-3 * power}px` : "";
+        sprite.style.rotate = "";
+        sprite.style.scale = "";
+        const flick = 0.85 + 0.15 * Math.sin(t * 13);
+        sprite.style.filter =
+          power > 0.02
+            ? `sepia(${0.3 * power}) saturate(${1 + 0.5 * power}) brightness(${1 + 0.12 * power}) drop-shadow(0 0 ${6 * power}px rgba(255,200,80,${0.9 * power})) drop-shadow(0 0 ${16 * power * flick}px rgba(255,90,20,${0.95 * power}))`
+            : "";
+      }
 
       // The light of the fire on the ground: a flat ellipse of orange.
       c.save();

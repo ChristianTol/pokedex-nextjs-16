@@ -151,7 +151,12 @@ const fighting: FxEffect = {
         const dy = -liftAt(t) - hover - hop + Math.cos(t * 170) * 2 * jolt;
         sprite.style.translate = jolt > 0 || dy !== 0 ? `${Math.sin(t * 200) * 4 * jolt}px ${dy}px` : "";
         const glow = clamp(t / 0.3) * fade;
-        sprite.style.filter = glow > 0.02 ? `drop-shadow(0 0 ${5 + 6 * jolt}px rgba(255,90,40,${0.4 * glow + 0.3 * jolt * glow})) brightness(${1 + 0.5 * jolt})` : "";
+        // a raging glow on top of the fiery aura: it pulses like a heartbeat and flares with every blow
+        const rage = 0.8 + 0.2 * Math.sin(t * 9);
+        sprite.style.filter =
+          glow > 0.02
+            ? `drop-shadow(0 0 ${4 * glow}px rgba(255,200,120,${0.9 * glow})) drop-shadow(0 0 ${(12 + 12 * jolt) * glow * rage}px rgba(255,50,20,${Math.min(0.95 * glow + 0.3 * jolt, 1)})) brightness(${1 + 0.5 * jolt})`
+            : "";
       }
 
       c.save();

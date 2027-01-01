@@ -124,8 +124,13 @@ const fairy: FxEffect = {
 
       // The Pokémon is bathed in pink light.
       if (sprite) {
-        const g = clamp((t - 0.7) / 0.5) * (1 - clamp((t - 5.3) / 0.8));
-        sprite.style.filter = g > 0.02 ? `drop-shadow(0 0 ${12 * g}px rgba(255,150,220,${0.95 * g})) brightness(${1 + 0.18 * g})` : "";
+        const g = appear * (1 - clamp((t - 5.3) / 0.8));
+        // a soft pink glow that breathes, and flares up when the orb bursts
+        const flare = t > BURST ? Math.exp(-(t - BURST) * 2.5) : 0;
+        sprite.style.filter =
+          g > 0.02
+            ? `drop-shadow(0 0 ${5 * g}px rgba(255,240,250,${0.9 * g})) drop-shadow(0 0 ${(14 + 16 * flare) * g * (0.85 + 0.15 * Math.sin(t * 5))}px rgba(255,130,215,${Math.min(0.95 * g + 0.4 * flare, 1)})) brightness(${1 + 0.18 * g + 0.3 * flare})`
+            : "";
       }
 
       c.save();

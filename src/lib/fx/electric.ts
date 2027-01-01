@@ -120,11 +120,18 @@ const electric: FxEffect = {
         );
         navigator.vibrate?.([40, 40, 30]);
       }
-      // The Pokémon flickers, as if the current runs through it.
+      // The Pokémon flickers, as if the current runs through it, and it swells with power at every hit.
       if (sprite) {
+        const spasm = Math.max(t > 0.12 ? Math.exp(-(t - 0.12) * 4.5) : 0, t > 1.2 ? 0.8 * Math.exp(-(t - 1.2) * 4.5) : 0);
+        sprite.style.translate = spasm > 0.02 ? `0px ${-3 * spasm}px` : "";
+        sprite.style.rotate = "";
+        sprite.style.scale = spasm > 0.02 ? String(1 + 0.06 * spasm) : "";
+        // a yellow glow that crackles, strongest at the hits
+        const glow = clamp(t / 0.15) * (1 - clamp((t - 2.3) / 0.8));
+        const flash = t > 0.12 && t < 0.8 && Math.floor(t * 24) % 2 === 0 ? "brightness(2.2) saturate(0.35) " : "";
         sprite.style.filter =
-          t > 0.12 && t < 0.8 && Math.floor(t * 24) % 2 === 0
-            ? "brightness(2.2) saturate(0.35)"
+          glow > 0.02
+            ? `${flash}drop-shadow(0 0 ${(5 + 8 * spasm) * glow}px rgba(255,250,170,${0.9 * glow})) drop-shadow(0 0 ${(12 + 14 * spasm) * glow * (0.8 + 0.2 * Math.sin(t * 61))}px rgba(255,210,30,${0.95 * glow}))`
             : "";
       }
     };

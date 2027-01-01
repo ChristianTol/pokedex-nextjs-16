@@ -83,6 +83,14 @@ const dark: FxEffect = {
 
       // The Pokémon goes dark, with a violet rim of light.
       if (sprite) {
+        // confident: it draws itself up and stands tall in the dark, and the bang makes it swell with power
+        const pump = [0].reduce((s, d) => (t > START + d ? s + Math.exp(-(t - START - d) * 4) : s), 0);
+        const hit = Math.min(pump, 1);
+        // it draws itself up as the ball starts to rise, not yet while the puddle forms
+        const up = clamp((t - BALL_AT) / 0.6) * (1 - clamp((t - 7.0) / 1.0));
+        sprite.style.scale = up > 0.01 || hit > 0.01 ? String(1 + 0.03 * up + 0.09 * hit) : "";
+        sprite.style.rotate = "";
+        sprite.style.translate = up > 0.01 || hit > 0.01 ? `0px ${-4 * up - 3 * hit}px` : "";
         sprite.style.filter =
           dim > 0.02
             ? `brightness(${1 - 0.5 * dim}) drop-shadow(0 0 ${8 * dim}px rgba(165,70,255,${0.9 * dim}))`

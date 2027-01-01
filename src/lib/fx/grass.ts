@@ -7,7 +7,7 @@ const grass: FxEffect = {
   duration: 11.9,
   pace: 1,
   dispose: releasePetals,
-  create(w, h, { stage, ground: given }) {
+  create(w, h, { stage, sprite, ground: given }) {
     // Phones draw the petals smaller and scale them up: less memory, less heat.
     const quality = window.matchMedia("(pointer: coarse)").matches ? 0.8 : 1.25;
     // The ground is the disc of the hologram; without it the bottom middle.
@@ -146,6 +146,20 @@ const grass: FxEffect = {
     return (c, t) => {
       const power = smooth(0, 1.4, t) * (1 - smooth(11.1, 11.7, t));
       const burst = smooth(FALL_AT, FALL_AT + 1.4, t); // the petals come down and settle
+
+      // The Pokémon stands firm in the whirlwind it calls up.
+      if (sprite) {
+        const size = clamp(t / 0.7) * (1 - burst);
+        sprite.style.rotate = "";
+        sprite.style.translate = size > 0.01 ? `0px ${-3 * size}px` : "";
+        sprite.style.scale = "";
+        // the glow stays until the grass and the plants creep back into the ground
+        const gl = clamp(t / 0.7) * (1 - smooth(SINK_AT, SINK_AT + 1.8, t));
+        sprite.style.filter =
+          gl > 0.02
+            ? `drop-shadow(0 0 ${5 * gl}px rgba(190,255,120,${0.9 * gl})) drop-shadow(0 0 ${15 * gl * (0.85 + 0.15 * Math.sin(t * 4))}px rgba(70,220,70,${0.95 * gl}))`
+            : "";
+      }
 
       // The wind: slanted rings of light that turn around the Pokémon.
       c.save();

@@ -185,7 +185,17 @@ const earth: FxEffect = {
       }
       if (sprite) {
         const shake = t > 0.15 && t < 2.6 ? (1 - clamp((t - 0.15) / 2.45)) * 2.2 : 0;
-        sprite.style.translate = shake > 0.05 ? `${Math.sin(t * 70) * shake}px ${Math.cos(t * 83) * shake * 0.5}px` : "";
+        // it rises up as the rocks thrust up (they start at about 0.6s), and comes back down as they sink
+        const tall = clamp((t - 0.6) / 0.6) * (1 - clamp((t - 4.6) / 0.9));
+        const rise = -3 * tall;
+        sprite.style.translate = shake > 0.05 || tall > 0.01 ? `${Math.sin(t * 70) * shake}px ${Math.cos(t * 83) * shake * 0.5 + rise}px` : "";
+        sprite.style.scale = "";
+        // a glowing, lava-warm aura from the very start, until the last cracks go out
+        const gl = clamp(t / 0.3) * (1 - clamp((t - 5.5) / 0.6));
+        sprite.style.filter =
+          gl > 0.02
+            ? `drop-shadow(0 0 ${5 * gl}px rgba(255,235,170,${0.9 * gl})) drop-shadow(0 0 ${14 * gl * (0.85 + 0.15 * Math.sin(t * 6))}px rgba(255,120,30,${0.95 * gl}))`
+            : "";
       }
 
       // A warm glow where the earth breaks open.

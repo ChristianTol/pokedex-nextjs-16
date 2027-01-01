@@ -82,6 +82,7 @@ export function createFX(canvas: HTMLCanvasElement, parts: FxParts = {}, behindC
             parts.sprite.style.scale = "";
             parts.sprite.style.filter = "";
             parts.sprite.style.translate = "";
+            parts.sprite.style.rotate = "";
           }
           effect.dispose?.();
           cancel = null;

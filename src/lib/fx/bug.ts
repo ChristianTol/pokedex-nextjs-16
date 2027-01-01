@@ -282,6 +282,14 @@ const bug: FxEffect = {
       // Buzzing makes the Pokémon tremble a little.
       if (sprite) {
         sprite.style.translate = calm > 0.05 ? `${Math.sin(t * 130) * 1.3 * calm}px ${Math.cos(t * 110) * 0.7 * calm}px` : "";
+        // a green glow while the swarm gathers; it swells and flares the moment the bugs are thrown off
+        const glow = clamp((t - 0.4) / 0.8) * fade;
+        const surge = t > SCATTER ? Math.exp(-(t - SCATTER) * 5) : 0;
+        sprite.style.scale = surge > 0.02 ? String(1 + 0.1 * surge) : "";
+        sprite.style.filter =
+          glow > 0.02
+            ? `drop-shadow(0 0 ${5 * glow}px rgba(235,255,150,${0.9 * glow})) drop-shadow(0 0 ${(12 + 14 * surge) * glow * (0.85 + 0.15 * Math.sin(t * 9))}px rgba(140,220,50,${Math.min(0.95 * glow + 0.3 * surge, 1)}))`
+            : "";
       }
       if (!buzzed && t > 0.5) {
         buzzed = true;

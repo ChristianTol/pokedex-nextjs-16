@@ -280,9 +280,20 @@ const steel: FxEffect = {
       const sweep2 = clamp((t - FLING) / 0.4);
       if (sprite) {
         const quake = Math.exp(-Math.max(t - FLING, 0) * 3.5) * (t > FLING ? 1 : 0);
-        sprite.style.translate = quake > 0.03 ? `${Math.sin(t * 90) * 7 * quake}px ${Math.cos(t * 70) * 4 * quake}px` : "";
+        // while the ball spins up it strains and vibrates; the blast makes it swell with power and throws it back
+        const strain = t > ARRIVE && t < FLING ? clamp((t - ARRIVE) / (FLING - ARRIVE)) : 0;
+        // it draws itself up as the ball starts to rise, and relaxes as everything fades
+        const up = clamp((t - BALL_AT) / 0.6) * fade;
+        sprite.style.translate = quake > 0.03 || strain > 0.02 || up > 0.01 ? `${Math.sin(t * 90) * 7 * quake + Math.sin(t * 140) * 1.6 * strain}px ${Math.cos(t * 70) * 4 * quake - 4 * up}px` : "";
+        sprite.style.rotate = quake > 0.03 ? `${Math.sin(t * 40) * 5 * quake}deg` : "";
+        sprite.style.scale = quake > 0.03 || up > 0.01 ? String(1 + 0.03 * up + 0.09 * quake) : "";
         const s = (sweep1 > 0 && sweep1 < 1 ? Math.sin(sweep1 * Math.PI) : 0) + (sweep2 > 0 && sweep2 < 1 ? Math.sin(sweep2 * Math.PI) : 0);
-        sprite.style.filter = s > 0.02 ? `brightness(${1 + 0.5 * s}) contrast(${1 + 0.15 * s})` : "";
+        // a cold steel glow that builds with the ball and flares at the blast
+        const gl = clamp((t - BALL_AT) / (FLING - BALL_AT)) * fade;
+        sprite.style.filter =
+          s > 0.02 || gl > 0.02
+            ? `brightness(${1 + 0.5 * s}) contrast(${1 + 0.15 * s}) drop-shadow(0 0 ${(5 + 5 * quake) * gl}px rgba(225,240,255,${0.9 * gl})) drop-shadow(0 0 ${(12 + 14 * quake) * gl}px rgba(120,170,230,${0.95 * gl}))`
+            : "";
       }
 
       // The ground: a turntable ring, and two cogwheels that grind together.

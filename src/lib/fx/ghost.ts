@@ -629,9 +629,12 @@ const ghost: FxEffect = {
           gather > 0.02 || dark > 0.02
             ? `brightness(${Math.max(0.2, 1 - 0.5 * dim - 0.2 * gather - 0.55 * dark)}) drop-shadow(0 0 ${12 + 14 * gather}px rgba(28,4,60,${0.95 * gather})) drop-shadow(0 0 ${5 + 8 * gather}px rgba(150,60,255,${0.8 * gather})) saturate(${1 + 0.4 * dark})`
             : "";
-        sprite.style.translate = dark > 0.05 ? `${Math.sin(t * 160) * 3 * dark}px 0` : "";
-        // it is pushed down a little when the ball lands
-        sprite.style.scale = t >= HIT && t < HIT + 0.35 ? String(1 - 0.07 * Math.sin(((t - HIT) / 0.35) * Math.PI)) : "";
+        // it draws itself up as the ball starts to rise, not yet while the pool forms, and swells when the ball bangs
+        const up = clamp((t - BALL_AT) / 0.6) * (1 - clamp((t - 5.4) / 1.6));
+        sprite.style.rotate = "";
+        sprite.style.translate = up > 0.01 ? `0px ${-4 * up}px` : "";
+        const swell = t >= HIT ? 0.09 * Math.exp(-(t - HIT) * 4) : 0;
+        sprite.style.scale = up > 0.01 || swell > 0 ? String(1 + 0.03 * up + swell) : "";
       }
     };
   },

@@ -263,6 +263,16 @@ const dragon: FxEffect = {
       const fade = 1 - clamp((t - 6.0) / 0.7);
       const skyFade = 1 - clamp((t - 3.7) / 1.8);
 
+      // The Pokémon glows in dragon fire from the start, stronger when the big one hits, until the big fire dies.
+      if (sprite) {
+        const gl = clamp(t / 0.6) * fade;
+        const big = clamp((t - BIG_AT - 0.8) / 0.4);
+        sprite.style.filter =
+          gl > 0.02
+            ? `drop-shadow(0 0 ${5 * gl}px rgba(255,225,245,${0.9 * gl})) drop-shadow(0 0 ${(11 + 9 * big) * gl * (0.85 + 0.15 * Math.sin(t * 7))}px rgba(170,90,255,${0.95 * gl}))`
+            : "";
+      }
+
       c.save();
       c.globalCompositeOperation = "lighter";
 

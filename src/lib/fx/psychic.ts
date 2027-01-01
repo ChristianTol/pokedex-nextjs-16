@@ -231,7 +231,7 @@ const psychic: FxEffect = {
     return (c, t) => {
       const power = clamp(t / 0.5) * (1 - clamp((t - 10.2) / 0.8));
 
-      // The Pokémon floats up, and gets a purple glow while it is held.
+      // The Pokémon floats up, and gets a purple glow that stays until the magic circle is gone.
       const held =
         ease((t - 0.5) / 1.9) * (1 - ease((t - 6.8) / 3.6));
       // every pulse hits like a blast: the stage shakes, the screen flashes and the Pokémon is shaken about
@@ -253,9 +253,11 @@ const psychic: FxEffect = {
       });
       if (sprite) {
         sprite.style.translate = `${Math.sin(t * 95) * 3 * Math.min(shock, 1.5)}px ${-lift * held + Math.sin(t * 77) * 2 * Math.min(shock, 1.5)}px`;
+        // the glow comes on as before, and stays until the magic circle and the background fade away
+        const glow = ease((t - 0.5) / 1.9) * (1 - clamp((t - 10.2) / 0.8));
         sprite.style.filter =
-          held > 0.02
-            ? `drop-shadow(0 0 ${10 * held}px rgba(190,100,255,${0.9 * held}))`
+          glow > 0.02
+            ? `drop-shadow(0 0 ${10 * glow}px rgba(190,100,255,${0.9 * glow}))`
             : "";
       }
 
