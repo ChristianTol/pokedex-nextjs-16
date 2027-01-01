@@ -83,6 +83,21 @@ export function makeBuildKey(
   return slot ? `${key}:${slot}` : key;
 }
 
+/**
+ * The form id a Pokémon's builds are stored under. Most forms are a Pokémon of
+ * their own, but some share one (Arceus's and Silvally's types): those have an
+ * id of their own in the list of forms. The normal form keeps the Pokémon's id,
+ * so builds saved before the forms were told apart stay where they were.
+ */
+export function buildFormIdOf(detail: {
+  pokemonId: number;
+  name: string;
+  forms: readonly { id: number; name: string; isDefault: boolean }[];
+}): number {
+  const form = detail.forms.find((entry) => entry.name === detail.name);
+  return form && !form.isDefault ? form.id : detail.pokemonId;
+}
+
 /** A new id for an extra build; later ones sort after earlier ones. */
 export function newBuildSlot(): string {
   return (

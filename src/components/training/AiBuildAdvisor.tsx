@@ -102,12 +102,14 @@ export function AiBuildAdvisor({
       kind: adviceKind,
       language: AI_LANGUAGE_NAMES[language],
     };
-    // A Mega form can only be a Mega form while holding its stone.
-    const megaStone = /-mega(-|$)/.test(detail.name)
-      ? formItem(detail.name, game)
-      : null;
+    // A form tied to an item (a Mega stone, Arceus's plate, Silvally's memory)
+    // is only that form while holding it, so the advice keeps the item.
+    const isNormalForm = detail.forms.find(
+      (form) => form.name === detail.name,
+    )?.isDefault;
+    const tiedItem = isNormalForm ? null : formItem(detail.name, game);
     request(body, (advice) => {
-      const item = megaStone ?? advice.item;
+      const item = tiedItem ?? advice.item;
       setProposal({ advice, previous: latestSaved.current });
       onPendingChange?.({ previous: latestSaved.current });
       onApply({

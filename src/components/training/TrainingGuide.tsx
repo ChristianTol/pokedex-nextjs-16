@@ -12,6 +12,7 @@ import {
   type TrainingAdvice,
 } from "@/lib/pokedex/builds/training-advice";
 import {
+  buildFormIdOf,
   buildInventory,
   makeBuildKey,
   newBuildSlot,
@@ -333,13 +334,15 @@ export function TrainingGuide({
   ) as Record<TrainingBuildKind, TrainingAdvice | null>;
   const { builds, save, remove } = useSavedBuilds();
   const defaultKind = defaultBuildKind(detail.stats);
+  // Forms that share a Pokémon (Arceus, Silvally) each have their own builds.
+  const buildFormId = buildFormIdOf(detail);
   const [chosenKey, setChosenKey] = useState<string | null>(initialBuildKey);
   const [renamingKey, setRenamingKey] = useState<string | null>(null);
   // The build of the normal form that an item (a Mega Stone, say) switched away from.
   const [returnKey, setReturnKey] = useState<string | null>(null);
   // Without a game nothing can be stored, so only the default suggestion shows.
   const entries: BuildEntry[] = game
-    ? buildInventory(builds, detail.id, detail.pokemonId, game, defaultKind)
+    ? buildInventory(builds, detail.id, buildFormId, game, defaultKind)
     : [{ key: defaultKind, kind: defaultKind, slot: "" }];
   const selected =
     entries.find((entry) => entry.key === chosenKey) ?? entries[0];
@@ -349,7 +352,7 @@ export function TrainingGuide({
     if (!game) return;
     const key = makeBuildKey(
       detail.id,
-      detail.pokemonId,
+      buildFormId,
       game,
       kind,
       newBuildSlot(),

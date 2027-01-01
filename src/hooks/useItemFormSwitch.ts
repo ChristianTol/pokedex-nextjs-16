@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { PokemonDetail } from "@/lib/pokeapi/detail";
 import {
+  buildFormIdOf,
   makeBuildKey,
   parseBuildKey,
   type BuildValues,
@@ -14,8 +15,9 @@ import { defaultBuildKind } from "@/lib/pokedex/builds/training-builds";
  * Picking an item can switch the Pokémon to another form (a Mega Stone, an
  * orb, a plate). Nothing is copied: the form's own build is selected, and
  * going back to the normal form selects the build that was left, with the
- * newly picked item. A form can share the Pokémon of another (Arceus's
- * plates), so the key of its builds is only known once it has loaded.
+ * newly picked item. The key of a form's builds is only known once it has
+ * loaded: forms that share a Pokémon (Arceus's plates) have a form id of
+ * their own.
  */
 export function useItemFormSwitch({
   detail,
@@ -55,14 +57,15 @@ export function useItemFormSwitch({
       })
       .then((target) => {
         const back = returnKey ? parseBuildKey(returnKey) : null;
+        const targetFormId = buildFormIdOf(target);
         const key =
-          target.pokemonId === parts.formId
+          targetFormId === parts.formId
             ? from
-            : back && back.formId === target.pokemonId
+            : back && back.formId === targetFormId
               ? (returnKey as string)
               : makeBuildKey(
                   parts.speciesId,
-                  target.pokemonId,
+                  targetFormId,
                   parts.game,
                   defaultBuildKind(target.stats),
                 );
