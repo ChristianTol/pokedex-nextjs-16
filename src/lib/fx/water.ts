@@ -21,7 +21,7 @@ const water: FxEffect = {
     const clamp = (v: number) => Math.max(0, Math.min(1, v));
     // Where the front of the wave is at a moment (as in the shader).
     const reachAt = (t: number) => clamp((t - 0.2) / 1.3) * 1.25;
-    const height = ground.height * 1.15;
+    const height = ground.height * 0.9;
 
     // Drops that fly up from the front of the wave and fall back.
     const drops = Array.from({ length: 80 }, () => {
